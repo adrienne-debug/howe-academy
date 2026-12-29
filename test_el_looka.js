@@ -40,7 +40,7 @@ const K = new Function(LUB + PB + "\nreturn { EL_PAL: EL_PAL, EL_LOOKS: EL_LOOKS
 const OWN = K.elLookPalette("");
 let cut = src; for (let n = blocks.length - 1; n >= 0; n--) cut = cut.slice(0, blocks[n][0]) + cut.slice(blocks[n][1]);
 const TOK = /\{\{(el|EL):(\w+)(?:@([\d.]+))?\}\}/g;
-const tokens = cut.match(TOK) || [];
+const tokens = require("./test_fixtures/el_room_out.js").nb(cut).match(TOK) || [];   // ✍️ ELROOM (2026-12-28, test_el_room.js) adds one rule color of its own, so the count is taken without it; the looks below still run with it
 const put = (c, n, a) => { let v = OWN[n]; if (a != null) { const x = K.luRgbOf(v); v = "rgba(" + x.r + "," + x.g + "," + x.b + "," + a + ")"; } return c === "EL" ? v.toUpperCase() : v; };
 const baseSrc = cut.replace(TOK, (m, c, n, a) => put(c, n, a));
 ok(tokens.length === 223 && !/\{\{(el|EL):/.test(baseSrc) && !/EL_LOOKA|elPaint|elLook|EL_PAL|lookUnitTheme/.test(baseSrc.replace(/\/\/ LN_LOOKA_START[\s\S]*?\/\/ LN_LOOKA_END/g, "").replace(/\/\/ NBLOOKS_START[\s\S]*?\/\/ NBLOOKS_END/g, ""))   /* hub 2026-11-30: the 6th-grade look (LN_LOOKA) has its own lookUnitTheme — not this look's; nor the library notebooks' looks (NBLOOKS, 2026-12-15) */, "baseline: blocks cut, 223 colour literals put back (LR3_LOOKSETS added 2, 2026-12-01; NB_SCORECARD 2026-12-02 drew the parent page's four score cards from one template: 9 → 4), nothing of the look left", tokens.length);

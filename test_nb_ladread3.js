@@ -25,7 +25,7 @@ const cutSL = (s) => { const a = s.indexOf("  // STARTER_LADDERS_START"), b = s.
 // other notebook byte for byte): it is cut from the file here too, so this slice is tested alone.
 const cutLib = (s) => { const a = s.indexOf("  // NBLIB_START"), b = s.indexOf("  // NBLIB_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLIB_END\n".length); return s.split("\n").filter((l) => !/📚 NBLIB/.test(l)).join("\n"); };
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const SRC = cutLib(cutSL(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(require("./test_fixtures/read_wait_out.js").nb(rd("notebooks.js")))))), IX = rd("index.html"), READ = JSON.parse(rd("ladders/read_and_answer.json"));   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
+const SRC = cutLib(cutSL(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(require("./test_fixtures/read_wait_out.js").nb(require("./test_fixtures/testprep_out.js").nb(require("./test_fixtures/reading_check_out.js").nb(rd("notebooks.js")))))))), IX = rd("index.html"), READ = JSON.parse(rd("ladders/read_and_answer.json"));   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first   // 📝 TESTPREP (2026-12-27, test_testprep.js): Test prep taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -130,7 +130,7 @@ console.log("(b) off → byte for byte as before; the retirement rule exactly");
   const ON0 = {
     "on, file not loaded yet": { ladders: { reading: Object.assign({}, r0.reading, { ready: false, next: null }) } },
     "on and loaded, no items": { ladders: { reading: Object.assign({}, r0.reading, { next: { kind: "reading", items: [], stop: null, end: false, cursor: null } }) } },
-    "on, ladder finished": { ladders: rl({ lv: "g78", cur: { week: 11, lv: "g78", from: 10, adv: 1, opt: false } }, 12) },
+    "on, ladder finished": { ladders: { reading: Object.assign({}, r0.reading, { next: { kind: "reading", items: [], stop: null, end: true, cursor: { week: 12, lv: "g78", from: 11, adv: 0, opt: false } } }) } },   // 🪜 LADSTAY (2026-12-27): the app no longer hands this over (reading starts the level again); a page handed it still prints as before
   };
   ok("the finished fixture really is finished", ON0["on, ladder finished"].ladders.reading.next.end === true);
   // EL_OLDPASS_OUT (her call 2026-11-24, "Delete them"): the eight old built-in passages are gone from the file — no title, no
@@ -182,7 +182,7 @@ for (const [K, lv, nm] of [[K4, "g4", "4th grade"], [K6, "g6", "6th grade"]]) {
   const ctx = mkCtx(K, { ladders: rl({ lv }) }), out = gen(K, ctx), want = ctx.ladders.reading.next.items;
   const rpH = out.student.split(/(?=<div class="page-label">|<!-- )/).filter((s) => /^(<div class="page-label">Read and Answer|<!-- READ AND ANSWER)/.test(s));
   ok(nm + ": every question and every choice of each passage is on its page; the level and place in the footer", rpH.length === 2 && rpH.every((h, i) => want[i].item.q.every((q) => h.indexOf(esc(q.text)) > 0 && q.c.every((c) => h.indexOf("</span>" + esc(c) + "</span>") > 0)) &&
-    h.indexOf(esc(want[i].label) + " · passage " + want[i].num + " of " + want[i].of) > 0 && h.indexOf("November 1" + (i ? "9" : "7")) > 0));
+    h.indexOf(esc(want[i].label) + (want[i].st ? " · step " + want[i].st + " of " + want[i].steps : "") + " · passage " + want[i].num + " of " + want[i].of) > 0 && h.indexOf("November 1" + (i ? "9" : "7")) > 0));
   ok(nm + ": the page is in this notebook's own look (its header and footer classes), no other theme", K === K4 ? rpH.every((h) => /<div class="page-header">/.test(h) && /<div class="page-footer">/.test(h) && /class="page-body lr-body lr-t\d"/.test(h))
     : rpH.every((h) => /<div class="header">/.test(h) && /<div class="footer">/.test(h) && /class="body lr-body lr-t\d"/.test(h)));
   ok(nm + ": the slice-2 rules come in this notebook's colours (no 1st-grade variable left)", out.student.indexOf("/* NBLADREAD — Read and answer */") > 0 && out.student.indexOf("var(--lu-") < 0 && out.student.indexOf("Fredoka") < 0);
@@ -231,7 +231,7 @@ for (const [K, lv] of [[K4, "g4"], [K6, "g6"], [K6, "g78"], [K4, "g3"]]) {
   ok(lv + ": one parent page more, after the others (which are unchanged)", pp.length === po.length + 1 && JSON.stringify(pp.slice(0, -1)) === JSON.stringify(po) &&
     /^(Teaching Companion — Read and Answer|PARENT PAGE: READ AND ANSWER)/.test(pp[pp.length - 1].lab));
   const k = out.parent.slice(Math.max(out.parent.indexOf("PARENT PAGE: READ AND ANSWER"), out.parent.indexOf("Teaching Companion — Read and Answer")));
-  ok(lv + ": each page's day, title, level and place; the write-first day marked", its.every((x, n) => k.indexOf((n ? "Thursday" : "Tuesday") + " — “" + esc(x.item.title) + "” · " + esc(x.label) + " · passage " + x.num + " of " + x.of) > 0) &&
+  ok(lv + ": each page's day, title, level and place; the write-first day marked", its.every((x, n) => k.indexOf((n ? "Thursday" : "Tuesday") + " — “" + esc(x.item.title) + "” · " + esc(x.label) + (x.st ? " · step " + x.st + " of " + x.steps : "") + " · passage " + x.num + " of " + x.of) > 0) &&
     /Thursday — [^<]* · write-first day</.test(k) && !/Tuesday — [^<]* · write-first day</.test(k));
   ok(lv + ": each question's right letter + its words, and the why line; 'written first' on exactly the flagged questions of the write-first day",
     its.every((x) => x.item.q.every((q) => k.indexOf('<span class="key-ans">' + esc(q.ans) + " — " + esc(q.c["ABCDEFGH".indexOf(q.ans)]) + "</span>") > 0 && k.indexOf(esc(q.why)) > 0)) &&
@@ -269,8 +269,8 @@ console.log("(f) write-first: never / one / both, the back page, the sheet");
   const x0 = ALL.find((x) => x.lv === "g4"), w0 = { pages: [{ day: "tuesday", x: Object.assign({}, x0, { item: Object.assign({}, x0.item, { q: x0.item.q.map((q) => Object.assign({}, q, { writeFirst: false })) }) }) }] };
   I.lr3Flags({ ladders: { reading: { wf: "both" } } }, w0, { k: "tf" });
   ok("a passage with no flagged question is never a write-first page", w0.pages[0].wf === false);
-  const g2n = TR.levels.g2.items.length, across = rl({ lv: "g2", cur: { week: 11, lv: "g2", from: g2n - 3, adv: 2, opt: false }, wf: "both" }, 12);
-  ok("a week across g2 → g3: the g2 page plain, the g3 page write-first", across.reading.next.items.map((x) => x.lv).join() === "g2,g3" &&
+  const g2n = TR.levels.g2.items.length, across = rl({ lv: "g3", cur: { week: 11, lv: "g2", from: g2n - 3, adv: 2, opt: false }, wf: "both" }, 12);
+  ok("a week across g2 → g3 (the child's grade went up; 🪜 LADSTAY): the g2 page plain, the g3 page write-first", across.reading.next.items.map((x) => x.lv).join() === "g2,g3" &&
     (() => { const o = gen(K4, mkCtx(K4, { ladders: across })); return back(o.student).length === 1 && /THURSDAY/.test(back(o.student)[0].slice(0, 60)); })());
   const oneDay = gen(K6, mkCtx(K6, { ladders: rl({ lv: "g6", wf: "one", days: "wednesday" }) }));
   ok("one day a week with only one reading day that week → no write-first page (the 2nd reading day doesn't exist)", back(oneDay.student).length === 0);
@@ -345,10 +345,11 @@ function sandbox(o) {
   c.notebookSettings[K1].ladders.reading.lv = "g2"; const h2 = card(K1); c.notebookSettings[K1].ladders.reading.lv = "g3"; const h3 = card(K1);
   ok("…at g2 still none; at g3 the choice shows", !/nbLadReadSetWf/.test(h2) && (h3.match(/nbLadReadSetWf\(/g) || []).length === 3);
   c.notebookSettings[K1].ladders.reading = set("g2", null, { cur: { week: 11, lv: "g2", from: TR.levels.g2.items.length - 2, adv: 2 } });
-  ok("…at the end of g2 (the next page is g3) the choice shows — it follows where the child is", (card(K1).match(/nbLadReadSetWf\(/g) || []).length === 3);
+  ok("…at the end of g2: still none — the child stays at 2nd grade (🪜 LADSTAY)", !/nbLadReadSetWf/.test(card(K1)));
+  c.notebookSettings[K1].ladders.reading.lv = "g3"; ok("…the same place once the level is 3rd: the next page is g3, and the choice shows — it follows where the child is", (card(K1).match(/nbLadReadSetWf\(/g) || []).length === 3);
   ok("a notebook that prints no reading: no choice", !/nbLadReadSetWf/.test(card("kidz")));
   c.notebookSettings[K4].ladders.reading = set("g78", null, { cur: { week: 12, lv: "g78", from: 10, adv: 1 } });
-  ok("ladder finished: no choice (nothing prints)", !/nbLadReadSetWf/.test(card(K4)));
+  ok("the last level finished: it starts again (🪜 LADSTAY), so the choice still shows", (card(K4).match(/nbLadReadSetWf\(/g) || []).length === 3);
   ok("drawing the cards wrote nothing", c.writes.length === 0 && c.ls.length === 0);
   // the note per notebook
   const note = (cc, k) => cc.nbLadReadNoteHtml(k);

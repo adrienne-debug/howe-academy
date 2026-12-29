@@ -31,6 +31,7 @@ function out(s) {
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const t = cut(s, "  // NB_RATIOPATH_START", "  // NB_RATIOPATH_END\n", "ratio_path_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/rpnw/.test(l) && /\/\/ NB_RATIOPATH: /.test(l)));
   if (lines.length - keep.length !== 3) throw new Error("ratio_path_out.nb: expected 3 calls, found " + (lines.length - keep.length));

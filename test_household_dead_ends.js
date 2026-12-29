@@ -44,7 +44,7 @@ const CHANGE = [
   "D3",
   "index.html",
   "D3 Take over card: no Chores & Stars / Dad's editors when Chores & Stars is off",
-  "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' Retire",
+  "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' ✕ Remove",
   "?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here. Retire"
   ],
   [
@@ -342,7 +342,7 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   console.log(" D4 — where Settings is");
   ok("D4 the AI key is at 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key", hh.run("hhKeyWhere()") === "🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key");
   { hh.run("try{ kitEditMeal(); }catch(e){}"); const m = hh.page("meals"); hh.run("try{ kitImpToggle(); }catch(e){}"); const i = hh.page("meals");
-    ok("D4 ＋ New meal and 📥 Import say Home Base ▸ Settings, never Admin", /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key/.test(m) && /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key\./.test(i) && !/Admin ▸ Settings ▸ ✨ AI key/.test(m + i)); }
+    ok("D4 ＋ New meal and 📥 Import say Home Base ▸ Settings, never Admin", /Needs a Claude key: Home Base ▸ Settings ▸ AI key/.test(m) && /Needs a Claude key: Home Base ▸ Settings ▸ AI key\./.test(i) && !/Admin ▸ Settings/.test(m + i), [(m.match(/Needs a Claude[^<]*/) || [])[0], (i.match(/Needs a Claude[^<]*/g) || [])]); }
   ok("D4 Settings ▸ 🧽 Cleaning Day: no day banner, no Admin ▸ Calendar", /A cleaning day \(🧽 on 🏡 Home Base, or a day on 🗓 Schedule\)/.test(hh.run("hhCleanSettingsHTML()")) && !/Admin ▸ Calendar/.test(hh.run("hhCleanSettingsHTML()")));
   ok("D4 gifts.js asks the same helper for the receipt-reading note", /Reading needs the family Claude key \("\+\(typeof hhKeyWhere==="function"\?hhKeyWhere\(\):"Admin ▸ Settings ▸ ✨ AI key"\)\+"\)/.test(SRC["gifts.js"]));
   console.log(" D5 — the round ⚙ button");

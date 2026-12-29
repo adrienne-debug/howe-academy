@@ -27,6 +27,12 @@ window.HA_FAMILY = {
     {id:"lucy",    name:"Lucy",    color:"#5b3a8c", badge:"#ede9fe", schoolAge:true},
     {id:"julian",  name:"Julian",  color:"#c45e1a", badge:"#ffedd5", schoolAge:false} // Pre-K: no 180-day attendance, separate drills track
   ],
+  // ── 💬 QUICKFB: whose notes her feedback list can show (fblist.js). The public web settings of each family's own project; that project's
+  //    rules are the lock: only the family's sign-in and Adrienne's get in. The list opens messages there and nothing else.
+  feedbackFrom: [
+    {id:"burris", name:"Melanie", firebase:{ apiKey:"AIzaSyDzZTCmxPSe_9XQ-ZCnVIiZnCd_h0xDbCA", authDomain:"how-academy-burris.firebaseapp.com", databaseURL:"https://how-academy-burris-default-rtdb.firebaseio.com", projectId:"how-academy-burris", appId:"1:796707224599:web:02383042ce55b9ca087052" }},
+    {id:"dewalt", name:"Sara", firebase:{ apiKey:"AIzaSyDCQSbxOmwTK36cWB8fwXlNxks-lzseW00", authDomain:"howe-academy-dewalt.firebaseapp.com", databaseURL:"https://howe-academy-dewalt-default-rtdb.firebaseio.com", projectId:"howe-academy-dewalt", appId:"1:658752846441:web:78d5ca6abbbdf6c82b80f8" }}
+  ],
   // ── 🌿 Envirothon mirror (MIRROR_SETUP.md §1) — the class project's PUBLIC web config; the rules are the lock ──
   envirothon: {
     firebase: {

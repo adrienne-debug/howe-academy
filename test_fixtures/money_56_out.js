@@ -30,6 +30,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("// NB_MONEY56_START") < 0) return s;
   s = cut(s, "  // NB_MONEY56_START", "  // NB_MONEY56_END\n", "NB_MONEY56");
   if (/NB_MONEY56|M5_PRE|M5_BUYS|m5Words|msAsk15|msWeek15|msBody15|msKey15/.test(s)) throw new Error("money_56_out: something of NB_MONEY56 is left");

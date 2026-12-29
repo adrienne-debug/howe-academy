@@ -24,6 +24,7 @@ const NB_LINE = [
   "var a = +m[1], b = +m[3], add = m[2] === \"+\"; if (!add && b > a) return null; return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }"
 ];
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("// NB_BIGNUMS_START") < 0) return s;
   s = cut(s, "  // NB_BIGNUMS_START", "  // NB_BIGNUMS_END\n", ".nb");
   const at = s.indexOf(NB_LINE[0]);

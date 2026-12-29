@@ -19,7 +19,7 @@ ok(blk.indexOf("\u{1F500}") < 0, "no 🔀");
 const fn = name => { const i = blk.indexOf("function " + name + "("); if (i < 0) return ""; let d = 0, j = blk.indexOf("{", i); for (let k = j; k < blk.length; k++) { if (blk[k] === "{") d++; else if (blk[k] === "}") { d--; if (!d) return blk.slice(i, k + 1); } } return ""; };
 
 // who taps, what is checked
-ok(/function nbtAcCanTap\(v\)\{ return !!\(v&&v\.ready&&v\.ac&&!wbMomEyes\(\)\); \}/.test(blk), "taps only on a device that is not Mom's (her door is Grade)");
+ok(/function nbtAcCanTap\(v\)\{ return !!\(v&&v\.ready&&(?:v\.ac|\(v\.ac\|\|v\.rsAc\))&&!wbMomEyes\(\)\); \}/.test(blk), "taps only on a device that is not Mom's (her door is Grade)");
 const prep = fn("nbtAcPrep");
 ok(prep.indexOf("nbChkItems(v.kid,v.wk,d)") > 0, "the items are the Grade sheet's own (nbChkItems — same planners, same cursors)");
 ok(prep.indexOf("NB_WB_KIDS[v.kid]") > 0, "only the kids with the sheet (bank kids)");
@@ -30,7 +30,7 @@ ok(/if\(NBT_DAYS\.indexOf\(d\)<0\) return;/.test(prep), "only day pages are arme
 
 // the tap and its record
 const pick = fn("nbtAcPick");
-ok(/^function nbtAcPick\(v,hit\)\{\s*const a=hit\.arm; if\(nbtAcRec\(v,a\)\) return;/.test(pick), "a block with a mark takes no second tap (final)");
+ok(/^function nbtAcPick\(v,hit\)\{\s*const a=hit\.arm; (?:if\(a\.rs\)\{ rsTapAnswer\(v,hit\); return; \} )?if\(nbtAcRec\(v,a\)\) return;/.test(pick), "a block with a mark takes no second tap (final)");
 ok(pick.indexOf('const ok=hit.l===String(a.item.ans||"").toUpperCase()') > 0, "right/wrong = the tapped letter against the item's answer letter");
 ok(pick.indexOf("rec={t:a.t,ok:ok,pick:hit.l,auto:true,ts:Date.now()}") > 0, "record = {t, ok, pick, auto:true, ts} — the sheet's shape plus the tap");
 ok(pick.indexOf('db.ref("notebookSettings/"+v.kid+"/checks/"+v.wk+"/"+a.day+"/"+a.slot).set(rec)') > 0, "one targeted write to the sheet's own per-day record, the slot only");
@@ -49,7 +49,7 @@ ok(/else if\(tap\)\{ g\.setLineDash/.test(paint), "dashed rings on open circles 
 ok(blk.split("innerHTML").length === 2 && blk.indexOf("d.innerHTML=String(h==null") > 0 && blk.indexOf("appendChild") < 0 && blk.indexOf("insertAdjacentHTML") < 0 && blk.indexOf(".style.") < 0, "nothing is written into the page document (no reflow, no clipping)");
 ok(src.indexOf("  nbtAcPaint(g,cv);   // NBT_AUTOCHK") > 0, "nbtPaint paints the marks over the ink");
 ok(src.indexOf("nbtAcDraw();   // NBT_AUTOCHK: this page's circles") > 0, "a page change re-measures the circles");
-ok(src.indexOf("nbtLoadInk(); nbtAcPrep(v); }") > 0, "the pages are armed once the document is up");
+ok(/nbtLoadInk\(\); nbtAcPrep\(v\);( if\(typeof rsArm==="function"\) rsArm\(v\);)? \}/.test(src), "the pages are armed once the document is up");
 
 // pointer plumbing: a tap on an open circle is a pick, not a stroke; lift on the same circle within 0.7 s
 const pd = src.slice(src.indexOf('document.addEventListener("pointerdown",e=>{', tb), src.indexOf('document.addEventListener("pointermove"', tb));

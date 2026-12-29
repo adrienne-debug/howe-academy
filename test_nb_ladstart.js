@@ -38,7 +38,7 @@ const OLDSRC = FX.nb(SRC);
 ok("the fixture takes every trace out, and leaves a tree without it alone", OLDSRC.indexOf("NBLADSTART") < 0 && !/ladStartAt|ladStepHop|ladAfterHop|ladHops|\.hop\b/.test(OLDSRC) && FX.nb(OLDSRC) === OLDSRC);
 
 console.log("(b) the file");
-const GJ = JSON.parse(rd("ladders/language.json")), WJ = JSON.parse(rd("ladders/word_of_day.json"));
+const GJ = require("./test_fixtures/testprep_out.js").lang(JSON.parse(rd("ladders/language.json"))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */, WJ = JSON.parse(rd("ladders/word_of_day.json"));
 ok("only 4th (61) and 6th (26) carry a start", J(GJ.order.map((k) => GJ.levels[k].start || 0)) === J([0, 61, 0, 26, 0]), GJ.order.map((k) => GJ.levels[k].start));
 ok("Word of the day carries none", WJ.order.every((k) => !("start" in WJ.levels[k])));
 ok("every id still comes from its place, 125 a rung (nothing moved, dropped or renumbered)", GJ.order.every((k) => { const ids = Object.keys(GJ.levels[k].items); return ids.length === 125 && ids.every((id, i) => id === k + "c" + String(i + 1).padStart(3, "0") && GJ.levels[k].items[id].o === i + 1 && GJ.levels[k].items[id].src === "c" + String(i + 1).padStart(3, "0")); }));
@@ -116,7 +116,7 @@ console.log("(f) no start in the file → the old engine");
   const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
   let same = true, n = 0;
   Object.keys(FILES).forEach((k) => {
-    const j = strip(JSON.parse(rd("ladders/" + FILES[k] + ".json"))), t = L.track(k, j), t0 = OLD.track(k, j);
+    const j = strip(require("./test_fixtures/read_steps_out.js").data(JSON.parse(rd("ladders/" + FILES[k] + ".json")))), t = L.track(k, j), t0 = OLD.track(k, j);
     if (!t || !t0) { same = false; return; }
     t.order.filter((x) => L.list(t, x, false).length).forEach((lv) => {
       [null, { week: 16, lv: lv, from: 0, adv: 5, opt: false }, { week: 16, lv: lv, from: 3, adv: 2, opt: false }].forEach((cur) => [14, 16, 17, 30].forEach((wk) => {
@@ -126,7 +126,7 @@ console.log("(f) no start in the file → the old engine");
     });
   });
   ok("next and where are byte for byte the old engine for all five ladders (" + n + " places)", same);
-  const real = ["reading", "number", "reasoning"].every((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")), t = L.track(k, j), t0 = OLD.track(k, j);
+  const real = ["reading", "number", "reasoning"].every((k) => { const j = require("./test_fixtures/read_steps_out.js").data(JSON.parse(rd("ladders/" + FILES[k] + ".json"))), t = L.track(k, j), t0 = OLD.track(k, j);
     return t.order.every((lv) => J(L.next(t, { lv: lv }, 2, L.perWeek[k])) === J(OLD.next(t0, { lv: lv }, 2, OLD.perWeek[k]))); });
   ok("Read and answer, Number thinking and Reasoning as they are today: unchanged, no hop mark", real);
 }

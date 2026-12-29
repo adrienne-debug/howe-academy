@@ -79,7 +79,7 @@ function revert(t) {
   return t;
 }
 let beforePath = process.env.NFCODE_BEFORE_SRC;
-if (!beforePath) { beforePath = path.join(os.tmpdir(), "nfcode_before_" + process.pid + ".html"); fs.writeFileSync(beforePath, revert(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))); }
+if (!beforePath) { beforePath = path.join(os.tmpdir(), "nfcode_before_" + process.pid + ".html"); fs.writeFileSync(beforePath, revert(require("./test_fixtures/home_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")))); }   // HOMEFIRST is newer and reads settings/starterPin
 // NFPIN1 (2026-11-30): the starter Mom PIN's digits changed in its own commit, apart from NFCODE. A clean copy of main from
 // before that holds the old digits, so "the app before" takes the starter digits of the source under test (read, never
 // printed). Only the digits are aligned. Every NFCODE line is still compared as it is.

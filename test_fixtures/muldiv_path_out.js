@@ -32,6 +32,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./muldiv_up_out.js").nb(s);   // NB_MULDIVUP (inside this block, and its hook-up lines) comes out first
   const A = "  // NB_MULDIV_START", B = "  // NB_MULDIV_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);

@@ -24,6 +24,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./hs56_out.js").nb(s);   // ⛑️ NB_HS56 (2026-12-25) is newer and wraps two of this block's functions: taken out first
   const A = "  // NB_HSPATH_START", B = "  // NB_HSPATH_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);

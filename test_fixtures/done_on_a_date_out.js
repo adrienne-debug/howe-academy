@@ -3,6 +3,8 @@
 "use strict";
 const R = (s, a, b, l) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error("done_on_a_date_out: " + l + " found " + n + "×"); return s.replace(a, () => b); };
 function outIndex(s) {
+  s = require(require("path").join(__dirname, "pet_last_done_out.js")).out(s);   // LASTDONE (2026-12-28) stands on DONEON: it comes out first
+
   const re = /^\/\/ DONEON_START[^\n]*\n[\s\S]*?^\/\/ DONEON_END\n/m;
   if ((s.match(new RegExp(re.source, "gm")) || []).length !== 1) throw new Error("done_on_a_date_out: the DONEON block");
   s = s.replace(re, "");

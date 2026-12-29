@@ -7,7 +7,7 @@
 //   send to the sitter … And there may be some that wouldn't be sent to the sitter" (those are done before a trip).
 //   THE FAMILY'S SIDE is TRIPMODE, unchanged: on a trip's away days only the rows that travel show, nothing is late, no pile after.
 //   THE SITTER'S SIDE is this file. It turns on and off by the trip's own dates (away days: first day … "Home on").
-//   WHICH CONSOLE: Mom taps "This screen stays home" ON that console (🧳 House sitter). The device keeps localStorage
+//   WHICH CONSOLE: Mom taps "Does this screen stay home?" ON that console (its own All screen, KKSIT) or "This screen stays home" (🧳 House sitter). The device keeps localStorage
 //     "ha_sitter"+<path> = "1|from|to|skipped". On the trip's days index.html's <head> check sees it before anything starts, and NOTHING of
 //     the family app runs (no boot, no family listener) — the way the 🧸 Guest screen works. The travelling console is never marked.
 //   WHAT IT READS: household (the chore table, the animals and their 📋 About cards, this feature's own node) and the calendar's breaks.
@@ -23,6 +23,7 @@
 //     the sitter's tick  household/sitter/done/<iso>/<job id> = {ts}, through the 📮 outbox (obSet / obRemove: a tick made offline survives
 //                        a reload). It pays no stars and ticks nobody's own list.
 //     Mom's sheet        household/jobs/<id>/sit · household/sitter/notes · /practice (an ISO day) · /off/<trip id>
+//     which console      household/sitter/home = {dev, ts}, by Mom's code on that console, so the others stop asking
 const SIT_COL="#A0622D", SIT_LATE=2;
 let sitS={tab:"today",heard:0,on:false,day:"",note:null}, sitPaintKey="";
 function sitIso(){ return _amToday(); }
@@ -123,7 +124,7 @@ const SIT_FEED=/\b(feed|food|supper|breakfast|dinner|meal|greens|hay|crickets?)\
 function sitInfo(a){ const x=anList()[a]; return (x&&x.info)||{}; }
 function sitNames(r){ return r.tags.map(function(a){ return anList()[a].name; }).filter(function(n){ return String(r.j.label).toLowerCase().indexOf(n.toLowerCase())<0; }); }   // the animals its words do not already name
 function sitRowHTML(r){ const names=sitNames(r);
-  let sub=names.length?names.join(" and "):""; if(r.j.note) sub+=(sub?" · ":"")+r.j.note;
+  let sub=names.length?names.join(" and "):""; [r.j.note,r.j.how].forEach(function(x){ if(x) sub+=(sub?" · ":"")+x; });   // PETCARE: how to do it
   const food=SIT_FEED.test(r.j.label)?r.tags.map(function(a){ const f=sitInfo(a).food; return f&&(!/cricket/i.test(r.j.label)||/cricket/i.test(f))?(r.tags.length>1?anList()[a].name+": ":"")+f:""; }).filter(Boolean).join("\n"):"";
   return '<button class="sit-row'+(r.done?' ok':'')+'" aria-pressed="'+!!r.done+'" onclick="sitTick(\''+r.id+'\')"><span class="sit-box">'+(r.done?'✓':'')+'</span><span style="flex:1;min-width:0">'+esc((r.j.emoji?r.j.emoji+" ":"")+r.j.label)
     +(r.from&&!r.done?'<small class="sit-from">Still to do from '+r.from+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':'')+(food&&!r.done?'<small>\u{1F963} '+esc(food)+'</small>':'')+(r.done&&r.done.ts?'<small>Done at '+esc(sitTime(r.done.ts))+'</small>':'')+'</span></button>'; }
@@ -146,6 +147,30 @@ function sitAwayIn(){ const w=sitterWin(), t=sitIso(); if(!w||w.s>t||/^practice_
 let sitAwayKey="", sitAwayT=null;
 function sitterAwayHTML(){ const h=sitAwayIn(); sitAwayKey=h; if(!h) return ""; if(!sitAwayT) sitAwayT=setInterval(function(){ const e=document.getElementById("sit-away"); if(!e) return; const n=sitAwayIn(); if(n===sitAwayKey) return; sitAwayKey=n; const o=!!(e.querySelector&&e.querySelector("details[open]")); e.innerHTML=n; if(o){ const d=e.querySelector("details"); if(d) d.open=true; } },6e4);
   return '<div class="tf-card" id="sit-away">'+h+'</div>'; }
+// ── KKSIT: the General Console's own "Does this screen stay home?" (her words 2026-12-28) ── a number pad, so no keyboard opens on a slow
+//   tablet. The right code marks (or unmarks) THIS screen and shuts; Mom mode is never turned on. Shut by itself after a minute.
+let sitHm={v:"",msg:"",ok:0,t:null};
+function sitHomeOpen(){ sitHm.v=""; sitHm.msg=""; sitHm.ok=0; sitHomeDraw(); sitHomeWait(6e4); }
+function sitHomeWait(ms){ clearTimeout(sitHm.t); sitHm.t=setTimeout(sitHomeClose,ms); }
+function sitHomeClose(){ clearTimeout(sitHm.t); const o=document.getElementById("sithm"); if(o) o.remove(); }
+function sitHomeDraw(){ const w=kkSitWin(); if(!w) return sitHomeClose(); let o=document.getElementById("sithm");
+  if(!o){ o=document.createElement("div"); o.id="sithm"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;font-family:'DM Sans',sans-serif"; o.onclick=function(e){ if(e.target===o) sitHomeClose(); }; document.body.appendChild(o); }
+  const h='<div id="sithm-box" style="background:#fff;color:#292524;border-radius:20px;width:100%;max-width:380px;max-height:100%;overflow:auto;box-sizing:border-box;padding:18px 20px;text-align:center;font-size:16px;line-height:1.4">'+sitHomeIn(w)+'</div>'; keepScroll("#sithm-box",function(){ o.innerHTML=h; }); }
+function sitHomeIn(w){ const pr=/^practice_/.test(w.id), me=sitMarked(), T=function(t){ return '<div style="font-family:\'Fraunces\',serif;font-size:23px;font-weight:700;line-height:1.2;margin-bottom:6px">'+t+'</div>'; },
+    B=function(on,t,st,lb){ return '<button onclick="'+on+'"'+(lb?' aria-label="'+lb+'"':'')+' style="min-height:54px;border-radius:14px;border:1.5px solid #d6d3d1;background:#fff;color:#292524;font:700 22px \'DM Sans\',sans-serif;cursor:pointer;'+(st||'')+'">'+t+'</button>'; },
+    wide='width:100%;margin-top:10px;font-size:16px;', when=w.s<=sitIso()?"The sitter’s list comes on in about a minute.":"It works as usual until "+esc(sitNice(w.s))+". Then the sitter’s list comes on by itself.";
+  if(sitHm.ok) return T(me?"✅ This screen stays home":"Undone")+'<div>'+(me?when:"This screen is the family’s for the trip.")+'</div>'+B("sitHomeClose()","Done",wide+'background:'+SIT_COL+';border-color:'+SIT_COL+';color:#fff');
+  if(!sitPin()) return T("Set a Mom PIN first")+'<div>Without one, anyone could leave the sitter’s screen.</div>'+B("sitHomeClose()","Close",wide);
+  return T(me?"✅ This screen stays home":"Does this screen stay home?")+'<div>'+(me?when:pr?"Today is a practice day.":"For "+esc(w.name)+", "+esc(sitNice(w.s))+" to "+esc(sitNice(w.e))+", it shows the sitter the animals’ jobs.")+'</div>'
+    +'<div style="font-weight:700;margin:12px 0 4px">'+(me?"To undo, enter Mom’s code":"If yes, enter Mom’s code")+'</div><div id="sithm-dots" style="font-size:26px;letter-spacing:10px;color:'+SIT_COL+'">'+"●●●●".slice(0,sitHm.v.length)+"○○○○".slice(sitHm.v.length)+'</div><div role="status" style="min-height:22px;color:#b5394a;font-weight:700">'+sitHm.msg+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">'+[1,2,3,4,5,6,7,8,9].map(function(n){ return B("sitHomeKey('"+n+"')",n); }).join("")+B("sitHomeClose()","Cancel","font-size:15px")+B("sitHomeKey('0')",0)+B("sitHomeKey('')","⌫","","Take back a digit")+'</div>'; }
+function sitHomeKey(d){ if(sitHm.ok) return; sitHm.msg=""; sitHm.v=d===""?sitHm.v.slice(0,-1):(sitHm.v+d).slice(0,4); if(typeof kkTouch==="function") kkTouch(); sitHomeWait(6e4);
+  if(sitHm.v.length===4){ if(pinOk(sitHm.v)){ sitHomeSet(!sitMarked()); sitHm.ok=1; sitHomeWait(8e3); setTimeout(sitterTick,2500); } else sitHm.msg="That code isn’t right"; sitHm.v=""; }
+  sitHomeDraw(); }
+// The mark is this device's own (localStorage); household/sitter/home = {dev, ts} only tells the other consoles, and Mom's sheet, that one is set.
+function sitHomeSet(on){ try{ if(on) localStorage.setItem(sitKey(),"1|||"); else localStorage.removeItem(sitKey()); }catch(e){}
+  if(sitMarked()!==on) return; const H=sitNode().home; if(on) sitSet("home",{dev:HA_DEV_ID,ts:Date.now()}); else if(H&&H.dev===HA_DEV_ID) sitSet("home",null);
+  if(typeof kkSitDraw==="function") kkSitDraw(); }
 // ── Mom's sheet: 🧳 House sitter (Health ▸ 🐾 Animals) ──
 function sitMom(){ return typeof momHere==="function"&&momHere(); }
 function sitKey(){ return "ha_sitter"+location.pathname.replace(/index\.html$/,""); }
@@ -163,7 +188,7 @@ function sitSheetIn(){ const btn=function(on,txt,solid){ return '<button onclick
     :w&&!pr?'<div><b>'+esc(w.name)+':</b> '+esc(sitNice(w.s))+' to '+esc(sitNice(w.e))+'. The sitter’s screen comes on by itself the first morning and goes back by itself after the last day.</div>'+soft('Leaving a day later? Change the trip’s first day in Month view, so the family keeps its own lists until then.')+'<div style="margin-top:8px">'+btn("sitTurn('"+w.id+"',true)","Turn it off for this trip")+'</div>'
     :pr?'<div><b>Today is a practice day.</b> The console that stays home shows the sitter’s list until midnight. Checks made there are only the sitter’s. '+btn("sitPractice(false)","Stop practicing")+'</div>'
     :'<div>No trip is on the calendar yet. In Month view add the break and pick “Away on a trip”.</div>';
-  h+=H('1. The console that stays home')+(sitMarked()?'<div>✅ This one stays home. '+btn("sitMark(false)","Undo")+'</div>':'<div>Open this page on that console and tap: '+btn("sitMark(true)","This screen stays home",true)+'</div>'+soft('It works as usual until the trip. Don’t tap this on the one you’re taking.'))
+  h+=H('1. The console that stays home')+(sitMarked()?'<div>✅ This one stays home. '+btn("sitMark(false)","Undo")+'</div>':(S.home?'<div>✅ Another screen is set to stay home. '+btn("sitHomeAgain()","Ask again on every console")+'</div>':'<div>On that console’s All screen, tap <b>🧳 Does this screen stay home?</b> and enter your code. The button shows from 7 days before the trip, and on a practice day.</div>')+'<div style="margin-top:8px">'+btn("sitMark(true)","This screen stays home")+'</div>'+soft('This button is for the device you’re holding. It works as usual until the trip.'))
     +(sitPin()?'':'<div style="color:#b45309;font-weight:700;margin-top:6px">Set a Mom PIN first. Without one, anyone can leave the sitter’s screen.</div>');
   h+=H('2. Who does each job')+soft('Sitter: on her list. Before: the family does it before leaving. Skip: it can wait.');
   const I=anIds(), at=function(id){ const g=sitTags(A[id]); return g.length?I.indexOf(g[0]):99; };
@@ -179,7 +204,8 @@ function sitSheetIn(){ const btn=function(on,txt,solid){ return '<button onclick
   h+=H('3. House notes for her')+'<textarea id="sit-notes" oninput="sitS.note=this.value" rows="6" maxlength="3000" placeholder="Trash day, mail, heat, who to call, where things are" style="width:100%;box-sizing:border-box;border-radius:10px;border:1.5px solid #d1d5db;padding:9px;font:500 14px/1.45 \'DM Sans\',sans-serif">'+esc(S.notes||"")+'</textarea>'+soft('Every family device can read these. Tell door codes, alarm codes and passwords in person.')+'<div style="margin-top:8px">'+btn("sitNotes()","Save notes",true)+'</div>';
   if(!pr) h+=H('4. Try it first')+'<div>'+btn("sitPractice(true)","Practice today")+'</div>'+soft('The console that stays home changes within a minute. Nobody else’s lists change.');
   return h; }
-function sitMark(on){ if(!sitMom()) return; sitKeepNotes(); try{ if(on) localStorage.setItem(sitKey(),"1|||"); else localStorage.removeItem(sitKey()); }catch(e){} sitterSheet(); }
+function sitHomeAgain(){ if(!sitMom()) return; sitKeepNotes(); sitSet("home",null); sitterSheet(); }   // that screen was replaced or wiped
+function sitMark(on){ if(!sitMom()) return; sitKeepNotes(); sitHomeSet(on); sitterSheet(); }
 function sitSit(id,v){ if(!sitMom()||["yes","before","skip",""].indexOf(v)<0) return; const j=hhJobs()[id]; if(!j) return; sitKeepNotes(); const val=(v==="yes"&&j.area==="animals")||!v?null:v; if(val===null) delete j.sit; else j.sit=val; sitPut("household/jobs/"+id+"/sit",val); sitterSheet(); }
 function sitSet(k,val){ const S=householdData.sitter=householdData.sitter||{}; if(val===null) delete S[k]; else S[k]=val; sitPut("household/sitter/"+k,val); }
 function sitKeepNotes(){ if(sitS.note===null) return; const v=String(sitS.note).trim().slice(0,3000); sitS.note=null; if(v!==(sitNode().notes||"")) sitSet("notes",v||null); }   // a tap elsewhere on the sheet never loses typed notes

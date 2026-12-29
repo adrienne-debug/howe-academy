@@ -43,7 +43,7 @@ console.log("── the blocks, where they sit, how they are hooked ──");
     /if\(window\.HA_NO_FAMILY\) return;[^\n]*\n  if\(typeof homeSiteHold==="function"&&homeSiteHold\(\)\) return;/.test(INITFB)&&
     /firebase\.initializeApp\(FB_CFG\);[^\n]*\n    if\(typeof homeSiteRecheck==="function"\) homeSiteRecheck\(\);[^\n]*\n    db = \(typeof envSiteDb==="function"&&envSiteDb\(\)\)\|\|\(typeof homeDb==="function"&&homeDb\(\)\)\|\|firebase\.database\(\);/.test(INITFB));
   // the change taken out = the lines as they were (origin/main 36b80678)
-  let base=RAW.replace("<script>\n"+slice(RAW,"// HOMEBOOT_START","// HOMEBOOT_END")+"\n</script>\n","").replace(slice(RAW,"// HOMESITE_START","// HOMESITE_END")+"\n","");
+  let base=RAW.replace("<script>\n"+slice(RAW,"// HOMEBOOT_START","// HOMEBOOT_END")+"\n</script>\n","").replace(slice(RAW,"// HOMESITE_START","// HOMESITE_END")+"\n","").replace(slice(RAW,"// HOMEFIRST_START","// HOMEFIRST_END")+"\n","").replace(slice(RAW,"// HOMELOOK_START","// HOMELOOK_END")+"\n","").replace(slice(RAW,"// HOMEREADY_START","// HOMEREADY_END")+"\n","");   // HOMEFIRST (12/27) has its own test: test_home_first.js
   base=base.split("\n").filter(l=>!/^\s*if\(typeof homeSite(Hold|Recheck)==="function"/.test(l)).join("\n")
     .replace('||(typeof homeDb==="function"&&homeDb())||firebase.database();','||firebase.database();').replace(" · 🏠 HOMESITE: homeDb = the home edition's family database","")
     .replace('function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget(); }catch(e){} ','function haSignOut(){ ').replace(" · 🏠 HOMESITE: on the home edition it also forgets the family (homeSiteForget; false everywhere else)","");
@@ -83,7 +83,7 @@ console.log("\n── HOMEBOOT: every family that is not the home edition is lef
 }
 console.log("\n── HOMEBOOT: the home edition ──");
 { const ls=fakeLS(), b=boot(HOME,ls);
-  ok("nothing remembered → placeholder family _home: never Howe, its own prefix, no roster", b.fam.familyId==="_home"&&b.fam.homeRemembered===false&&b.fam.dbUrl===""&&b.isHowe===false&&b.fam.roster.length===0);
+  ok("nothing remembered → placeholder family _home: never Howe, its own prefix, one nameless child behind the card (never the built-in four)", b.fam.familyId==="_home"&&b.fam.homeRemembered===false&&b.fam.dbUrl===""&&b.isHowe===false&&b.fam.noKids===true&&b.fam.roster.length===1&&b.fam.roster[0].name==="Your child");
   b.HA_LS.setItem("ha_active_wk","week9"); ok("…so a cached Howe key on the shared origin is never read (\"_home:\" prefix)", ls.s["_home:ha_active_wk"]==="week9"&&b.HA_LS.getItem("ha_active_wk")==="week9"&&(()=>{ const l2=fakeLS({ha_active_wk:"week31"}); return boot(HOME,l2).HA_LS.getItem("ha_active_wk")===null; })());
   ok("FB_CFG is the project's own web config (the directory), from family-config.js only", b.FB_CFG.projectId==="proj");
 }

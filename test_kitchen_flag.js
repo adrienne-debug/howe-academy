@@ -35,15 +35,16 @@ ok("kitRate hands a kid's vote to the serving", /kitFlagStampRate\(id,kid,next\)
 { const i=src.indexOf("const _ro=grRanOutHTML();"); ok("Mom's Day 🔴 Now carries the flag rows right after 🛒 ran out", src.slice(i,src.indexOf("\n",src.indexOf("\n",i)+1)).indexOf("kitFlagNowHTML()")>0); }
 ok("kitchen/flags listener is wired with the other kitchen nodes", /kitFlagListen\(\);[^\n]*\n\s*db\.ref\("kitchen\/prepDone"\)/.test(src));
 ok("library row: ⚠ sits by the name, before the vote chips", /esc\(m\.name\)\+'<\/span>'\+\(typeof kitFlagMark==="function"\?kitFlagMark\(mid\):''\)[^\n]*\n\s*\+kitRateChips\('meal',mid\)/.test(src));
-ok("week list: ⚠ and 🍽 eating out on the dinner line and the b/l/s bits", /what\+=kitFlagMark\(pl&&pl\.mid\)\+kitOutLbl\(iso,'d'\)/.test(src)&&/slotBits\.push\([^\n]*kitFlagMark\(sv\.mid\)\+kitOutLbl\(iso,sp\[0\]\)/.test(src));
+// DAYLABELS (2026-12-27): the same lines, with ✋ No meal needed saying so in its own words
+ok("week list: ⚠ and 🍽 eating out on the dinner line and the b/l/s bits", /what\+=kitFlagMark\(pl&&pl\.mid\)\+(?:\(typeof dayLabelOff==="function"&&dayLabelOff\(iso,"d"\)\?"":)?kitOutLbl\(iso,'d'\)/.test(src)&&/slotBits\.push\([^\n]*kitFlagMark\(sv\.mid\)\+kitOutLbl\(iso,sp\[0\]\)/.test(src));
 ok("builder slot: ⚠ by the meal name", /\(v\?esc\(v\)\+\(typeof kitFlagMarkName==="function"\?kitFlagMarkName\(v\):''\):/.test(fn("kitRotBHTML")));
 { const s=fn("calDaySheetHTML");
-  ok("day sheet: 🍽 Eating out rides with ➡ Move forward beside ✗ Didn’t happen; an out day offers only the way back", /const _mvBtn=\(typeof kitOutBtn==="function"\?kitOutBtn\(iso,'d'\):''\)\+'<button/.test(s)&&/else if\(din\.st==="out"\) h\+=\(typeof kitOutBtn==="function"\?kitOutBtn\(iso,'d'\):''\);/.test(s)&&/din\.st==="out"\) h\+='<div[^\n]*Eating out<\/div>'/.test(s));
+  ok("day sheet: 🍽 Eating out rides with ➡ Move forward beside ✗ Didn’t happen; an out day offers only the way back", /const _mvBtn=\(typeof kitOutBtn==="function"\?kitOutBtn\(iso,'d'\):''\)\+'<button/.test(s)&&/else if\(din\.st==="out"\) h\+=\(typeof kitOutBtn==="function"\?kitOutBtn\(iso,'d'\):''\);/.test(s)&&/din\.st==="out"\) h\+='<div[^\n]*Eating out(?:<\/div>'|'\)\+'<\/div>')/.test(s));
   const kid=s.slice(s.indexOf("if(L.meals&&kidMode)"),s.indexOf("} else if(L.meals)"));
   ok("a kid's day sheet says eating out as text, no button", /din\.st==="out"\?' <span[^<]*eating out<\/span>'/.test(kid)&&!/kitOutToggle|kitOutBtn/.test(kid)); }
 ok("b/l/s rows: label by the name, 🍽 Eating out beside ➡ Move (Mom only)", /kitFlagMark\(sv\.mid\)\+kitOutLbl\(iso,sp\[0\]\)/.test(fn("_calSlotRows"))&&/➡ Move<\/button>'\+\(typeof kitOutBtn==="function"\?kitOutBtn\(iso,sp\[0\]\):''\)\)/.test(fn("_calSlotRows")));
 ok("month cells say eating out", /nm\+\(typeof kitOutTxt==="function"\?kitOutTxt\(iso,sp\[0\]\):''\)/.test(src)&&/_din\.name\+\(typeof kitOutTxt==="function"\?kitOutTxt\(iso,'d'\):''\)/.test(src));
-ok("Mom's Day dinner card: the badge replaces ✓ We ate it", /kitOutIs\(iso,'d'\)\)\?'<span[^\n]*Eating out<\/span>'[^\n]*\n\s*:\(\(dpl&&kitEatGate\(\)\)\?'<button onclick="kitMarkEaten/.test(fn("mdCardDinner")));
+ok("Mom's Day dinner card: the badge replaces ✓ We ate it", /kitOutIs\(iso,'d'\)\)\?'<span[^\n]*Eating out(?:<\/span>'|'\)\+'<\/span>')[^\n]*\n\s*:\(\(dpl&&kitEatGate\(\)\)\?'<button onclick="kitMarkEaten/.test(fn("mdCardDinner")));
 ok("prep steps hide on an eating-out day", /kitOutIs\(iso,'d'\)\) return \[\];/.test(fn("kitPrepSteps")));
 ok("both grocery feeders read the day through kitOutStrip", /p=kitOutStrip\(iso,p\)/.test(fn("grWeekSources"))&&/p=kitOutStrip\(iso,p\)/.test(fn("grWeekNeeds")));
 ok("the move chain treats an out slot as fixed", /kitOutIs\(iso,slot\)/.test(fn("_kitMvFixed")));
@@ -65,7 +66,7 @@ function world(o){
     kitMealsLSSave:()=>{}, kitSlotText:()=>{}, kitMoveForward:()=>{},
     mpSchMode:"today", mpSchWho:"lincoln", calPreviewMonth:null, calDaySel:null,
     gwParseDate:iso=>new Date(iso+"T12:00:00"),
-    grIngParse:l=>({name:String(l).trim(),unit:""}), grIsBasic:()=>false, grNeedSkip:()=>false, grPanFind:()=>null, grFindDup:()=>null, grKey:n=>String(n).toLowerCase(),
+    grIngSplit:l=>[l], grIngParse:l=>({name:String(l).trim(),unit:""}), grIsBasic:()=>false, grNeedSkip:()=>false, grPanFind:()=>null, grFindDup:()=>null, grKey:n=>String(n).toLowerCase(),
     kitRotComingAt:(iso,slot)=>(o.coming&&o.coming[iso+slot])||null, kitRotComingLbl:()=>'coming',
     kitPlanRec:iso=>ctx.kitPlan[iso],
     kitRotEdit:null, kitRotOpen:null,
