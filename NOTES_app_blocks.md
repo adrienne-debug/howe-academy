@@ -4821,3 +4821,30 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## HLTHCLASS · Health, a high school class built the same way as Algebra 1
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, the same way as Algebra 1). Her rules: practice
+beside a family's own course, never called a credit; drills hold only what is memorized, and a how-to or what-would-you-do
+question is practiced on the class's notebook page; a parent's-choice topic goes in only after a parent has seen its cards.
+
+- index.html `HLTHCLASS` (right after ALGEBRA1_END), prefix hlc / HLC_. One unit `health_class`, title "Health", family
+  health, NO gradeStart, 13 parts, ONE flip deck "Health Class" of 244 cards. `course:{key:"health",subject:"life",…,
+  needs:[{own:0,stage:1}]}` puts it on the 🎓 class list by itself; it replaces no stand-in row.
+- Cards: every front is a by-heart question (a word, a definition, a fact, a number to know). None asks "what would you do"
+  or "how do you". 14 are word-for-word twins of 7th–8th cards on the "Health and Safety" deck (all in part 1), pushed to
+  `HS_CLASS_REG.twins`; none comes from a parent's-choice stage of that unit.
+- Parts 10–13 are a parent's choice (label says so → the see-it-first gate holds them by itself; `sideOnly`, `openFrom:1`):
+  alcohol/tobacco/drugs · suicide, self-harm, eating disorders · reproduction, pregnancy, infections · dating, consent,
+  abuse. No open card names those topics (test holds it).
+- notebooks.js `NB_HLTHCLASS` (right after NB_ALGEBRA1_END), prefix hln / HLN_. Weekly page "Health" through
+  `HS_CLASS_PAGES`: two kinds of box from the newest open part + one looking back; 18 kinds (thinking traps, I-messages, a
+  decision, SMART goals, a food label, food groups, target heart rate, sleep times + FITT, stress plans, coping sort,
+  communication styles, conflicts, steps in order, emergencies, catching/antibiotic, risk sort, a medicine label, insurance
+  sums). Writing lines stretch to fill the page. Guide: one answer to a line; a sample where the answer is the teen's own
+  words. A parent's-choice part never prints on the teen's page: one "Talk it over" question a week on the guide.
+- Door for a missed question coming back (not built): `hlnBox(part, kind, seed)`, `data-hln="health.s7.a"`.
+- Writes nothing of its own. Tests: `test_health_class.js`; fixture `test_fixtures/health_class_out.js` (hsClass: true,
+  controlChain "2027-01-03l").
+- Limits: not seen on a device or on paper; health facts are from well-known guidance (AHA, Red Cross, CDC, FDA, AASM,
+  NIAAA, 988) written from memory, the source pages could not be opened from the cloud.
