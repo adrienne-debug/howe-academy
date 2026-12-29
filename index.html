@@ -40098,6 +40098,37 @@ drillTipHtml=function(logging,n,kid){
   return h;
 };
 // DIALMIN_END
+// NBCALM_START — 📓 the Notebooks page in Mom's Day opens calm: this week, then three doors (Adrienne 2026-12-28, after opening a child's
+// notebook to try the new looks: "there is still a very mass amount of information there. And it's really confusing for me, and I built it …
+// Is there a way we could organize all that information in a way that it's not so overwhelming, and also almost like a setup thing just for the
+// notebook … where it could ask the questions and I could decide if I would like to add it or not add it as well?").
+// This block is the door only. The page is nbpage.js (lazy, fetched the first time the page opens in Mom's Day); the questions are setup.js
+// WVASK. renderNotebook makes the same pieces as before and hands them over; with the Mom switch off, and on the Notebook tab by itself, the
+// page is drawn as before. If the file cannot be fetched the long page is drawn, so printing never waits on it. Nothing is written here.
+HA_LAZY_FILES.nbpage="nbpage.js";
+var _nbcNo=false;   // the file could not be fetched: the long page, until the app opens again
+function nbcDraw(con,fr,kid,parts){
+  if(!momHere()||_nbcNo) return false;
+  if(typeof nbcPage==="function"){ try{ con.innerHTML=fr+nbcPage(kid,parts()); return true; }catch(e){ try{ dbg("nbpage: "+e.message); }catch(x){} return false; } }
+  if(typeof haLazyLoad!=="function") return false;
+  const again=function(){ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } };
+  haLazyLoad("nbpage").then(again,function(){ _nbcNo=true; again(); });
+  con.innerHTML=fr+'<div style="max-width:560px;margin:0 auto;padding:40px 18px;text-align:center;color:var(--muted);font-size:14px">Opening the notebooks…</div>'; return true;
+}
+// The parent guide and a few cards name places on the long page ("the Ladders card", "Customize ▸ 📏 Level ▸ 🎤 Memory Path"). Those
+// places have plainer names now, so the words follow: in the guide on its way out of the library, and on this page as it is drawn. The words only.
+const NBC_PLACES={"Memory Path":"Learning by heart","Planning path":"Planning and study skills","Writing path":"Writing","Cursive path":"Cursive","About Me path":"Name, address and phone"};
+function nbcWords(t){ return String(t).replace(/(?:on|in) the Notebook tab \(Customize ▸ (?:<[^>]*>|[^()<])*?((?:Memory|Planning|Writing|Cursive|About Me) [Pp]ath)\)/g,function(m,n){ return NBC_PLACES[n]?"in Mom’s Day (School ▸ Notebooks ▸ What’s in it ▸ "+NBC_PLACES[n]+")":m; })
+  .replace(/on the Notebook tab \(the Ladders card\)/g,"in Mom’s Day (Notebooks ▸ More settings ▸ Daily questions)").replace(/on the Notebook tab, in the Ladders card/g,"in Mom’s Day, in Notebooks ▸ More settings ▸ Daily questions")
+  .replace(/Notebook tab ▸ Customize ▸ (?:Ladders|Practice days)/g,"Mom’s Day ▸ Notebooks ▸ More settings").replace(/Notebook tab(?:: | ▸ )(?:📄 )?Extra pages/g,"Mom’s Day ▸ Notebooks ▸ What’s in it").replace(/A page you set yourself under Extra pages/g,"A page you turned on yourself in What’s in it")
+  .replace(/on (?:the )?(?:📚 )?Ladders card/g,"in Daily questions").replace(/\(the Ladders card\)/g,"(Daily questions)").replace(/box on the Notebook tab/g,"box in Mom’s Day ▸ Notebooks ▸ More settings").replace(/▸ Customize ▸ 🎨 Look/g,"How it looks"); }
+function nbcGuide(lib){ if(!lib||lib._nbcGuide) return lib; lib._nbcGuide=true;
+  if(typeof lib.generate==="function"){ const g=lib.generate; lib.generate=function(){ const o=g.apply(this,arguments); if(o&&typeof o.parent==="string") o.parent=nbcWords(o.parent); return o; }; }
+  if(typeof lib.combinedParent==="function"){ const c=lib.combinedParent; lib.combinedParent=function(){ const h=c.apply(this,arguments); return typeof h==="string"?nbcWords(h):h; }; }
+  return lib; }
+if(typeof haLoadNotebooksLib==="function"){ const nbcLib0=haLoadNotebooksLib; haLoadNotebooksLib=function(){ return nbcLib0.apply(this,arguments).then(nbcGuide); }; }
+// ⇢ nbpage.js: NBCALM
+// NBCALM_END
 // NBMOMHOME_START — the Notebook tab's Mom settings live in Mom's Day only (her rule 2026-12-24: "moms day should have all mom
 // settings mom mode should never be accessed anywhere else so this needs to be updated and fixed"; and her go the same day: "the
 // settings ones can just live behind moms day th eversions outside of moms day can be taken access off and not shown").
@@ -87237,6 +87268,7 @@ function renderNotebook(el){
       (ahead?'<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:6px">Printing ahead — the app itself stays on '+String(WK).replace("week","Week ")+' until Monday.</div>':'')+
     '</div>';
   }
+  if(typeof nbcDraw==="function"&&nbcDraw(con,_fr,sel,()=>({wkLabel:wkLabel,wkPick:wkPickHtml,combined:HA_IS_HOWE,bind:bindHtml,look:lookParts,xp:xpHtml,review:reviewHtml,dg:dgHtml,form:formHtml,story:storyHtml,coloring:coloringHtml,plan:juPlanHtml,banks:nbWbCardHTML(sel,wkLabel)+nbCqCardHTML(sel,wkLabel)+nbQbCardHTML(sel,wkLabel)+nbCvCardHTML(sel,wkLabel)}))) return;   // 📓 NBCALM: in Mom's Day the page opens with this week and three doors
   con.innerHTML=_fr+
     '<div style="max-width:560px;margin:0 auto;padding:20px 18px;font-family:\'DM Sans\',sans-serif">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'+

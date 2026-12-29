@@ -218,6 +218,9 @@ function bootDevice(o){
   sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox; sandbox.top=sandbox; sandbox.parent=sandbox;
   const text=appScript(o.indexPath);
   vm.runInContext(text,sandbox,{filename:"index.html(main script)"});
+  // 📓 NBCALM (2026-12-28, test_nb_calm.js): in Mom's Day the Notebooks page is drawn by nbpage.js, a file this sandbox cannot fetch. The app then
+  // draws the long page, so say so at the start: the tests that read that page read what a device without the file shows.
+  if(!o.calmNotebooks) vm.runInContext('if(typeof nbcDraw==="function") _nbcNo=true;',sandbox);
   const dev={
     name:o.name,id:o.dev,ctx:sandbox,logs,
     run(expr){ return vm.runInContext(expr,sandbox); },
