@@ -13,7 +13,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const IX = require("./test_fixtures/setup_survey_out.js").out(require("./test_fixtures/testprep_out.js").out(require("./test_fixtures/reading_check_out.js").out(require("./test_fixtures/nb_trail_out.js").out(rd("index.html")))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */) /* 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) calls the one-tap set-up from its own block: taken out first */, SRC = rd("notebooks.js");
+const IX = require("./test_fixtures/setup_survey_out.js").out(require("./test_fixtures/testprep_out.js").out(require("./test_fixtures/reading_check_out.js").out(require("./test_fixtures/nb_trail_out.js").out(require("./test_fixtures/hs_courses_out.js").out(rd("index.html")) /* 🎓 HSCOURSES (2026-12-29, test_hs_courses.js) adds its row to the set-up card from its own block: taken out first */))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */) /* 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) calls the one-tap set-up from its own block: taken out first */, SRC = rd("notebooks.js");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = (x) => JSON.stringify(x);
