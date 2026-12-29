@@ -18,6 +18,7 @@ ok("the file sets its flag last (haLazyReady)", /window\._haLazy_lessons=true;\s
 ok("hooks: the drill's draw, its last line (and Kids' Corner's own drill page), 👀 Watch it, Mom's Day, HQ view + pill, renderAll", [
   'if(typeof lsnDrawn==="function") lsnDrawn(document.getElementById("content"));', "lsnDrawn.now={it:slideList[mastSlideIdx],look:mastSlideIdx>=_slBase,list:slideList};", 'if(typeof lsnDrawn==="function") lsnDrawn(el);', "lsnCard(H.kid,mpWatchItem(),true,null,null,true);",
   "h+=lsnMomDayHtml();", 'mhqView === "lessons") return', "mhqSetView('lessons')", 'if(typeof lsnPaint==="function") lsnPaint();'].every(x => src.split(x).length === 2));
+ok("the control fixture takes it out whole", (() => { const o = require("./test_fixtures/lessons_out.js"); return o.controlChain && !/lsnDrawn|lsnCard|lsnMomDay|lsnHq|lsnPaint|📖 LESSONS/.test(o.out(src)) && o.out("x") === "x"; })());
 ok("👀 Watch it still has the box the video uses", /<div style="min-height:150px;display:flex;align-items:center/.test(cut(src, "function mpHandRender(){", "// ── cues (3b)")));
 ok("no dialogs, no 🔀, no timers running by themselves", !/confirm\(|alert\(|prompt\(|setInterval/.test(js.replace(/\/\/.*$/gm, "")) && (src + js).indexOf("\u{1F500}") < 0);
 
