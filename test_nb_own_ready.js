@@ -16,6 +16,9 @@ Object.keys(G).forEach(k => {
   t(k + ": moved back, the own notebook is byte for byte the same", go(k, { readyMade: false }) === own);
 });
 t("which ready-made notebook each child gets", ["lucy", "ellis", "lincoln", "julian"].map(k => N.readyFor(k, G[k][0])).join() === "lib12,lib34,lib56,pk", ["lucy", "ellis", "lincoln", "julian"].map(k => N.readyFor(k, G[k][0])).join());
+// the picker shows a child who has not moved real title pages too: they were empty in the first try on the family's own app (2026-12-28)
+Object.keys(G).forEach(k => { const v = { nbDesign: { design: "trail", fav: "sharks", art: "soft" } }, y = Object.assign({ readyMade: true }, v), soft = k === "lucy" || k === "julian"; t(k + ": a title page to look at, only while the picker counts them as moved", !N.trail.cover(k, ctx(k, v)) && / trc /.test(N.trail.cover(k, ctx(k, y))) && N.trail.artFiles(k, ctx(k, y)).length === (soft ? 2 : 0)); });
+{ const B = IX.slice(IX.indexOf("// NBOWNREADY_START"), IX.indexOf("// NBOWNREADY_END")); t("everything the picker draws with is asked as for a moved child", ["nbDesLooks", "nbDesPages", "nbDesCover", "nbDesArtFiles"].every(f => new RegExp("^" + f + "=function\\(kid[^\\n]*nbReadyOwn\\(kid\\)\\?nbReadyAs\\(kid", "m").test(B))); }
 t("a child without a notebook of their own is never asked", N.readyFor("somebody", "1st Grade") === "");
 // the family's activity books come along on the Brain Break pages, and the paper dolls at the end with an empty back
 { TY.lucy = "lib12"; const P = "data:image/png;base64,AAAA", h = go("lucy", Object.assign({ readyMade: true, notebookType: "lib12", dotdot: P + "1", coloring: P + "2", dolls: { doll: P + "3", outfit: P + "4" } }, D)); TY.lucy = "";

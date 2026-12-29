@@ -81434,7 +81434,9 @@ function nbReadyPlace(kid,kind){
 const nbReadyState0=nbLadderState;
 nbLadderState=function(kid,kind){ const o=nbReadyState0(kid,kind); if(!o||o.cur||!NBREADY_LISTS[kind]||!nbReadyOwn(kid)||!(nbReadyPeek===kid||window.haNbReady(kid))) return o; try{ const p=nbReadyPlace(kid,kind); if(p){ o.cur=p; o.lv=p.lv; } }catch(e){} return o; };
 // ── the picker (NBDESIGN) for a child who has not moved: the same screens, with their pages as they would be ──
-const nbReadyLooks0=nbDesLooks, nbReadyPages0=nbDesPages, nbReadyUse0=nbDesUse, nbReadyRow0=nbDesRowHtml, nbReadyDress0=nbDesDress;
+const nbReadyLooks0=nbDesLooks, nbReadyPages0=nbDesPages, nbReadyUse0=nbDesUse, nbReadyRow0=nbDesRowHtml, nbReadyDress0=nbDesDress, nbReadyCover0=nbDesCover, nbReadyFiles0=nbDesArtFiles;
+nbDesCover=function(kid,v,big){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyCover0(kid,v,big); }):nbReadyCover0(kid,v,big); };   // the little title pages, and the painted pictures they need
+nbDesArtFiles=function(kid,v){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyFiles0(kid,v); }):nbReadyFiles0(kid,v); };
 nbDesLooks=function(kid){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyLooks0(kid); }):nbReadyLooks0(kid); };
 nbDesPages=function(kid,v){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyPages0(kid,v); }):nbReadyPages0(kid,v); };
 nbDesDress=function(kid,html){ return nbReadyOwn(kid)&&!window.haNbReady(kid)?html:nbReadyDress0(kid,html); };
