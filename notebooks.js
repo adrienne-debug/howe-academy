@@ -3793,6 +3793,360 @@
   };
   // NB_MONEY78_END
 
+  // NB_PERSONALFIN_START — 💵 the weekly "Personal finance" page of the high school class (Adrienne 2026-12-29, asked whether
+  // the other 17 high school classes should be built the same way as Algebra 1: "Yes, build all 17"; her rules for every
+  // class, 2026-12-28 and 2026-12-29: the drills hold only what is memorized, a how-to or thinking question is not a card
+  // ("Yes, move those 38") but a short line under the box that uses it, problems are practiced in the notebook, no gaps on the
+  // page, and Mom's answers print one to a line; her rule 2026-12-18: everything on a notebook page comes from a unit that is
+  // on for the child, and the notebook does not run ahead of the drill). The class is index.html PERSONALFIN: its cards are
+  // words, rules and formulas only. This page is where they are used: money problems made new each week (a paycheck, a
+  // budget, a credit card bill, a loan), with room for the work, only from the parts the teen holds a card of (pfnStage reads
+  // a card's part off the class's own card list, the same text as in index.html). Up to three boxes: two kinds of problem
+  // from the newest part, then one that looks back at an earlier part, each in its turn. The parent guide has every answer,
+  // worked out here from the same numbers, in whole cents. Every price, pay and rate on the page is made up for practice;
+  // the tax brackets and the car's loss of value say so on the page. No card of the class → null and no page: every notebook
+  // prints exactly as before, and none of the Howe children's own notebooks has it.
+  // A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once). The door is ready: each
+  // box carries its concept (data-pfn="personal_finance.s6.b") and pfnBox(stage, kind, seed) makes a fresh box of that concept.
+  // Writes nothing. More: NOTES_app_blocks.md § PERSONALFIN.
+  // PFCDATA_START — the class's cards by part (the same text in index.html PERSONALFIN and notebooks.js NB_PERSONALFIN; test_personal_finance.js holds the two together).
+  // A card is [front, back], or [front, back, "XX"] when an earlier unit already teaches it, word for word (XX = which deck: index.html PFC_FROM).
+  var PFC_DECK = "Personal Finance";
+  var PFC_STAGES = [
+    { n: 1, label: "Catch-up: money words", fams: [
+      ["Earning and spending", [["Earning: What is income?", "Money a person gets, most often by working.", "MO"], ["Earning: What do we call money paid for each hour of work?", "A wage", "MO"], ["Earning: What is a salary?", "A set amount of pay for a year of work, paid a little at a time.", "MO"], ["Earning: What is profit?", "The money a business has left after it pays its costs.", "MO"], ["Spending: What is an opportunity cost?", "The next best thing you give up when you choose.", "MO"], ["Spending: Which card takes the money straight out of your bank account?", "A debit card", "MO"], ["Spending: Which card uses borrowed money that you must pay back?", "A credit card", "MO"]]],
+      ["Saving and budgets", [["Saving: What do we call money saved for surprises, like a broken bike?", "An emergency fund", "MO"], ["Budget: What is a budget?", "A plan for how you will save, spend and give your money.", "MO"], ["Budget: What is an expense?", "Something you spend money on.", "MO"], ["Budget: What is a fixed expense?", "A cost that is the same every time, like rent.", "MO"]]],
+      ["Interest and borrowing", [["Interest: What is the principal?", "The amount of money you first put in or borrow.", "MO"], ["Interest: What is an interest rate?", "How much interest is paid each year, as a percent of the money.", "MO"], ["Interest: What is simple interest?", "Interest paid only on the money you first put in.", "MO"], ["Interest: What is compound interest?", "Interest paid on your money and on the interest it has already earned.", "MO"], ["Borrowing: What is a loan?", "Money you borrow and must pay back, most often with interest.", "MO"], ["Borrowing: What is debt?", "Money that you owe.", "MO"], ["Borrowing: What is credit?", "Getting something now and promising to pay for it later.", "MO"]]],
+      ["Money words", [["Money words: What is personal finance?", "How one person or one family earns, spends, saves, borrows and protects money"], ["Money words: What is a financial goal?", "Something you plan to do with money, with an amount and a date"], ["Money words: What is a trade-off?", "Giving up one thing to get another"], ["Money words: What does percent mean?", "Out of 100: 15 percent is 15 out of every 100"]]]
+    ] },
+    { n: 2, label: "Paychecks and taxes", fams: [
+      ["The paycheck", [["Paycheck: What is gross pay?", "All the pay you earn, before anything is taken out.", "MO"], ["Paycheck: What is a deduction?", "Money taken out of your pay before you get it, like taxes.", "MO"], ["Budget: What do we call pay that is left after taxes are taken out?", "Take-home pay, or net pay.", "MO"], ["Paycheck: What is a pay stub?", "The paper that shows your pay and everything taken out of it.", "MO"], ["Paycheck: What is a pay period?", "The stretch of time one paycheck covers, like two weeks.", "MO"], ["Paycheck: What is overtime?", "Extra hours of work, often at higher pay.", "MO"], ["Paycheck: What is withholding?", "Tax your employer takes out of each paycheck and sends to the government for you"], ["Paycheck: What is time and a half?", "Overtime pay: one and a half times your usual hourly pay"], ["Paycheck: What does FICA on a pay stub pay for?", "Social Security and Medicare"], ["Paycheck: What is the formula for net pay?", "Net pay = gross pay − deductions"]]],
+      ["Kinds of tax", [["Paycheck: What is income tax?", "A tax on the money people earn.", "MO"], ["Paycheck: What is sales tax?", "A tax added to the price of things you buy.", "MO"], ["Paycheck: What is property tax?", "A tax on land and buildings that people own.", "MO"], ["Paycheck: What is Social Security?", "A program, paid for by a tax on paychecks, that pays people who are retired or cannot work.", "MO"], ["Paycheck: What is Medicare?", "A program, paid for by a tax on paychecks, that helps older people pay for health care.", "MO"], ["Taxes: What is a progressive tax?", "A tax whose rate goes up as income goes up"], ["Taxes: What is a tax bracket?", "A range of income taxed at one rate. Only the dollars inside the range get that rate."]]],
+      ["Tax forms", [["Paycheck: What is a tax return?", "A form people send in each year that shows what they earned and what tax they owe.", "MO"], ["Paycheck: What is a tax refund?", "Money you get back when more tax was taken out of your pay than you owed.", "MO"], ["Taxes: What is a Form W-4?", "The form you fill out when you start a job. It tells your employer how much tax to withhold."], ["Taxes: What is a Form W-2?", "The form your employer sends you each January. It shows what you earned and the tax withheld in the year before."], ["Taxes: What is Form 1040?", "The main federal income tax return"], ["Taxes: What is a Form 1099?", "A form that reports income that did not come from an employer’s paycheck, like self-employment pay or bank interest"], ["Taxes: Which agency collects federal income tax?", "The IRS, the Internal Revenue Service"], ["Taxes: When are federal income tax returns due in most years?", "April 15"]]],
+      ["Working out the tax", [["Taxes: What is taxable income?", "The part of your income that is taxed, after deductions are subtracted"], ["Taxes: What is a tax deduction?", "An amount subtracted from your income before the tax is worked out"], ["Taxes: What is a tax credit?", "An amount subtracted from the tax itself"], ["Taxes: What is the standard deduction?", "A set amount a filer may subtract from income, in place of listing deductions one by one"], ["Taxes: What is a dependent?", "A person, most often a child, that a taxpayer supports and may claim on a tax return"]]]
+    ] },
+    { n: 3, label: "Budgets and spending", fams: [
+      ["Building a budget", [["Budget: What is a variable expense?", "A cost that changes from month to month, like food or gas"], ["Budget: What is discretionary spending?", "Spending on wants, after the needs are paid"], ["Budget: What is the 50-30-20 guideline?", "About 50 percent of take-home pay for needs, 30 percent for wants, and 20 percent for saving and paying off debt"], ["Budget: What does pay yourself first mean?", "Put money into savings as soon as you are paid, before you spend on anything else"], ["Budget: What is a zero-based budget?", "A budget that gives every dollar of income a job, so income minus the plan comes to zero"], ["Budget: What is a surplus?", "Money left over when income is greater than spending"], ["Budget: What is a deficit?", "The shortfall when spending is greater than income"], ["Budget: What is cash flow?", "Money coming in and money going out over a stretch of time"], ["Budget: How many months of expenses do most guides say to keep in an emergency fund?", "Three to six months"], ["Budget: What is a sinking fund?", "Money set aside a little at a time for a cost you know is coming, like car repairs or gifts"]]],
+      ["Net worth", [["Budget: What is an asset?", "Something you own that is worth money"], ["Budget: What is a liability?", "Money you owe: a debt"], ["Budget: What is net worth?", "What you own minus what you owe"], ["Budget: What is the formula for net worth?", "Net worth = assets − liabilities"]]],
+      ["Smart shopping", [["Shopping: What is a unit price?", "The price for one of something, like one ounce or one item.", "MO"], ["Shopping: What is a discount?", "An amount taken off the price.", "MO"], ["Shopping: What is an impulse buy?", "Something you buy all of a sudden, without planning to.", "MO"], ["Shopping: What is a warranty?", "A promise to fix or replace something if it breaks within a set time.", "MO"], ["Shopping: What is comparison shopping?", "Checking the price and the quality at more than one place before you buy.", "MO"], ["Shopping: What is the formula for a unit price?", "Unit price = price ÷ amount"], ["Shopping: What is a rebate?", "Money sent back to you after you buy something"]]]
+    ] },
+    { n: 4, label: "Banking", fams: [
+      ["Accounts", [["Banking: What is a checking account?", "A bank account for the money you spend and pay bills with.", "MO"], ["Banking: What is a savings account?", "A bank account for money you are keeping for later. It earns interest.", "MO"], ["Banking: What is a credit union?", "A kind of bank that is owned by its members.", "MO"], ["Banking: What is a balance?", "The amount of money in an account right now.", "MO"], ["Banking: What is a bank statement?", "A list from the bank of everything that went into and out of an account.", "MO"], ["Banking: What is a certificate of deposit?", "A savings account that pays a higher rate because you agree to leave the money in for a set time. It is called a CD."], ["Banking: What is a money market account?", "A savings account that often pays a higher rate and may ask for a higher balance"], ["Banking: What is APY?", "Annual percentage yield: the interest an account earns in a year, with compounding counted in"], ["Banking: What is liquidity?", "How fast something can be turned into cash without losing value"]]],
+      ["Using an account", [["Banking: What is a check?", "A signed paper that tells your bank to pay someone from your account.", "MO"], ["Banking: What is direct deposit?", "Pay that goes straight into a bank account, with no paper check.", "MO"], ["Banking: What is a fee?", "Money a bank or a business charges for a service.", "MO"], ["Banking: What is an overdraft?", "Spending more than is in the account. Banks often charge a fee for it.", "MO"], ["Banking: What is a routing number?", "The nine-digit number that names your bank"], ["Banking: What is an account number?", "The number that names your own account at the bank"], ["Banking: What is a transfer?", "Moving money from one account to another"], ["Banking: What is a pending transaction?", "A payment or deposit the bank knows about but has not finished yet"], ["Banking: What is a minimum balance?", "The least money an account must hold to stay open or to avoid a fee"], ["Banking: What does it mean to reconcile an account?", "To check your own record of deposits and payments against the bank’s statement"]]],
+      ["Keeping deposits safe", [["Banking: What keeps your money safe if a bank fails?", "Deposit insurance from the government, up to a limit.", "MO"], ["Banking: What does FDIC stand for?", "Federal Deposit Insurance Corporation: it insures deposits in banks"], ["Banking: Which agency insures deposits in credit unions?", "The NCUA, the National Credit Union Administration"]]]
+    ] },
+    { n: 5, label: "Saving and interest", fams: [
+      ["Saving", [["Saving: What is a savings goal?", "Something you are saving up to buy or do.", "MO"], ["Saving: What does a bank pay you for keeping your savings there?", "Interest", "MO"], ["Saving: What is a short-term goal?", "A goal you can reach in less than a year"], ["Saving: What is a long-term goal?", "A goal that takes five years or more"], ["Saving: What is automatic saving?", "A set amount that moves into savings on a schedule, without you doing anything"]]],
+      ["How interest grows", [["Interest: What is interest on savings?", "Money a bank pays you for keeping your money there.", "MO"], ["What is the simple interest formula?", "Interest = principal × rate × time (I = prt)", "RP"], ["Interest: What does compounding mean?", "Interest is added to the balance, and then that interest earns interest too"], ["Interest: What is the formula for compound interest added once a year?", "A = P(1 + r)ⁿ: P is the starting money, r the yearly rate as a decimal, n the number of years"], ["Interest: What is the Rule of 72?", "72 ÷ the yearly interest rate = about how many years money takes to double"], ["Interest: What is the time value of money?", "Money you have now is worth more than the same amount later, because it can earn interest in between"], ["Interest: What three things decide how much savings grow?", "How much you put in, the interest rate, and how long the money stays"]]]
+    ] },
+    { n: 6, label: "Credit and credit scores", fams: [
+      ["Credit reports and scores", [["Credit: What is a credit history?", "The record of how you have borrowed and paid back.", "MO"], ["Credit: What is a credit report?", "A file that lists your loans, your cards and whether you paid on time.", "MO"], ["Credit: What is a credit bureau?", "A company that gathers credit histories and sells credit reports to lenders.", "MO"], ["Credit: What is a credit score?", "A number, worked out from your credit report, that tells lenders how likely you are to pay back.", "MO"], ["Credit: What does a good credit score get you?", "Loans that are easier to get, at lower interest rates.", "MO"], ["Credit: What helps a credit score the most?", "Paying every bill on time.", "MO"], ["Credit: What hurts a credit score?", "Late payments, owing close to your limit, and asking for a lot of new credit at once.", "MO"], ["Credit: What five things make up a credit score?", "Payment history, how much you owe, how long you have had credit, new credit, and the mix of credit"], ["Credit: Which part of a credit score counts the most?", "Payment history: whether you pay on time"], ["Credit: What range do most credit scores fall in?", "300 to 850"], ["Credit: How many main credit bureaus are there in the United States?", "Three"], ["Credit: What is a hard inquiry?", "A check of your credit report when you apply for credit. It can lower your score a little for a while."]]],
+      ["Credit cards", [["Credit: What is a credit limit?", "The most you may owe on a credit card at one time.", "MO"], ["Credit: What is a credit card statement?", "The monthly bill that lists what you charged, what you owe and the due date.", "MO"], ["Credit: What is a due date?", "The day a payment must be made by.", "MO"], ["Credit: What is a minimum payment?", "The smallest amount you must pay on a credit card bill that month.", "MO"], ["Credit: What happens if you pay only the minimum payment?", "You pay interest on the rest, and the debt can take years to pay off.", "MO"], ["Credit: What is a late fee?", "A charge for paying a bill after its due date.", "MO"], ["Credit: What is a billing cycle?", "The stretch of about a month that one credit card bill covers"], ["Credit: What is a grace period?", "The days between the end of a billing cycle and the due date. No interest is charged if you pay in full."], ["Credit: What is credit utilization?", "The share of your credit limit that you are using"], ["Credit: What is the formula for credit utilization?", "Utilization = balance ÷ credit limit, written as a percent"], ["Credit: Below what share of the limit do most guides say to keep a card balance?", "Below 30 percent"]]],
+      ["Building credit", [["Credit: What is a cosigner?", "A person who promises to pay your loan if you do not.", "MO"], ["Credit: What is a secured credit card?", "A card backed by a cash deposit, used to build credit"], ["Credit: What is an authorized user?", "A person allowed to use someone else’s credit card account"], ["Credit: What is revolving credit?", "Credit you can use, pay back and use again, like a credit card"], ["Credit: What is installment credit?", "A loan paid back in equal payments over a set time, like a car loan"]]]
+    ] },
+    { n: 7, label: "Loans", fams: [
+      ["Words for loans", [["Loans: What is an APR?", "The yearly cost of a loan, with interest and fees, as a percent. APR stands for annual percentage rate.", "MO"], ["Loans: What is the term of a loan?", "How long you have to pay it back.", "MO"], ["Loans: What is a down payment?", "Money you pay at the start, so you borrow less.", "MO"], ["Loans: What is collateral?", "Something you own that the lender can take if you do not pay.", "MO"], ["Loans: What is a secured loan?", "A loan backed by collateral, like a car loan.", "MO"], ["Loans: What is an unsecured loan?", "A loan with no collateral, like most credit cards.", "MO"], ["Loans: What is a mortgage?", "A loan to buy a home. The home is the collateral.", "MO"], ["Loans: What is a fixed interest rate?", "A rate that stays the same for the whole loan.", "MO"], ["Loans: What is a variable interest rate?", "A rate that can go up or down during the loan.", "MO"]]],
+      ["What a loan costs", [["Loans: What happens when a loan is stretched over more years?", "The monthly payment is smaller, but you pay more interest in all.", "MO"], ["Loans: What are the two parts of a loan payment?", "Principal and interest"], ["Loans: What is the formula for the total paid on a loan?", "Total paid = monthly payment × number of payments"], ["Loans: What is the formula for the interest paid on a loan?", "Interest = total paid − amount borrowed"], ["Loans: What is a finance charge?", "The whole cost of borrowing in dollars: the interest plus the fees"], ["Loans: What is amortization?", "Paying off a loan in equal payments. The early payments are mostly interest, the later ones mostly principal."], ["Loans: What does it mean to refinance?", "To replace a loan with a new one, most often for a lower rate"], ["Loans: What is a prepayment?", "Paying extra toward the principal, ahead of schedule, so the loan costs less interest"]]],
+      ["When a loan goes wrong", [["Loans: What does it mean to default on a loan?", "To stop paying it back as agreed.", "MO"], ["Loans: What is a payday loan?", "A small, short loan with very high fees. It is one of the most costly ways to borrow.", "MO"], ["Loans: What is repossession?", "The lender takes back the collateral, like a car, when the loan is not paid"], ["Loans: What is foreclosure?", "The lender takes a home when the mortgage is not paid"], ["Loans: What is a predatory loan?", "A loan with unfair terms, like very high fees, aimed at people who have few choices"], ["Loans: What is bankruptcy?", "A court process for a person who cannot pay their debts. It stays on a credit report for years."]]]
+    ] },
+    { n: 8, label: "Careers and paying for school", fams: [
+      ["Work and training", [["Careers: What is human capital?", "The knowledge, skills and health a person brings to work.", "MO"], ["Careers: What does more schooling cost?", "The price of the school, and the pay you give up while you study.", "MO"], ["Careers: What is a trade?", "Skilled hands-on work, like plumbing, welding or electrical work.", "MO"], ["Careers: What is an apprenticeship?", "Paid training on the job, with a skilled worker teaching you a trade.", "MO"], ["Careers: What is a college degree?", "A title a college gives you for finishing a course of study.", "MO"], ["Careers: What is a résumé?", "A page that lists your schooling, skills and work, for an employer to read.", "MO"], ["College: What is an associate degree?", "A degree most often earned in two years"], ["College: What is a bachelor’s degree?", "A degree most often earned in four years"], ["College: What is a community college?", "A two-year public college, most often with lower tuition. Its credits can often move to a four-year school."], ["College: What is return on investment for schooling?", "What the schooling adds to your pay over the years, set against what it cost"]]],
+      ["The price of school", [["College: What is tuition?", "The price a school charges for its classes"], ["College: What does cost of attendance count?", "One year of tuition and fees, housing and food, books, travel and personal costs"], ["College: What is in-state tuition?", "The lower price a public college charges students who live in its state"], ["College: What is the net price of a school?", "The full cost minus grants and scholarships: what the family really pays"], ["College: What is the formula for net price?", "Net price = cost of attendance − grants and scholarships"]]],
+      ["Help paying", [["Loans: What is a student loan?", "A loan to pay for school after high school.", "MO"], ["College: What is financial aid?", "Money to help pay for school: grants, scholarships, work-study and loans"], ["College: What is the FAFSA?", "The Free Application for Federal Student Aid: the form that decides which grants, loans and work-study a student can get"], ["College: What is a grant?", "Money for school that does not have to be paid back, most often given by need"], ["College: What is a scholarship?", "Money for school that does not have to be paid back, most often given for merit, a skill or an interest"], ["College: What is work-study?", "A part-time job, set up through financial aid, that helps pay for school"], ["College: What is a subsidized student loan?", "A federal loan on which the government pays the interest while the student is in school"], ["College: What is an unsubsidized student loan?", "A loan on which interest starts adding up right away, even during school"], ["College: What is a 529 plan?", "A savings account for education. Its growth is not taxed when it is spent on school."]]]
+    ] },
+    { n: 9, label: "Investing", fams: [
+      ["What you can own", [["Investing: What is a stock?", "A small piece of ownership in a company.", "MO"], ["Investing: What do we call a person who owns stock in a company?", "A shareholder", "MO"], ["Investing: What is a bond?", "A loan you make to a company or a government. It pays you back with interest.", "MO"], ["Investing: What is a mutual fund?", "A basket of many stocks or bonds that many people own together.", "MO"], ["Investing: What is a dividend?", "A part of a company’s profit that it pays to its shareholders.", "MO"], ["Investing: What is the stock market?", "The place where people buy and sell stocks.", "MO"], ["Investing: What is a share?", "One unit of a company’s stock"], ["Investing: What is a market index?", "A list of stocks whose prices are tracked together, to show how a market is doing"], ["Investing: What is an index fund?", "A fund that owns every stock in a market index, so it rises and falls with the whole market at a low cost"], ["Investing: What is an ETF?", "An exchange-traded fund: a basket of investments that is bought and sold like a single stock"], ["Investing: What is a portfolio?", "All of a person’s investments together"]]],
+      ["Risk and return", [["Investing: What is a return on an investment?", "The money an investment makes or loses.", "MO"], ["Investing: What is risk in investing?", "The chance of losing some or all of your money.", "MO"], ["Investing: How do risk and return go together?", "An investment that could earn more most often has more risk.", "MO"], ["Investing: What does it mean to diversify?", "To spread your money over many investments, so one loss hurts less.", "MO"], ["Investing: What is inflation?", "Prices going up over time, so a dollar buys less.", "MO"], ["Investing: What is a capital gain?", "The profit when you sell an investment for more than you paid"], ["Investing: What is a capital loss?", "The loss when you sell an investment for less than you paid"], ["Investing: What is the formula for percent return?", "Percent return = gain or loss ÷ amount invested × 100"], ["Investing: What is asset allocation?", "How a portfolio is split among stocks, bonds and cash"], ["Investing: What is a time horizon?", "How long until you will need the money"], ["Investing: What is dollar-cost averaging?", "Investing the same amount on a schedule, whether prices are up or down"], ["Investing: What is a bull market?", "A stretch of time when stock prices keep rising"], ["Investing: What is a bear market?", "A stretch of time when stock prices fall by a lot"], ["Investing: What is an expense ratio?", "The yearly fee a fund charges, as a percent of the money you have in it"]]],
+      ["Saving for retirement", [["Investing: What is a retirement account?", "An account for saving and investing for the years after you stop working.", "MO"], ["Investing: What is a 401(k)?", "A retirement account you get through an employer. The money goes in straight from your paycheck."], ["Investing: What is an employer match?", "Money an employer adds to your retirement account when you put in your own"], ["Investing: What is an IRA?", "An individual retirement account: one you open yourself, not through a job"], ["Investing: What is different about a Roth account?", "You pay the tax on the money before it goes in, and it comes out tax-free in retirement"]]]
+    ] },
+    { n: 10, label: "Insurance", fams: [
+      ["Words for insurance", [["Risk: What is a risk?", "The chance that something bad or costly will happen.", "MO"], ["Risk: What is insurance?", "You pay a little on a schedule, and the insurance company pays most of a big cost if something bad happens.", "MO"], ["Risk: What is a premium?", "The amount you pay for insurance, often every month.", "MO"], ["Risk: What is a deductible?", "The part of a loss you pay yourself before the insurance pays the rest.", "MO"], ["Risk: What is an insurance claim?", "Asking the insurance company to pay for a loss.", "MO"], ["Risk: What is an insurance policy?", "The agreement that says what the insurance covers.", "MO"], ["Insurance: What is a coverage limit?", "The most an insurance policy will pay for a loss"], ["Insurance: What is a beneficiary?", "The person named to receive the money from a life insurance policy or an account"], ["Insurance: Does a higher deductible make the premium higher or lower?", "Lower: you take on more of the cost yourself"]]],
+      ["Health insurance", [["Risk: What does health insurance help pay for?", "Doctor visits, medicine and hospital care.", "MO"], ["Insurance: What is a copay?", "A set amount you pay for a doctor visit or a medicine. The insurance pays the rest."], ["Insurance: What is coinsurance?", "The percent of a bill you pay after the deductible is met"], ["Insurance: What is an out-of-pocket maximum?", "The most you pay in a year. After that the insurance pays all covered costs."], ["Insurance: What is a network?", "The doctors and hospitals a health plan has agreed prices with"]]],
+      ["Car, home and life", [["Risk: What does car insurance help pay for?", "Damage and injuries from a car crash.", "MO"], ["Risk: What does home insurance help pay for?", "Damage to a home and the things in it, from a fire, a storm or a theft.", "MO"], ["Insurance: What is liability coverage?", "Car insurance that pays for harm you cause to other people and their things. Most states require it."], ["Insurance: What is collision coverage?", "Car insurance that pays to fix your own car after a crash"], ["Insurance: What is comprehensive coverage?", "Car insurance that pays for damage that is not from a crash, like theft, hail or a fallen tree"], ["Insurance: What is renter’s insurance?", "Insurance for a renter’s own things, and for harm to others in the rented home"], ["Insurance: What is life insurance?", "Insurance that pays money to the people you name when you die"], ["Insurance: What is disability insurance?", "Insurance that pays part of your income if you are too sick or hurt to work"]]]
+    ] },
+    { n: 11, label: "Renting and cars", fams: [
+      ["Renting a home", [["Contracts: What is a lease?", "A contract to rent something, like an apartment or a car, for a set time.", "MO"], ["Contracts: What is a security deposit?", "Money a renter pays at the start. The landlord keeps it if there is damage or unpaid rent.", "MO"], ["Renting: What is a landlord?", "The owner who rents out a home"], ["Renting: What is a tenant?", "The person who rents a home and lives in it"], ["Renting: What are utilities?", "Services a home needs, like electricity, water, gas and internet"], ["Renting: What is a rental application?", "A form a landlord uses to check a renter’s income, credit and rental history"], ["Renting: Under what share of income do most guides say housing should stay?", "About 30 percent"], ["Renting: What is an eviction?", "A legal process to make a tenant leave, most often for unpaid rent"]]],
+      ["Owning a home", [["Renting: What is equity in a home?", "The part of the home’s value the owner really owns: its value minus what is still owed"], ["Renting: What are closing costs?", "Fees paid when the sale of a home is completed"]]],
+      ["Cars", [["Cars: What is depreciation?", "The loss of value as something gets older. A new car loses value fastest in its first years."], ["Cars: What is a car title?", "The paper that shows who owns the car"], ["Cars: What is car registration?", "Signing a car up with the state, for a fee, so it may be driven on the road"], ["Cars: What does the total cost of owning a car count?", "The payment, insurance, gas, repairs and upkeep, registration, and the value it loses"], ["Cars: What is a trade-in?", "Giving your old car to the dealer as part of the payment for another one"], ["Cars: What is a car lease?", "Paying to use a new car for a few years, then giving it back"], ["Cars: What does buying a car as is mean?", "The seller promises nothing: any repair after the sale is yours to pay"], ["Cars: What is the sticker price?", "The price the maker suggests for a new car. The price you pay can be bargained down."], ["Cars: What does being upside down on a car loan mean?", "Owing more on the loan than the car is worth"]]]
+    ] },
+    { n: 12, label: "Contracts, scams and your rights", fams: [
+      ["Contracts", [["Contracts: What is a contract?", "An agreement that the law can make people keep.", "MO"], ["Contracts: What are the terms of a contract?", "What each side promises to do.", "MO"], ["Contracts: What does your signature on a contract mean?", "That you have read it and agree to keep it.", "MO"], ["Contracts: What is the fine print?", "The small print in a contract, where fees and limits are often written.", "MO"], ["Contracts: What does it mean to break a contract?", "To not do what you promised. It is also called a breach.", "MO"], ["Contracts: What is a subscription?", "A plan where you pay again and again, often every month, until you cancel.", "MO"], ["Contracts: What is automatic renewal?", "The contract starts over and charges you again unless you cancel in time.", "MO"], ["Contracts: What is an early termination fee?", "A charge for ending a contract before its time is up.", "MO"], ["Contracts: What is a free trial?", "A short time to try something at no charge. It often turns into a paid plan unless you cancel.", "MO"], ["Contracts: What are terms of service?", "The contract you agree to when you tap Agree on an app or a website.", "MO"], ["Contracts: What do consumer protection laws do?", "They guard buyers from unfair, unsafe or dishonest business.", "MO"]]],
+      ["Scams and fraud", [["Risk: What is a scam?", "A trick to get your money or your private information.", "MO"], ["Risk: What is identity theft?", "When someone uses your name and private information to steal money or to borrow in your name.", "MO"], ["Risk: What is phishing?", "A fake message that pretends to be from a real company to get your password or your numbers.", "MO"], ["Risk: What information should you keep private?", "Passwords, PINs, your Social Security number, and card and account numbers.", "MO"], ["Risk: What are warning signs of a scam?", "It rushes you, asks you to keep a secret, asks for gift cards, or sounds too good to be true.", "MO"], ["Scams: What is fraud?", "Tricking someone on purpose to take their money"], ["Scams: What is a pyramid scheme?", "A scam where people pay to join and are paid only for bringing in more people. It always falls apart."], ["Scams: What is a Ponzi scheme?", "A scam that pays early investors with money from later investors, not from real profit"], ["Scams: What is a skimmer?", "A hidden device on a card reader that steals card numbers"], ["Scams: What is a data breach?", "When the customer information a company keeps is stolen or leaked"]]],
+      ["Protecting yourself", [["Scams: What is a credit freeze?", "A lock on your credit report, so no one can open new credit in your name. It is free."], ["Scams: What is a fraud alert?", "A note on your credit report that tells lenders to check it is really you"], ["Scams: What is two-factor authentication?", "Logging in with two proofs, like a password and a code sent to your phone"], ["Scams: Which federal agency takes reports of scams and fraud?", "The FTC, the Federal Trade Commission"]]]
+    ] }
+  ];
+  // PFCDATA_END
+  // which part of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same words on an earlier unit's deck belong to that unit, not to this class.
+  var PFN_AT = null;
+  function pfnStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== PFC_DECK) return 0;
+    if (!PFN_AT) { PFN_AT = {}; PFC_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { PFN_AT[c[0]] = st.n; }); }); }); }
+    return PFN_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a part's kinds of box, in the order they take turns
+  var PFN_VARS = { 1: ["a", "b"], 2: ["a", "b", "c"], 3: ["a", "b", "c"], 4: ["a", "b"], 5: ["a", "b", "c"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b"], 9: ["a", "b", "c"], 10: ["a", "b"], 11: ["a", "b"], 12: ["a", "b"] };
+  // the week's numbers: the same week always prints the same page
+  function pfnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function pfnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(pfnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var PFN_M = "\u2212", PFN_INK = "#1e293b";
+  // money from whole cents: 53200 → "$532" · 45220 → "$452.20" · −230000 → "−$2,300"
+  function pfnD(c) { c = Math.round(c); var n = Math.abs(c), d = Math.floor(n / 100), r = n % 100; return (c < 0 ? PFN_M : "") + "$" + d.toLocaleString("en-US") + (r ? "." + (r < 10 ? "0" : "") + r : ""); }
+  function pfnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2.5px solid ' + PFN_INK + ';vertical-align:bottom;"></span>'; }
+  function pfnCell(inner, w) { return '      <div class="pfn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;color:' + PFN_INK + ';">' + inner + '</div>'; }
+  function pfnStory(s) { return '<div style="font-weight:600;line-height:1.35;text-align:left;">' + s + '</div>'; }
+  // room for the work: it stretches, so a box that grows to fill the page gives its room to the working out (no gaps)
+  function pfnWork(n) { return '<div class="pfn-work" style="flex:1 1 auto;align-self:stretch;min-height:' + (n * 22) + 'px;border:1.5px dashed #cbd5e1;border-radius:8px;"></div>'; }
+  function pfnAsk(labels, w) { return labels.map(function (l) { return '<div>' + l + ' ' + pfnBlank(w || 90) + '</div>'; }).join(""); }
+  function pfnTable(rows) {
+    var cell = function (v, head, i) { return '<td style="border:2px solid ' + PFN_INK + ';padding:3px 8px;min-width:' + (i ? 56 : 30) + 'px;height:24px;text-align:' + (i ? "center" : "left") + ';font-weight:' + (head ? 800 : 700) + ';' + (head ? 'background:#e2e8f0;' : 'background:#fff;') + '">' + v + '</td>'; };
+    return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:13px;color:' + PFN_INK + ';">' + rows.map(function (r, j) { return '<tr>' + r.map(function (v, i) { return cell(v, !j, i); }).join("") + '</tr>'; }).join("") + '</table>';
+  }
+  // HOW-TO LINES — her rule 2026-12-29 ("Yes, move those 38"): a how-to or thinking question is practiced, not said by heart,
+  // so it is not a drill card of the class. Each is taught here instead, as one short line under the title of the box whose
+  // problems use it; a box with more than one line takes them in turn, week by week. By box kind (part.kind):
+  var PFN_HOW = {
+    "1.a": ["How to: turn the percent into a decimal and multiply: 15% of $40 is 0.15 × 40 = $6.", "Remember: a discount comes off the price. A tax or a tip is added on."],
+    "1.b": ["Remember: income minus expenses is what is left to save. Income should be the bigger of the two."],
+    "2.a": ["How to: hours over 40 in a week are overtime. Pay them at one and a half times the hourly pay."],
+    "2.b": ["How to: work out each deduction from the gross pay, add them up, and subtract the sum from the gross pay."],
+    "2.c": ["Remember: a higher bracket never taxes your whole income at the higher rate. Only the dollars inside a bracket get its rate."],
+    "3.a": ["How to: 50% is half. For 30% multiply by 0.3, and for 20% multiply by 0.2. The three parts add back to the pay."],
+    "3.b": ["Remember: a net worth can be negative. That means more is owed than is owned."],
+    "3.c": ["How to: divide the price by how many you get. The lower unit price is the better buy, if you will use all of it.", "Remember: the bigger package is not always the better buy. Check the unit price."],
+    "4.a": ["How to: add each deposit and subtract each payment, one line at a time. Carry the new balance down."],
+    "4.b": ["How to: start from the statement balance, add the deposits the bank has not counted yet, and subtract the checks it has not paid yet."],
+    "5.a": ["How to: I = Prt. Write the rate as a decimal (4% is 0.04) and the time in years."],
+    "5.b": ["How to: each year, multiply the whole balance by 1 plus the rate: at 5% multiply by 1.05.", "Remember: compound interest beats simple interest because the interest earns interest too."],
+    "5.c": ["How to: divide 72 by the rate (the number, not the decimal). The answer is about how many years the money takes to double."],
+    "6.a": ["How to: divide what is owed by the limit, then write it as a percent. Under 30% is the goal."],
+    "6.b": ["How to: a card’s monthly rate is its APR divided by 12. Interest for the month is the balance times the monthly rate.", "Remember: pay the whole bill on time every month and a credit card charges no interest at all."],
+    "7.a": ["When you compare two loans, look at the APR, the length of the loan and the total you will pay back.", "Remember: the loan with the lowest monthly payment is not always the cheapest. Add up everything you will pay."],
+    "7.b": ["Remember: a bigger down payment means you borrow less, so you pay less interest."],
+    "8.a": ["Remember: compare schools by their net price, not by the full price. Grants and scholarships are not paid back."],
+    "8.b": ["Remember: more schooling costs the price of the school and the pay you give up while you study. Set that against the extra pay it brings."],
+    "9.a": ["How to: the gain or loss is what you sold for minus what you paid. Divide it by what you paid to get the percent return."],
+    "9.b": ["Remember: an employer match is free money. Putting in enough to get the whole match comes first."],
+    "9.c": ["Remember: starting young matters because the money has more years to double."],
+    "10.a": ["How to: you pay the deductible first. Then you pay your coinsurance percent of what is left, and the insurance pays the rest."],
+    "10.b": ["Remember: a low premium most often comes with a high deductible. Which plan costs less depends on whether you have a claim."],
+    "11.a": ["Remember: most guides say to keep rent at or under about 30% of income."],
+    "11.b": ["Remember: the price of a car is only the start. Insurance, gas, upkeep and the value it loses are all part of owning it."],
+    "12.a": ["Before you sign: read all of it, ask about what you do not understand, and keep a copy."],
+    "12.b": ["Warning signs of a scam: it rushes you, asks you to keep a secret, asks for gift cards or private numbers, or sounds too good to be true."]
+  };
+  function pfnHow(stage, v, seed) { var h = PFN_HOW[stage + "." + v]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  // the messages of the "scam or fine?" box: [the message, what it is, the sign to name]
+  var PFN_MSGS = [
+    ["You won a $500 gift card! Pay a $5 shipping fee to claim it.", "scam", "you must pay to get a prize"],
+    ["From your bank: we will never ask for your PIN. See your statement any time in our app.", "fine", "it asks for nothing"],
+    ["URGENT: your account will be closed in 1 hour. Tap this link and type your password.", "scam", "it rushes you and asks for your password"],
+    ["This is the dentist’s office. Your cleaning is Tuesday at 3. Reply C to confirm.", "fine", "it asks for no money and no private numbers"],
+    ["Make $900 a week from home! Just send $50 for the starter kit.", "scam", "it sounds too good to be true, and you pay first"],
+    ["This is the tax office. Pay your bill today with gift cards or you will be arrested.", "scam", "it threatens you and asks for gift cards"],
+    ["Your package could not be delivered. Tap here and type your card number to pay a 30 cent fee.", "scam", "an odd link that asks for your card number"],
+    ["Your library book is due Friday. Renew it on the library’s website or at the desk.", "fine", "it asks for nothing private"],
+    ["Keep this a secret: send me your account number and I will share 2 million dollars with you.", "scam", "it asks you to keep a secret and to send your account number"],
+    ["Your paycheck was deposited today. Log in the way you always do to see your pay stub.", "fine", "it has no link and asks for nothing"]
+  ];
+  // ONE BOX of the page: the class's part + which of its kinds + the week's seed → { stage, v, concept, label, how, cells
+  // (html), ans (the grown-up's lines, joined by " · ") }. Every number is made here and every answer is worked out here from
+  // those numbers, in whole cents. THE DOOR for a missed problem coming back as a new one of the same concept:
+  // pfnBox(stage, v, any new seed) is a fresh box of the very same concept (its name is in .concept and on the box as
+  // data-pfn). Nothing here keeps what was missed: that system is being designed for every grade at once.
+  function pfnBox(stage, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, d, e, g, h, k, m, n, p, r, t, x, y, pool, rows;
+    var R = function (j, lo, hi) { return lo + Math.floor(pfnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var two = function (inner) { cells.push(pfnCell(inner, "47%")); }, three = function (inner) { cells.push(pfnCell(inner, "31%")); };
+    var D = function (dollars) { return pfnD(dollars * 100); };
+    if (stage === 1) {
+      if (v === "a") { label = "find each amount. Show the multiplying.";
+        pool = pfnShuf(seed, [["backpack", 0], ["dinner", 1], ["jacket", 2], ["pair of headphones", 0], ["lunch", 1], ["pair of boots", 2]]).slice(0, 4);
+        pool.forEach(function (q, j) { x = R(j, 12, 160); if (q[1] === 0) { p = R(j + 5, 5, 8); t = x * p; two(pfnStory("A " + q[0] + " costs " + D(x) + ". Sales tax is " + p + "%.") + pfnWork(1) + pfnAsk(["tax", "total"])); ans.push(D(x) + " with " + p + "% sales tax: tax " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
+          else if (q[1] === 1) { p = [15, 18, 20][R(j + 5, 0, 2)]; t = x * p; two(pfnStory("A " + q[0] + " out costs " + D(x) + ". You leave a " + p + "% tip.") + pfnWork(1) + pfnAsk(["tip", "total"])); ans.push(D(x) + " with a " + p + "% tip: tip " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
+          else { p = [10, 15, 20, 25, 30, 40][R(j + 5, 0, 5)]; t = x * p; two(pfnStory("A " + D(x) + " " + q[0] + " is " + p + "% off.") + pfnWork(1) + pfnAsk(["you save", "you pay"])); ans.push(D(x) + " at " + p + "% off: you save " + pfnD(t) + ", you pay " + pfnD(x * 100 - t)); } }); }
+      else { label = "work out what is left each week, and how long the goal takes.";
+        pool = pfnShuf(seed, [["a bike", "lunches", "your phone"], ["a laptop", "gas", "snacks"], ["a guitar", "bus fare", "music"], ["a trip", "lunches", "games"]]).slice(0, 2);
+        pool.forEach(function (q, j) { a = 5 * R(j, 12, 28); b = 5 * R(j + 3, 2, 5); c = 5 * R(j + 5, 1, 4); d = a - b - c; g = 10 * R(j + 7, 30, 90); n = Math.ceil(g / d);
+          two(pfnStory("You earn " + D(a) + " a week. Each week you spend " + D(b) + " on " + q[1] + " and " + D(c) + " on " + q[2] + ". You are saving for " + q[0] + " that costs " + D(g) + ".") + pfnWork(2) + pfnAsk(["left each week", "weeks to reach the goal"]));
+          ans.push("earn " + D(a) + ", spend " + D(b) + " and " + D(c) + " a week: " + D(d) + " left, " + n + " weeks to save " + D(g)); }); }
+    } else if (stage === 2) {
+      if (v === "a") { label = "find the gross pay for each week. Hours over 40 are paid time and a half.";
+        for (i = 0; i < 2; i++) { h = i ? R(i, 42, 50) : R(i, 14, 38); r = R(i + 3, 11, 24) * 100 + (R(i + 5, 0, 1) ? 50 : 0);
+          if (i) { a = 40 * r; b = (h - 40) * r * 3 / 2; two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnWork(1) + pfnAsk(["40 regular hours", (h - 40) + " overtime hours", "gross pay"])); ans.push(h + " hours at " + pfnD(r) + " an hour: 40 regular hours " + pfnD(a) + ", " + (h - 40) + " overtime hours " + pfnD(b) + ", gross pay " + pfnD(a + b)); }
+          else { two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnWork(2) + pfnAsk(["gross pay"])); ans.push(h + " hours at " + pfnD(r) + " an hour: gross pay " + pfnD(h * r)); } } }
+      else if (v === "b") { label = "read each pay stub. Find everything taken out, then the net pay.";
+        for (i = 0; i < 2; i++) { g = 200 * R(i, 2, 8); p = R(i + 3, 8, 15); h = 5 * R(i + 5, 4, 16); a = g * p; b = g * 765 / 100; t = a + b + h * 100;
+          two(pfnTable([["Pay stub", ""], ["Gross pay", D(g)], ["Federal income tax, " + p + "%", ""], ["Social Security and Medicare, 7.65%", ""], ["Health insurance", D(h)]]) + pfnWork(1) + pfnAsk(["taken out in all", "net pay"]));
+          ans.push("gross " + D(g) + ", " + p + "% income tax, 7.65% Social Security and Medicare, " + D(h) + " health insurance: income tax " + pfnD(a) + ", Social Security and Medicare " + pfnD(b) + ", taken out " + pfnD(t) + ", net pay " + pfnD(g * 100 - t)); } }
+      else { label = "a made-up tax to practice brackets: 10% on the first $10,000 of taxable income, 20% on every dollar above that. Find each tax.";
+        for (i = 0; i < 3; i++) { t = 1000 * R(i, 12, 60); a = (t - 10000) / 5;
+          three(pfnStory("Taxable income: " + D(t)) + pfnWork(1) + pfnAsk(["10% of $10,000", "20% of the rest", "tax"], 80));
+          ans.push("taxable income " + D(t) + ": 10% of $10,000 is $1,000, 20% of " + D(t - 10000) + " is " + D(a) + ", tax " + D(1000 + a)); } }
+    } else if (stage === 3) {
+      if (v === "a") { label = "split each take-home pay by the 50-30-20 guideline.";
+        for (i = 0; i < 2; i++) { m = 100 * R(i, 18, 52);
+          two(pfnStory("Take-home pay: " + D(m) + " a month") + pfnWork(1) + pfnAsk(["needs, 50%", "wants, 30%", "saving and debt, 20%"]));
+          ans.push(D(m) + " a month: needs " + D(m / 2) + ", wants " + D(m * 3 / 10) + ", saving and debt " + D(m / 5)); } }
+      else if (v === "b") { label = "add up what each person owns and owes. Then find the net worth.";
+        for (i = 0; i < 2; i++) { a = 50 * R(i, 4, 90); b = 500 * R(i + 3, 4, 22); c = 50 * R(i + 5, 4, 24); d = i ? 500 * R(i + 7, 8, 40) : 500 * R(i + 7, 2, 12); e = 50 * R(i + 9, 2, 40);
+          two(pfnStory((i ? "Jo" : "Sam") + " owns: savings of " + D(a) + ", a car worth " + D(b) + ", a laptop worth " + D(c) + ". " + (i ? "Jo" : "Sam") + " owes: a " + (i ? "student" : "car") + " loan of " + D(d) + ", a credit card balance of " + D(e) + ".") + pfnWork(1) + pfnAsk(["assets", "liabilities", "net worth"]));
+          ans.push("assets " + D(a + b + c) + ", liabilities " + D(d + e) + ": net worth " + D(a + b + c - d - e)); } }
+      else { label = "find each unit price in cents per ounce. Circle the better buy.";
+        pool = pfnShuf(seed, [["cereal", 12, 20], ["peanut butter", 16, 28], ["shampoo", 10, 25], ["rice", 16, 32], ["yogurt", 6, 32], ["trail mix", 8, 24]]).slice(0, 3);
+        pool.forEach(function (q, j) { a = R(j, 12, 45); b = a + (R(j + 3, 0, 1) ? 1 : -1) * R(j + 5, 1, 6);
+          three(pfnStory(q[0].charAt(0).toUpperCase() + q[0].slice(1) + ": " + q[1] + " ounces for " + pfnD(q[1] * a) + " or " + q[2] + " ounces for " + pfnD(q[2] * b)) + pfnWork(1) + pfnAsk([q[1] + " oz: cents per ounce", q[2] + " oz: cents per ounce"], 50));
+          ans.push(q[1] + " ounces for " + pfnD(q[1] * a) + " or " + q[2] + " ounces for " + pfnD(q[2] * b) + ": " + a + " cents and " + b + " cents an ounce, the " + (a < b ? q[1] : q[2]) + " ounce one is the better buy"); }); }
+    } else if (stage === 4) {
+      if (v === "a") { label = "keep each account’s record. Write the balance after every line.";
+        for (i = 0; i < 2; i++) { a = 1000 * R(i, 30, 90);
+          pool = pfnShuf(seed + i, [["Debit card: groceries", -(R(i + 3, 18, 64) * 100 + R(i + 5, 1, 99))], ["Paycheck, direct deposit", R(i + 7, 12, 40) * 1000 + R(i + 9, 0, 99)], ["Check: phone bill", -(R(i + 11, 35, 80) * 100)], ["Debit card: gas", -(R(i + 13, 22, 48) * 100 + R(i + 15, 1, 99))], ["Monthly fee", -(R(i + 17, 4, 12) * 100)], ["ATM: cash out", -(2000 * R(i + 19, 1, 4))]]).slice(0, 4);
+          rows = [["", "in or out", "balance"], ["Starting balance", "", pfnD(a)]]; t = a; x = [];
+          pool.forEach(function (q) { t += q[1]; x.push(pfnD(t)); rows.push([q[0], (q[1] < 0 ? PFN_M + " " : "+ ") + pfnD(Math.abs(q[1])), ""]); });
+          two(pfnTable(rows) + pfnWork(1)); ans.push("start " + pfnD(a) + ": " + x.join(", ")); } }
+      else { label = "reconcile each account: find the true balance.";
+        for (i = 0; i < 2; i++) { a = R(i, 300, 900) * 100 + R(i + 3, 0, 99); b = R(i + 5, 40, 260) * 100; c = R(i + 7, 20, 90) * 100 + R(i + 9, 0, 99); d = R(i + 11, 15, 70) * 100;
+          two(pfnStory("The bank statement says " + pfnD(a) + ". Not on the statement yet: a deposit of " + pfnD(b) + ", and checks you wrote for " + pfnD(c) + " and " + pfnD(d) + ".") + pfnWork(2) + pfnAsk(["true balance"]));
+          ans.push("statement " + pfnD(a) + ", deposit " + pfnD(b) + ", checks " + pfnD(c) + " and " + pfnD(d) + ": true balance " + pfnD(a + b - c - d)); } }
+    } else if (stage === 5) {
+      if (v === "a") { label = "find the simple interest with I = Prt. Then find the total.";
+        for (i = 0; i < 3; i++) { p = 100 * R(i, 2, 40); r = R(i + 3, 2, 9); t = R(i + 5, 2, 6); x = p * r * t / 100;
+          three(pfnStory(D(p) + " at " + r + "% a year for " + t + " years") + pfnWork(1) + pfnAsk(["interest", "total"], 80));
+          ans.push(D(p) + " at " + r + "% for " + t + " years: interest " + D(x) + ", total " + D(p + x)); } }
+      else if (v === "b") { label = "the interest is added once a year and stays in. Fill in the balance at the end of each year.";
+        pool = pfnShuf(seed, [[2000, 5], [4000, 5], [800, 5], [1000, 10], [1500, 10], [600, 10], [2500, 4], [5000, 4], [1250, 4], [2500, 2], [5000, 2], [2500, 6], [5000, 6], [1250, 8], [2500, 8], [500, 20]]).slice(0, 2);
+        pool.forEach(function (q) { t = q[0] * 100; x = []; for (k = 0; k < 3; k++) { t = t * (100 + q[1]) / 100; x.push(pfnD(t)); }
+          two(pfnStory(D(q[0]) + " at " + q[1] + "% a year, compounded once a year") + pfnTable([["End of year", "1", "2", "3"], ["Balance", "", "", ""]]) + pfnWork(1) + pfnAsk(["with simple interest it would be only"]));
+          ans.push(D(q[0]) + " at " + q[1] + "% compounded once a year: " + x.join(", ") + "; simple interest would make " + D(q[0] + q[0] * q[1] * 3 / 100)); }); }
+      else { label = "use the Rule of 72.";
+        pool = pfnShuf(seed, [2, 3, 4, 6, 8, 9, 12]).slice(0, 3);
+        pool.forEach(function (q, j) { p = 500 * R(j, 1, 8); n = 72 / q;
+          three(pfnStory(D(p) + " earns " + q + "% a year.") + pfnWork(1) + pfnAsk(["years to double: about", "it is then about", "after " + (2 * n) + " years: about"], 60));
+          ans.push(D(p) + " at " + q + "%: doubles in about " + n + " years, to about " + D(2 * p) + "; about " + D(4 * p) + " after " + (2 * n) + " years"); }); }
+    } else if (stage === 6) {
+      if (v === "a") { label = "find the credit utilization of each card. Write under or over 30%.";
+        pool = pfnShuf(seed, [5, 10, 15, 20, 25, 40, 45, 60, 75, 90]).slice(0, 3);
+        pool.forEach(function (q, j) { a = 500 * R(j, 1, 10); b = a * q / 100;
+          three(pfnStory("Limit " + D(a) + ", balance " + D(b)) + pfnWork(1) + pfnAsk(["utilization", "under or over 30%?"], 60));
+          ans.push(D(b) + " owed on a " + D(a) + " limit: " + q + "%, " + (q < 30 ? "under" : "over") + " 30%"); }); }
+      else { label = "find the interest for one month. Then the new balance after the payment.";
+        for (i = 0; i < 2; i++) { b = 100 * R(i, 4, 30); r = [12, 18, 24][R(i + 3, 0, 2)]; p = 5 * R(i + 5, 5, Math.floor(b / 10)); x = b * r / 12;
+          two(pfnStory("You owe " + D(b) + " on a card with an APR of " + r + "%. This month you pay " + D(p) + ".") + pfnWork(1) + pfnAsk(["monthly rate", "interest this month", "new balance"]));
+          ans.push(D(b) + " owed at " + r + "% APR, you pay " + D(p) + ": " + r + "% ÷ 12 = " + (r / 12) + "% a month, interest " + pfnD(x) + ", new balance " + pfnD(b * 100 + x - p * 100)); } }
+    } else if (stage === 7) {
+      if (v === "a") { label = "find what each loan costs in all. Which one costs more, and by how much?";
+        for (i = 0; i < 2; i++) { a = 1000 * R(i, 4, 20); r = R(i + 3, 5, 9); n = [24, 36][R(i + 5, 0, 1)]; k = [48, 60][R(i + 7, 0, 1)];
+          b = Math.ceil((a + a * r * (n / 12) / 200) / n); c = Math.ceil((a + a * r * (k / 12) / 200) / k);
+          two(pfnStory("You borrow " + D(a) + ". Loan A: " + D(b) + " a month for " + n + " months. Loan B: " + D(c) + " a month for " + k + " months.") + pfnWork(1) + pfnAsk(["Loan A in all", "Loan A interest", "Loan B in all", "Loan B interest"], 80) + pfnAsk(["Loan B costs more by"], 70));
+          ans.push(D(a) + " borrowed. Loan A: " + D(b) + " × " + n + " = " + D(b * n) + ", interest " + D(b * n - a) + "; Loan B: " + D(c) + " × " + k + " = " + D(c * k) + ", interest " + D(c * k - a) + "; Loan B has the smaller payment and costs " + D(c * k - b * n) + " more"); } }
+      else { label = "find the down payment, the amount borrowed, and what the car costs in all.";
+        for (i = 0; i < 2; i++) { c = 500 * R(i, 8, 50); p = [10, 20, 25][R(i + 3, 0, 2)]; d = c * p / 100; b = c - d; n = [36, 48, 60][R(i + 5, 0, 2)]; m = Math.ceil(b * (1 + 0.03 * n / 12) / n);
+          two(pfnStory("A car costs " + D(c) + ". You put " + p + "% down, then pay " + D(m) + " a month for " + n + " months.") + pfnWork(1) + pfnAsk(["down payment", "amount borrowed", "paid in all", "more than the price by"], 80));
+          ans.push(D(c) + " with " + p + "% down, then " + D(m) + " × " + n + ": down payment " + D(d) + ", borrow " + D(b) + ", paid in all " + D(d + m * n) + ", " + D(d + m * n - c) + " more than the price"); } }
+    } else if (stage === 8) {
+      if (v === "a") { label = "find the net price of each school for one year, and for four years.";
+        for (i = 0; i < 2; i++) { c = 500 * R(i, 24, 90); g = 500 * R(i + 3, 2, 14); k = 500 * R(i + 5, 1, 8); if (c - g - k < 3000) c += 6000;
+          two(pfnStory("School " + (i ? "B" : "A") + ": cost of attendance " + D(c) + " a year. Grants: " + D(g) + ". Scholarships: " + D(k) + ".") + pfnWork(1) + pfnAsk(["net price for a year", "for four years"]));
+          ans.push("cost " + D(c) + ", grants " + D(g) + ", scholarships " + D(k) + ": net price " + D(c - g - k) + " a year, " + D(4 * (c - g - k)) + " for four years"); } }
+      else { label = "is the training worth it? Find the extra pay in a year, and how long until it has paid for itself.";
+        pool = pfnShuf(seed, ["A welding certificate", "A nursing assistant course", "An electrician’s program", "A coding course"]).slice(0, 2);
+        pool.forEach(function (q, j) { a = R(j, 13, 18); d = R(j + 3, 2, 8); y = R(j + 5, 2, 5); e = d * 2000;
+          two(pfnStory(q + " costs " + D(e * y) + " in all. It raises your pay from " + D(a) + " to " + D(a + d) + " an hour. You work 2,000 hours a year.") + pfnWork(1) + pfnAsk(["extra pay in a year", "years to pay for itself"]));
+          ans.push("training " + D(e * y) + ", pay from " + D(a) + " to " + D(a + d) + " an hour, 2,000 hours a year: " + D(e) + " more a year, paid back in " + y + " years"); }); }
+    } else if (stage === 9) {
+      if (v === "a") { label = "find the gain or loss, and the percent return.";
+        pool = pfnShuf(seed, [-30, -20, -10, 10, 20, 30, 40, 50]).slice(0, 3);
+        pool.forEach(function (q, j) { n = 5 * R(j, 1, 8); p = [20, 25, 40, 50, 80][R(j + 3, 0, 4)]; x = p * (100 + q); g = n * (x - p * 100);
+          three(pfnStory("You buy " + n + " shares at " + D(p) + " each and sell them at " + pfnD(x) + " each.") + pfnWork(1) + pfnAsk(["gain or loss", "percent return"], 70));
+          ans.push(n + " shares bought at " + D(p) + ", sold at " + pfnD(x) + ": " + (g < 0 ? "loss" : "gain") + " of " + pfnD(Math.abs(g)) + ", return " + (q < 0 ? PFN_M : "") + Math.abs(q) + "%"); }); }
+      else if (v === "b") { label = "find what goes into the retirement account in a year.";
+        for (i = 0; i < 2; i++) { a = 1000 * R(i, 28, 70); p = R(i + 3, 3, 8); m = R(i + 5, 3, 5);
+          two(pfnStory("You earn " + D(a) + " a year and put " + p + "% of it into a 401(k). Your employer matches what you put in, dollar for dollar, up to " + m + "% of your pay.") + pfnWork(1) + pfnAsk(["you put in", "your employer adds", "total for the year"]));
+          ans.push(D(a) + " a year, you put in " + p + "%, match up to " + m + "%: you " + D(a * p / 100) + ", employer " + D(a * Math.min(p, m) / 100) + ", total " + D(a * (p + Math.min(p, m)) / 100) + " a year"); } }
+      else { label = "use the Rule of 72 to see what starting early does.";
+        r = [6, 8, 9, 12][R(1, 0, 3)]; n = 72 / r; p = [1000, 2000, 5000][R(3, 0, 2)]; a = R(5, 18, 22);
+        cells.push(pfnCell(pfnStory("At age " + a + " you invest " + D(p) + " at about " + r + "% a year and leave it alone. It doubles about every " + n + " years. Fill in the table.") + pfnTable([["Age", String(a), String(a + n), String(a + 2 * n), String(a + 3 * n), String(a + 4 * n)], ["Worth about", D(p), "", "", "", ""]]) + pfnWork(1), "56%"));
+        cells.push(pfnCell(pfnStory("A friend invests the same " + D(p) + " the same way, but waits until age " + (a + n) + " to start.") + pfnWork(1) + pfnAsk(["at age " + (a + 4 * n) + " the friend has about"], 80) + pfnAsk(["that is less by"], 80), "38%"));
+        ans.push(D(p) + " at " + r + "% from age " + a + ", doubling about every " + n + " years: " + [2, 4, 8, 16].map(function (z) { return D(p * z); }).join(", ") + " by age " + (a + 4 * n));
+        ans.push("starting " + n + " years later: " + D(p * 8) + " at age " + (a + 4 * n) + ", less by " + D(p * 8)); }
+    } else if (stage === 10) {
+      if (v === "a") { label = "who pays what? You pay the deductible, then your coinsurance share of the rest.";
+        for (i = 0; i < 2; i++) { b = 100 * R(i, 18, 90); d = [250, 500, 1000, 1500][R(i + 3, 0, 3)]; c = [10, 20, 30][R(i + 5, 0, 2)]; y = d + (b - d) * c / 100;
+          two(pfnStory("A hospital bill is " + D(b) + ". Your plan has a " + D(d) + " deductible and " + c + "% coinsurance.") + pfnWork(1) + pfnAsk(["you pay", "the insurance pays"]));
+          ans.push("bill " + D(b) + ", deductible " + D(d) + ", " + c + "% coinsurance: you pay " + D(y) + ", insurance pays " + D(b - y)); } }
+      else { label = "compare the two plans for a whole year: twelve premiums, plus the deductible if there is a claim.";
+        for (i = 0; i < 2; i++) { a = 5 * R(i, 16, 30); d = [250, 500][R(i + 3, 0, 1)]; b = a - 5 * R(i + 5, 4, 10); e = [1000, 1500, 2000][R(i + 7, 0, 2)]; c = 500 * R(i + 9, 5, 12);
+          two(pfnStory("Plan A: " + D(a) + " a month, " + D(d) + " deductible. Plan B: " + D(b) + " a month, " + D(e) + " deductible. " + (i ? "This year you have no claim." : "This year you have one claim of " + D(c) + ".")) + pfnWork(1) + pfnAsk(["Plan A for the year", "Plan B for the year", "which costs less?"]));
+          x = 12 * a + (i ? 0 : d); y = 12 * b + (i ? 0 : e);
+          ans.push("Plan A " + D(a) + " a month with a " + D(d) + " deductible, Plan B " + D(b) + " a month with a " + D(e) + " deductible, " + (i ? "no claim" : "one claim of " + D(c)) + ": Plan A " + D(x) + ", Plan B " + D(y) + ", Plan " + (x < y ? "A" : "B") + " costs less"); } }
+    } else if (stage === 11) {
+      if (v === "a") { label = "find the cost to move in, the rent for the whole lease, and the share of income that goes to rent.";
+        for (i = 0; i < 2; i++) { m = 100 * R(i, 18, 50); p = [20, 25, 30, 35, 40][R(i + 3, 0, 4)]; r = m * p / 100; k = 5 * R(i + 5, 5, 15);
+          two(pfnStory("Rent is " + D(r) + " a month on a 12-month lease. To move in you pay the first month, a security deposit equal to one month’s rent, and a " + D(k) + " application fee. Your income is " + D(m) + " a month.") + pfnWork(1) + pfnAsk(["cost to move in", "rent for the lease", "rent as a percent of income"], 80));
+          ans.push("rent " + D(r) + ", fee " + D(k) + ", income " + D(m) + " a month: move-in cost " + D(2 * r + k) + ", " + D(12 * r) + " for the lease, rent is " + p + "% of income"); } }
+      else { label = "what does a car really cost? (The loss of value here is made up for practice.)";
+        c = 1000 * R(1, 18, 40);
+        two(pfnStory("A new car costs " + D(c) + ". It loses 20% of its value in the first year, then 10% of what is left in each year after.") + pfnTable([["After year", "1", "2", "3"], ["Worth", "", "", ""]]) + pfnWork(1));
+        ans.push(D(c) + " new, losing 20% the first year and then 10% of what is left each year: " + D(c * 8 / 10) + ", " + D(c * 72 / 100) + ", " + D(c * 648 / 1000));
+        a = 5 * R(3, 40, 80); b = 5 * R(5, 20, 40); d = 5 * R(7, 16, 36); e = 5 * R(9, 8, 20);
+        two(pfnStory("Each month: car payment " + D(a) + ", insurance " + D(b) + ", gas " + D(d) + ", upkeep " + D(e) + ".") + pfnWork(1) + pfnAsk(["cost a month", "cost a year"]));
+        ans.push("payment " + D(a) + ", insurance " + D(b) + ", gas " + D(d) + ", upkeep " + D(e) + ": " + D(a + b + d + e) + " a month, " + D(12 * (a + b + d + e)) + " a year"); }
+    } else {   // 12, contracts and scams
+      if (v === "a") { label = "read the terms, then find what each one really costs.";
+        m = 5 * R(1, 7, 16); n = [12, 24][R(3, 0, 1)]; k = R(5, 3, n - 3); e = 10 * R(7, 8, 25);
+        two(pfnStory("A phone plan is " + D(m) + " a month on a " + n + "-month contract. The fee for leaving early is " + D(e) + ". You leave after " + k + " months.") + pfnWork(1) + pfnAsk(["the whole contract", "what leaving early cost in all"]));
+        ans.push(D(m) + " a month for " + n + " months, " + D(e) + " fee to leave early: whole contract " + D(m * n) + ", leaving after " + k + " months costs " + D(m * k + e) + " in all");
+        a = R(9, 5, 15) * 100 + 99; b = R(11, 3, 9) * 100 + 99; c = R(13, 8, 19) * 100 + 99;
+        two(pfnStory("Three free trials turned into subscriptions: " + pfnD(a) + ", " + pfnD(b) + " and " + pfnD(c) + " a month.") + pfnWork(1) + pfnAsk(["in a month", "in a year"]));
+        ans.push("subscriptions of " + pfnD(a) + ", " + pfnD(b) + " and " + pfnD(c) + " a month: " + pfnD(a + b + c) + " a month, " + pfnD(12 * (a + b + c)) + " a year"); }
+      else { label = "scam or fine? Write which one, and name the warning sign if there is one.";
+        pfnShuf(seed, PFN_MSGS).slice(0, 4).forEach(function (q) {
+          two('<div style="font-weight:600;line-height:1.3;text-align:left;border:1.5px solid #94a3b8;border-radius:10px;padding:5px 9px;background:#f8fafc;">“' + q[0] + '”</div>' + pfnAsk(["scam or fine?"], 70) + pfnAsk(["sign:"], 230) + pfnAsk([""], 268));
+          ans.push("“" + q[0] + "”: " + q[1] + ", " + q[2]); }); }
+    }
+    var st0 = PFC_STAGES.filter(function (z) { return z.n === stage; })[0];
+    return { stage: stage, v: v, concept: "personal_finance.s" + stage + "." + v, label: "\ud83d\udcb5 " + (st0 ? st0.label.replace(/^Catch-up: m/, "M") : "Personal finance") + " \u2014 " + label, how: pfnHow(stage, v, seed), cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // this week's boxes — up to three, only from the parts the teen holds a card of: two kinds of box from the part being
+  // learned (the newest one), then one box that looks back at an earlier part, each earlier part in its turn by week. No
+  // card of the class → null, no page.
+  function pfnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = pfnStage(it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = PFN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = PFN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    else if (V.length > 2) picks.push([top, V[(n + 2) % V.length]]);
+    return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return pfnBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]. Each box grows to fill the page (no gaps).
+  function pfnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="pfn-box" data-pfn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="pfn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + PFN_INK + ';margin-bottom:8px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:stretch;align-content:stretch;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function pfnLbPage(o, w) {
+    return lbPage("Personal finance — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Personal finance", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + pfnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Personal finance", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own
+  function pfnLbGuide(w) {
+    var rows = [["\ud83d\udcb5", "Personal finance \u2014 money problems to work on paper, only from the parts of the class that have cards in the drills (Units \u25b8 Personal Finance), with new numbers each week. The drill cards hold the words, rules and formulas; this page is where they are used, and where the how-to is taught. Every price, pay and rate is made up for practice. The answers, box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.split(" \u00b7 ").forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the same line in every class block; the first one to run makes the
+  // list): its weekly page. One line in the 📚 library notebook reads the list, so this block changes no shared line.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Personal finance", week: function (c, wn) { return pfnWeek(c, wn); }, page: function (o, w) { return pfnLbPage(o, w); }, guide: function (w) { return pfnLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Personal finance"] = "💵";   // its picture on the day menu
+  // NB_PERSONALFIN_END
+
   // NB_MUSIC_START — 🎵 the weekly "Music" page, from the child's own 🎵 Music Path cards (Andrew 2026-12-24, on the "Missing
   // subjects" list of the 3rd–4th readiness report, music at every grade: "send out tons of sessions and get all the things
   // built and done"; his rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the
