@@ -15696,6 +15696,232 @@
     return out;
   };
   // NB_GEOM78_END
+  // MATHFILL_START — ✍️ a first-week math page is worth a 7th or 8th grader's time (Adrienne 2026-12-28, asked whether to start
+  // on what holds 7th and 8th grade back, "US history starting without a mom opening it first, fuller math pages in week one,
+  // and placement that can start a stronger child further along": "Yes, fix those three". This is the second. The walk as a
+  // brand-new 7th–8th family found: "the Before algebra and Ratios pages are mostly empty in week one (two cards each)". Her
+  // rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the notebook does not
+  // run ahead of the drill.) A child who has just started holds two cards in the unit, so the page built from those cards was
+  // one row of four sums on a blank sheet (🧩 Before algebra) or two boxes floating on it (⚖️ Ratios and percents). The page
+  // still prints only the kinds of question the child's own cards teach; what it adds, while the page has one or two boxes,
+  // is MORE TO DO WITH THE SAME CARDS, never a new card and never a new kind:
+  //  • 🔁 "Once more, with new numbers" (a page with ONE box only): the very same kind of box again, made by the page's own
+  //    box maker with other numbers. Its answers go on the grown-up's page with the first box's.
+  //  • ✍️ "Now you": for each kind of box on the page, one thing of the child's own to write and solve (a problem like these)
+  //    or one real thing to find and work out with it (a price, a recipe, a ruler), each with room to work. One row per KIND
+  //    (MF_RPN, MF_BFN), and a row asks only for what that kind's cards teach. A kind with no row adds nothing.
+  //  • 📝 "Show how you know": the child picks the hardest one on the page and writes each step in words, on lines that fill
+  //    the rest of the sheet, then teaches it to a grown-up.
+  // The added boxes sit in the room the page's own boxes leave: one rule on the page itself lets the browser leave out Show
+  // how you know, then Now you, when the real page has less room than they need, so nothing can run off the sheet. With three
+  // boxes the page prints as before. 📚 library notebooks of the 7th–8th grade band only (MF_BANDS): every other band, her
+  // own four children's notebooks (Lincoln's own Before algebra and Ratios pages too) print byte for byte as before. A filled
+  // page is a full sheet, so it does not share one (pages a day). No new page, tag, unit or card; reads the week the page
+  // already built; writes nothing. Every hook-up is typeof-guarded, so a test that cuts FIRSTFILL or one of these pages'
+  // blocks out still loads this file. Test: test_math_fill.js. Fixture: test_fixtures/math_fill_out.js.
+  // More: NOTES_notebook_hub_blocks.md § MATHFILL.
+  var MF_BANDS = { "7-8": 1 };
+  function mfOn() { return typeof ffBand === "string" && !!MF_BANDS[ffBand] && typeof ffBox === "function" && typeof ffHead === "function" && typeof ffLines === "function" && typeof ffPut === "function"; }
+  // ── ⚖️ Ratios and percents: each kind of box → [a problem of the child's own, a real thing to find and work out] ──
+  var MF_RPN = {
+    ratio: ["Draw a picture of your own with two kinds of shape. Write its ratio both ways round.", "Count two kinds of thing in one room (chairs and tables, forks and spoons). Write the ratio of the first to the second."],
+    table: ["Make a ratio table of your own with four columns. Keep every column the same ratio.", "Find a recipe or the directions on a box. Write the ratio of two things in it. Then write how much of each makes twice as much."],
+    rate: ["Write a unit rate problem of your own about something you do (pages read, laps, dollars earned). Solve it.", "Find a price on a pack that holds more than one (a box of bars, a pack of pencils). Find the price for just 1."],
+    pct: ["Write three percents of your own: one close to none, one about half, one close to all. Next to each, write how many squares of a hundred square it colors.", "Find a percent on a label, a screen or an ad. Write the percent and what it is a percent of."],
+    pof: ["Write a problem of your own like these: a percent of a number. Solve it and show how.", "Find the price of something you would like. Work out 10% of it and 50% of it."],
+    pprob: ["Write a sale problem of your own: a price and a percent off. Find the sale price.", "Find a price on a tag or in an ad. Find what it would cost at 20% off."],
+    nline: ["Draw a number line of your own from \u221210 to 10. Put three dots on it, at least one left of zero. Write each number and its opposite.", "Find a place where numbers go below zero (a thermometer, a freezer, a game score). Write what you found and one number it could show."],
+    ncmp: ["Write four numbers of your own, two of them below zero. Put them in order, the least first. Write each absolute value.", "Ask or look up a very cold temperature and a warm one. Write both. Which is less? How far is each from zero?"],
+    nadd: ["Write one adding and one taking-away problem of your own, each with a negative number. Solve both.", "Make up a story that goes up and down (an elevator, a temperature, money owed and paid). Write it as a number sentence and solve it."],
+    nmul: ["Write four problems of your own, multiplying or dividing: two with a positive answer and two with a negative one. Solve them.", "Write the rule for the signs in your own words. Then write one example for each part of the rule."],
+    prop: ["Write a proportion of your own with one number missing. Solve it. Show the cross products.", "Find a recipe or the directions on a box. Pick two things in it. Write a proportion for 3 times as much of the first, and solve it."],
+    prel: ["Make a table of your own with four pairs where y is proportional to x. Write the constant k and the equation.", "Think of something you pay for by the piece or by the hour. Write its unit rate as k and the equation y = kx. Find the cost of 7."],
+    scale: ["Choose a scale of your own: 1 inch stands for ___ feet. Draw a line 3 inches long. Write how long it really is.", "Measure a room with a grown-up, or pace it off. Choose a scale. Write how long and how wide the room is on your drawing."],
+    pchg: ["Write a percent change problem of your own: a start and an end. Find the change and the percent change. Increase or decrease?", "Find a number that changed over time (your height, a price then and now, a score). Find its percent change."],
+    ptax: ["Write a problem of your own with a price and a tax or a tip. Find what you pay in all.", "Find a receipt at home or a price on a menu. Work out a 10% tip and a 20% tip on it, and each total."],
+    pint: ["Write a simple interest problem of your own: choose p, r and t. Find the interest and the amount in all.", "Ask a grown-up what rate a savings account pays, or use 4%. Find the simple interest on 500 dollars for 3 years."],
+    rline: ["Draw a number line of your own from \u22122 to 2 in fourths. Put four dots on it, two of them below zero. Write the four numbers in order.", "Find a ruler or a measuring cup. Write three marks that sit between whole numbers, each as a fraction and as a decimal."],
+    radd: ["Write one adding and one taking-away problem of your own, each with a negative fraction or decimal. Solve both.", "Make up a money story with a negative decimal (money owed, then money earned). Write it as a number sentence and solve it."],
+    rmul: ["Write one multiplying and one dividing problem of your own, each with a negative fraction or decimal. Solve both.", "Write the rule for the signs in your own words. Then write one example with decimals and one with fractions."]
+  };
+  // ── 🧩 Before algebra ──
+  var MF_BFN = {
+    pat: ["Make up a number pattern of your own with a rule. Write its first six numbers and the rule.", "Find a pattern in real numbers (house numbers on a street, a column of a calendar). Write the numbers and the rule."],
+    io: ["Make an in and out table of your own with a rule. Fill it in. Ask someone to find your rule.", "Think of a price for one (a ticket, a snack). Make a table: how many go in, the cost comes out, for 1 to 5. Write the rule."],
+    ord: ["Write a problem of your own with parentheses, a times sign and a plus sign. Work it out one step at a time.", "Write the same numbers twice, once with parentheses and once without, so the two answers are different. Work out both."],
+    exp: ["Write three powers of your own. Write each one the long way, then find it.", "Fold a sheet of paper in half, then again, then again. Count the layers each time. Write each count as a power of 2."],
+    wnum: ["Write two phrases in words of your own, like these. Then write each with numbers and signs.", "Write what you would pay for 3 of one thing and 2 of another, with numbers and signs. Use real prices. Do not work it out."],
+    wexp: ["Write three phrases of your own that use a letter for a number you do not know. Then write each with its letter.", "Pick a number about you that changes (your age, your height). Call it x. Write 5 more than it, twice it, and 3 less than it."],
+    grid: ["Draw a grid of your own from 0 to 8. Put four points on it to make a shape. Write the ordered pair for each corner.", "Find a grid in real life (a map with letters and numbers, a game board, a seating chart). Write where one thing is on it."],
+    val: ["Write two expressions of your own with a letter. Choose a number for the letter and find the value of each.", "A job pays 9 dollars an hour: 9h. Choose three numbers of hours of your own and find the value for each."],
+    like: ["Write two expressions of your own with like terms. Then put the like terms together.", "Tell in your own words why 2x + 3x is 5x but 2x + 3 cannot be put together."],
+    dist: ["Write three of your own with a number in front of parentheses. Multiply each one out.", "Check one from this page: choose a number for the letter and show that both ways of writing it give the same value."],
+    eq: ["Write three equations of your own with one letter. Solve each one and check it.", "Write a real story for one equation on this page (money, ages, points). Tell what the letter stands for."],
+    ineq: ["Write two inequalities of your own. For each, write three numbers that make it true and one that does not.", "Find a rule with a limit (how tall for a ride, a speed limit, an age for a movie). Write it as an inequality with a letter."],
+    rule: ["Write a rule of your own: y = ___ times x. Make its table for x = 0 to 4.", "Think of something that costs the same for each one. Write its rule with x and y. Make a table for 0 to 4."],
+    grid4: ["Draw a grid of your own with all four parts. Put four points on it, one in each part. Write each ordered pair.", "For each point on this page, write the way from (0, 0) in words: how many across, then how many up or down."],
+    sqn: ["Write the square numbers from 1\u00b2 to 12\u00b2 in order. How far apart are they? Write what you notice.", "Find something set out in a square of rows (tiles, a game board, window panes). Write how many rows, and how many in all as a square number."],
+    sqr: ["Write four square roots of your own that come out to whole numbers. Check each one by squaring your answer.", "Find a square thing (a tile, a napkin, a sticky note). If its area were 49 square units, how long would each side be? Tell how you know."],
+    sqb: ["Choose three numbers of your own that are not square numbers. Write the two whole numbers each square root is between.", "Draw a number line from 1 to 10. Mark about where three of this page\u2019s square roots sit on it."],
+    like2: ["Write two expressions of your own with like terms and at least one minus sign. Put the like terms together.", "Check one from this page: choose a number for the letter and show that both ways of writing it give the same value."],
+    eq2: ["Write two two-step equations of your own. Solve each one and check it.", "Write a real story for one equation on this page (a fee plus a price for each one). Tell what the letter stands for."],
+    ineq2: ["Write two inequalities of your own. Solve each one and draw it on a number line.", "Think of a real limit (money left to spend after a fee, points you still need). Write it as an inequality and solve it."],
+    exm: ["Write three of your own like these: powers of the same base, multiplied. Write each as one power.", "Show why the rule works: write one from this page the long way, with every factor written out, and count them."],
+    exd: ["Write three of your own like these: powers of the same base, divided. Write each as one power.", "Show why the rule works: write one from this page the long way as a fraction, and cross out the factors that match."],
+    exw: ["Write three of your own like these: a power raised to a power. Write each as one power.", "Show why the rule works: write one from this page the long way, group by group, and count every factor."],
+    sci: ["Write three big numbers of your own. Write each in scientific notation.", "Look up a really big number (how many people live in your country, the miles to the Sun). Write it as a plain number and in scientific notation."],
+    scib: ["Write three numbers of your own in scientific notation. Write each as a plain number.", "Look up a really big number (the miles to the Moon, how many people live in your state). Write it both ways."],
+    scis: ["Write two small numbers of your own in scientific notation. Write each as a plain number.", "Look up something tiny (how wide a hair is, how big a cell is). Write its size as a plain number and in scientific notation."],
+    irr: ["Write three rational numbers and three irrational numbers of your own. For one of each, tell how you know.", "On a calculator, find \u221a2 and 1 \u00f7 3. Write what the screen shows for each. Which one repeats? Which never does?"],
+    near: ["Choose three numbers of your own that are not square numbers. Write the whole number each square root is closest to.", "Check two from this page on a calculator. Write what the screen shows and whether you were right."]
+  };
+  var MF_SHOW_MIN = 470, MF_NOW_MIN = 190;   // px of room left on the real sheet: under these the browser leaves the box out
+  // the very same kind of box again with other numbers (a page with one box only); null when the maker gives the same box back
+  var MF_NUM = /[0-9\u00b2\u00b3\u00b9\u2070-\u2079\u221a\u221b\u03c0\u00bc-\u00be\u2150-\u215e]/;
+  function mfAgain(w, boxFn) {
+    if (w.boxes.length !== 1) return null;
+    var b = w.boxes[0], h = 0, i, nb; for (i = 0; i < String(b.ans).length; i++) h = (h * 31 + String(b.ans).charCodeAt(i)) % 9973;
+    // of up to four hundred tries (most kinds need one or two), the first box that asks none of the first box's questions again (else the one that repeats the fewest).
+    // A question is a cell's own words with a number in them (MF_NUM: digits, little raised numbers, a root sign, pi, a fraction) (a bare grid or a row of blanks is not one), or a line of the answers.
+    var words = function (c) { return String(c).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); };
+    var asked = function (bx) { return bx.cells.map(words).filter(function (t) { return MF_NUM.test(t); }).concat(String(bx.ans).split(" \u00b7 ").filter(function (t) { return MF_NUM.test(t) && t.length > 5; })); };
+    var had = asked(b), best = null, bestN = 1e9;
+    for (i = 0; i < 400 && bestN > 0; i++) { nb = boxFn(b.kind, b.v, 1009 + (h * 7919 + i * 104729 + i * i * 3301) % 999983); if (!nb || !Array.isArray(nb.cells) || !nb.cells.length || nb.ans === b.ans) continue;
+      var same = asked(nb).filter(function (x) { return had.indexOf(x) >= 0; }).length; if (same < bestN) { bestN = same; best = nb; } }
+    if (!best) return null;
+    // a small pool of numbers can still leave a repeat: when every cell has its own answer, trade each repeated cell for the
+    // cell in the same place of another try that asks something neither box has yet
+    var parts = String(best.ans).split(" \u00b7 ");
+    if (bestN > 0 && parts.length === best.cells.length) {
+      var cells = best.cells.slice(), mine = cells.map(words);
+      cells.forEach(function (c, p) {
+        if (!MF_NUM.test(mine[p]) || had.indexOf(mine[p]) < 0) return;
+        for (var t = 0; t < 400; t++) { var o = boxFn(b.kind, b.v, 2003 + (h * 6007 + t * 15485863 + p * 7907) % 999983), op = o && Array.isArray(o.cells) ? String(o.ans).split(" \u00b7 ") : [];
+          if (!o || o.cells.length !== cells.length || op.length !== cells.length) continue;
+          var wt = words(o.cells[p]); if (had.indexOf(wt) >= 0 || had.indexOf(op[p]) >= 0 || mine.indexOf(wt) >= 0) continue;
+          cells[p] = o.cells[p]; parts[p] = op[p]; mine[p] = wt; return; }
+      });
+      best = { kind: best.kind, v: best.v, label: best.label, cells: cells, ans: parts.join(" \u00b7 ") };
+    }
+    var cut = String(best.label).indexOf(" \u2014 ");
+    return { kind: best.kind, v: best.v, label: "\ud83d\udd01 Once more, with new numbers" + (cut >= 0 ? String(best.label).slice(cut) : ""), cells: best.cells, ans: best.ans };
+  }
+  // this week's added boxes: null = leave the page alone
+  function mfFill(w, table, boxFn, bodyFn) {
+    if (!mfOn() || !w || !Array.isArray(w.boxes) || !w.boxes.length || w.boxes.length > 2) return null;
+    var kinds = []; w.boxes.forEach(function (b) { if (table[b.kind] && kinds.indexOf(b.kind) < 0) kinds.push(b.kind); });
+    if (!kinds.length) return null;
+    var asks = kinds.length > 1 ? [[kinds[0], 0], [kinds[1], 1]] : [[kinds[0], 0], [kinds[0], 1]], again = mfAgain(w, boxFn);
+    var now = ffBox("mf-now", 1, ffHead("\u270d\ufe0f Now you \u2014 use what these cards teach. Work in the boxes.") + '    <div style="flex:1 1 0;min-height:0;display:flex;gap:14px;margin-top:6px;">\n' +
+      asks.map(function (a) { return '      <div class="mf-cell" data-k="' + a[0] + '" data-i="' + a[1] + '" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;"><div class="mf-ask" style="flex-shrink:0;font-size:14px;font-weight:700;line-height:1.35;color:' + FF_INK + ';">' +
+        (a[1] ? "\ud83d\udd0e " : "") + table[a[0]][a[1]] + '</div><div style="flex:1 1 0;min-height:0;border:2px dashed #94a3b8;border-radius:8px;"></div></div>\n'; }).join("") + '    </div>\n')
+      .replace("flex:1 1 0;min-height:1px;", "flex:1 1 250px;min-height:0;max-height:330px;");
+    var show = ffBox("mf-show", 1, ffHead("\ud83d\udcdd Show how you know \u2014 pick the one on this page you found hardest. Write each step you took, in words, so someone else could follow it. Then teach it to a grown-up.") +
+      '    <div style="flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ffLines(12, 29).split("flex-shrink:0;height:29px;").join("flex:1 0 29px;max-height:40px;") + '</div>\n' +
+      '    <div class="mf-check" style="flex-shrink:0;font-size:12.5px;font-weight:700;color:' + FF_INK + ';margin-top:9px;">Check your work: &nbsp;\u2610 I wrote every step &nbsp; \u2610 I checked my answer &nbsp; \u2610 I taught it to someone</div>\n')
+      .replace("flex:1 1 0;min-height:1px;", "flex:2 1 140px;min-height:0;");
+    return { again: again, kinds: kinds, html: (again ? bodyFn({ boxes: [again] }, [lbT().GM, lbT().GL]).replace('-box" style="', '-box mf-again" style="') : "") +
+      '  <div class="ff-slot mf-slot" style="flex:1 1 0;min-height:0;container-type:size;container-name:mfs;display:flex;flex-direction:column;gap:10px;justify-content:flex-start;">\n' + now + show +
+      '  <style>@container mfs (max-height:' + MF_SHOW_MIN + 'px){.mf-show{display:none!important}.mf-now{max-height:none!important}}@container mfs (max-height:' + MF_NOW_MIN + 'px){.mf-now{display:none!important}}</style></div>\n' };
+  }
+  var MF_NOTE = " The \u270d\ufe0f Now you and \ud83d\udcdd Show how you know boxes are your child\u2019s own work with what these cards teach and have no one right answer: ask your child to show you and tell why.";
+  // wrap one page and its line in the parent guide
+  function mfWrap(page0, guide0, table, boxFn, bodyFn) {
+    return [function (o, w) {
+      var pg = page0(o, w), f = mfFill(w, table, boxFn, bodyFn); if (!f) return pg;
+      var out = ffPut(pg, f.html), col = 'flex-direction:column;gap:12px;justify-content:space-evenly;">\n';
+      return (out === pg || pg.split(col).length !== 2) ? pg : out.replace(col, 'flex-direction:column;gap:10px;justify-content:flex-start;">\n');
+    }, function (w) {
+      var g = guide0(w), f = mfFill(w, table, boxFn, bodyFn); if (!f || !Array.isArray(g) || typeof g[1] !== "string") return g;
+      return [g[0], g[1] + (f.again ? " Once more box: " + f.again.ans + "." : "") + MF_NOTE];
+    }];
+  }
+  if (typeof rpnLbPage === "function" && typeof rpnLbGuide === "function" && typeof rpnBox === "function" && typeof rpnBody === "function") (function () {
+    var wr = mfWrap(rpnLbPage, rpnLbGuide, MF_RPN, function (k, v, s) { return rpnBox(k, v, s); }, function (w, c) { return rpnBody(w, c); });
+    rpnLbPage = wr[0]; rpnLbGuide = wr[1];
+  })();
+  if (typeof bfnLbPage === "function" && typeof bfnLbGuide === "function" && typeof bfnBox === "function" && typeof bfnBody === "function") (function () {
+    var wr = mfWrap(bfnLbPage, bfnLbGuide, MF_BFN, function (k, v, s) { return bfnBox(k, v, s); }, function (w, c) { return bfnBody(w, c); });
+    bfnLbPage = wr[0]; bfnLbGuide = wr[1];
+  })();
+  // MATHFILL_END
+  // MATHLEAD_START — 📈 a math page shows in the first week of a stage (Adrienne 2026-12-28, told that an 8th grader's Lines and
+  // functions page "doesn't show until week two" and that "the fix brings it into week one": "Yes, fix both", this being the
+  // first; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the notebook
+  // does not run ahead of the drill). The Lines and functions and Before algebra pages make a box only from a worked card
+  // ("What is the rate of change: x is 0, 1, 2, 3 …"). Every stage opens with three to six cards that ask about the idea in
+  // words ("What is a rate of change?"), so a child who STARTS at a stage held no card the page could read: no Lines and
+  // functions page at all for a new 8th grader until about the sixth card, and the same on Before algebra for a child whom
+  // the placement check starts at a later stage (like terms, two-step equations, inequalities, scientific notation).
+  //  • Only when the page would not print at all: the stage's opening cards then count as that stage's own first kind of box
+  //    (ML_LEAD, read off the card's own words), so the page prints with the kind of question the child's cards are about to
+  //    ask. It is the same stage of the same unit the child is on, never a later one. A page that prints today is built
+  //    exactly as before: the opening cards are read only on a second try, after the first try found nothing.
+  //  • The Lines and functions page gets MATHFILL's fill too (Now you, Show how you know), one row per kind (ML_LFN), so the
+  //    page that now shows in week one is a full sheet, like Ratios and percents and Before algebra.
+  // 📚 library notebooks of the 7th–8th grade band only (mfOn): every other band and her own four children's notebooks
+  // print byte for byte as before. No new page, tag, unit or card; reads ctx only; writes nothing. Every hook-up is
+  // typeof-guarded. Test: test_math_lead.js. Fixture: test_fixtures/math_lead_out.js. More: NOTES_notebook_hub_blocks.md § MATHLEAD.
+  var ML_LEAD = {
+    "Slope and Lines": [
+      ["rate", /rate of change\?$|at a steady speed: what is its rate\?$/],
+      ["slope", /^What is the (slope|rise|run) of a line\?$|: is its slope positive or negative\?$/],
+      ["slope2", /^How do you find the slope from two points\?$|when you find a slope\?$|^In a slope, which change goes on top/],
+      ["mxb", /^In y = mx \+ b, what does [mb] stand for\?$|^What is x at the y-intercept\?$|^What is y = mx \+ b called\?$|^Where does a line of the kind y = mx cross|have the same m and different b/],
+      ["line", /^To graph y = |, how do you find the next dot\?$|^What does the graph of [xy] = .+ look like\?$/]],
+    "Functions": [
+      ["func", /^What is a function\?$|^What is the (input|output) of a function\?$|^In a function, can |^How do you read f\(x\)\?$/],
+      ["lin", /linear function\?$/]],
+    "Solving Equations": [
+      ["nsol", /^How many solutions can an equation with one letter have\?$|^You solve an equation and end with .+: how many solutions\?$|^What does infinitely many solutions mean\?$/],
+      ["sys", /system|^Two equations make the very same line: how many solutions\?$/]],
+    "Algebra Steps": [
+      ["sqn", /^What is a square number\?$/],
+      ["like2", /^What are like terms\?$|^What is the coefficient of |^Is .+ a like term with |^Are .+ like terms\?$|^A price p goes up by /],
+      ["eq2", /: what (do you undo|can you do) first\?$|^To solve .+, what (do you undo|can you do) first\?$|^How do you check a solution\?$/],
+      ["ineq2", /^On a number line, what does (an open|a filled) circle mean\?$|^Which does the number line show: /],
+      ["exm", /^What do you do with the exponents when you multiply powers of the same base\?$/],
+      ["sci", /scientific notation\?$|^In scientific notation, what does /],
+      ["irr", /^What is an? (rational|irrational) number\?$/]]
+  };
+  var mlLead = false;   // true only inside the second try of a page that would not print
+  function mlKind(subject, prompt) {
+    var rows = ML_LEAD[String(subject == null ? "" : subject).trim()] || [], p = String(prompt == null ? "" : prompt), i;
+    for (i = 0; i < rows.length; i++) if (rows[i][1].test(p)) return rows[i][0];
+    return "";
+  }
+  function mlWeek(week0) {
+    return function (ctx, wn) {
+      var w = week0(ctx, wn); if (w || typeof mfOn !== "function" || !mfOn()) return w;
+      mlLead = true; try { return week0(ctx, wn); } finally { mlLead = false; }
+    };
+  }
+  if (typeof lfnWeek === "function" && typeof lfnKind === "function") {
+    lfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (mlLead ? mlKind(subject, prompt) : ""); }; })(lfnKind);
+    lfnWeek = mlWeek(lfnWeek);
+  }
+  if (typeof bfnWeek === "function" && typeof bfnKind === "function") {
+    bfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (mlLead ? mlKind(subject, prompt) : ""); }; })(bfnKind);
+    bfnWeek = mlWeek(bfnWeek);
+  }
+  // ── 📈 Lines and functions: each kind of box → [a problem of the child's own, a real thing to find, do or tell] (MATHFILL's fill) ──
+  var ML_LFN = {
+    rate: ["Write a story of your own about something that changes by the same amount each time. Make a table for it. Write its rate of change.", "Find something at home that changes at a steady rate (a candle, a dripping tap, pages read each night). Write what changes and its rate of change."],
+    slope: ["Draw a line of your own on a grid you sketch. Mark two dots on it. Write its rise, its run and its slope.", "Find a ramp or a staircase. Measure how far it goes up and how far it goes along. Write its slope as rise over run."],
+    slope2: ["Choose two points of your own. Find the slope of the line through them. Show the change in y over the change in x.", "Find one slope on this page again, starting from the other point. Write what you notice."],
+    mxb: ["Write an equation of your own in the form y = mx + b. Write its slope, where it crosses the y-axis, and y when x is 3.", "Think of a cost with a starting fee and a price for each one (a ride, a rental). Write it as y = mx + b. Tell what m and b stand for."],
+    line: ["Write an equation of your own in the form y = mx + b. Sketch a grid and graph it: the first dot, then use the slope for two more.", "Draw any straight line on a grid you sketch. Write its equation. Tell how you found m and b."],
+    func: ["Make a table of your own that is a function, and one that is not. Tell how you know for each.", "Think of a rule where each input has one output (a price list, the buttons on a machine). Write three inputs and their outputs."],
+    lin: ["Write a rule of your own for a linear function and one for a function that is not linear. Make a small table for each.", "Think of something that starts at an amount and changes the same each time (savings, a phone plan). Write its starting value and its rule."],
+    eq2: ["Write two equations of your own with the letter on both sides. Solve each one and check it.", "Write a real story for one equation on this page (two plans that cost the same after some weeks). Tell what the letter stands for."],
+    nsol: ["Write three equations of your own: one with one solution, one with none, one with infinitely many. Show how you know.", "Pick an equation on this page that has no solution. Tell in words why no number can ever work."],
+    sys: ["Write two equations of your own that make a system. Solve it. Check your answer in both equations.", "Think of two deals that start apart and meet (two savings plans, two phone plans). Write an equation for each. When are they equal?"]
+  };
+  if (typeof mfWrap === "function" && typeof lfnLbPage === "function" && typeof lfnLbGuide === "function" && typeof lfnBox === "function" && typeof lfnBody === "function") (function () {
+    var wr = mfWrap(lfnLbPage, lfnLbGuide, ML_LFN, function (k, v, s) { return lfnBox(k, v, s); }, function (w, c) { return lfnBody(w, c); });
+    lfnLbPage = wr[0]; lfnLbGuide = wr[1];
+  })();
+  // MATHLEAD_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does

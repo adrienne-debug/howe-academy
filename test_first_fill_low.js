@@ -14,7 +14,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
-const SRC = require("./test_fixtures/chance_data_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")) /* 🎲 CHANCEDATA (2026-12-28) adds its own rows to FF_MEA by name: taken out first */, HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const SRC = require("./test_fixtures/chance_data_out.js").nb(require("./test_fixtures/math_fill_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")) /* ✍️ MATHFILL (2026-12-28) uses this block's helpers by name from its own block: taken out first */) /* 🎲 CHANCEDATA (2026-12-28) adds its own rows to FF_MEA by name: taken out first */, HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const OLD = require("./test_fixtures/first_fill_low_out.js").nb(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
