@@ -10,7 +10,7 @@
 //   5. the page: time order, the cards being learned left blank, who / where / when, what happened first, "in America"
 //   6. the fixture: test_fixtures/world_history_out.js takes the feature out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/wh_deep_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")),   // 💡 WHDEEP (2026-12-25) wraps the record (more cards, a side deck, starterVer 3): taken out first; test_wh_deep.js checks it
+const HTML = require("./test_fixtures/wh_deep_out.js").out(require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), "out")   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */),   // 💡 WHDEEP (2026-12-25) wraps the record (more cards, a side deck, starterVer 3): taken out first; test_wh_deep.js checks it
   NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FX = require("./test_fixtures/world_history_out.js"), OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;

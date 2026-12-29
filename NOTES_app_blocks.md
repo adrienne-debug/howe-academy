@@ -4821,3 +4821,21 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## § MODWORLD — 🌍 Modern World History, a high school class (2026-12-29)
+- Her words: "Yes, build all 17" (the other high school classes, built the way Algebra 1 was). Practice copy only.
+- index.html `MODWORLD` (right after WORLDHIST_END, prefix mwc / MWC_): unit `modern_world_class`, title "Modern World
+  History", family world, no gradeStart, ten parts, ONE flip deck of 251 cards. A card is a name (back: who or what, where,
+  when) or a word (back: its meaning); never a why or a how. 67 are twins of earlier cards (World History 49, U.S. History 9,
+  Government 4, Geography 4, Economics 1), pushed to HS_CLASS_REG.twins. course key `modern_world`; the stand-in row
+  "World history" is gone from HSC_LIST.
+- Hard history (MWC_HARD, 14 rows / 20 cards) stays in. One line in the see-it-first block, marked 🌍 MODWORLD, pushes the
+  rows onto its leave-out list, so a mom can leave one out per child before that part starts. Matching there is by card
+  name, so The Holocaust, Anne Frank and Hiroshima show the same row for the World History Path.
+- notebooks.js `NB_MODWORLD` (right after NB_WORLDHIST_END, prefix mwn / MWN_): weekly page "Modern World History", three
+  boxes (two kinds from the newest part, one looking back): a time order · b cause and effect · c think and write ·
+  d who or what is it · e read a source. A hard chapter is printed only once its card is held. Guide: one answer to a line.
+- Writes nothing of its own. Tests: `test_modern_world.js` (75). Fixture `modern_world_out.js`, controlChain "2027-01-03h",
+  hsClass: true. Eight older tests take later classes out first (algebra1_out.later).
+- Limits: no pictures or maps on the cards; D-Day and Pearl Harbor are left to the United States cards; not seen on a
+  device or on paper.

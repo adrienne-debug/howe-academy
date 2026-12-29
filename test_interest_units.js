@@ -5,7 +5,7 @@
 // new Tilcayo tiger cat is the last cat card, and a kid enrolling gets introCap cards learning + the rest in
 // the bank — targeted writes only, none in dry run. Run: node test_interest_units.js
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8"), "out");   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */
 let pass = 0, fail = 0;
 function ok(name, cond, d) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (d ? "  → " + d : "")); } }
 function extract(startPat) {

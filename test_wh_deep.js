@@ -10,7 +10,7 @@
 //   5. notebooks.js: the timeline takes the new cards; the "Why did it matter?" box
 //   6. the fixture: test_fixtures/wh_deep_out.js takes all of it out of both files
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), "out")   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */, NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FX = require("./test_fixtures/wh_deep_out.js"), OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 const USD = require("./us.js");
 let pass = 0, fail = 0;

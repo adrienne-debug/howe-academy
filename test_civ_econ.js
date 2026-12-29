@@ -12,7 +12,7 @@
 //   7. the fixture: test_fixtures/civ_econ_out.js takes the feature out of both files (control_chain.js finds it)
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), "out")   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */, NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FX = require("./test_fixtures/civ_econ_out.js"), OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 700) : "")); } }

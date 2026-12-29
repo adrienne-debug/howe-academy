@@ -13,7 +13,7 @@
 //  · pictures: every one of the 261 resolves once geo.js and both photo files are in (colony maps, battle pins, photos).
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = rd("index.html"), usSrc = rd("us.js"), p1Src = rd("us_pics_1.js"), p2Src = rd("us_pics_2.js"), geoSrc = rd("geo.js");
+const src = require("./test_fixtures/algebra1_out.js").later(rd("index.html"), "out")   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */, usSrc = rd("us.js"), p1Src = rd("us_pics_1.js"), p2Src = rd("us_pics_2.js"), geoSrc = rd("geo.js");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const a = src.indexOf("// STARTER_UNITS_START"), b = src.indexOf("// STARTER_UNITS_END");
