@@ -4165,5 +4165,7 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
 - 2026-12-28, "Looks good, change both": Friday's leftover starts on "Move it to next week" unless the family saved Saturday (`wvWk`, asked only of a family
   with no week yet). ONLYMED (inside ONESETUP): "Everything" keeps a medicine row on its list (`only:"med"` beside `lists:"short"`), only when a list has one.
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
+- WVFIRSTPRINT (in `setup.js`): set up before the first week, the last page prints THAT week for each child (`hrAhead`); the Notebooks page is still on this
+  calendar week then. With more parts picked for now, the last page goes on to the next one instead of saying to wait. Test: test_setup_first_print.js.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.

@@ -208,12 +208,13 @@ const WV_VIEW={
   // ── curriculum is set ──
   done:function(){
     const S=_wv.saved||{}, g=wvGroups(), nx=(g.now.concat(g.next))[0];
-    let h=svyH(S.dry?"Practice run":WV_PARTS[S.part||"curriculum"].name+(S.part==="curriculum"||!S.part?" is set.":" are set."),S.dry?"Nothing was saved.":S.start?"Your first week starts "+esc(pwNice(S.start))+".":(S.part==="chores"||S.part==="meals")?"":"On your schedule now.");
+    let h=svyH(S.dry?"Practice run":WV_PARTS[S.part||"curriculum"].name+(S.part==="curriculum"||!S.part?" is set.":" are set."),S.dry?"Nothing was saved.":S.start?"Your first week starts "+esc(pwNice(S.start))+".":(S.part==="chores"||S.part==="meals")?"":wvAheadIso()?"They start with your first week, "+esc(pwNice(wvAheadIso()))+".":"On your schedule now.");
     h+=wvBox((S.lines||[]).map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.7">\u2713 '+t+'</div>'; }).join("")+(S.bad||[]).map(function(t){ return '<div style="font-size:12.5px;color:#b45309;line-height:1.5">'+t+'</div>'; }).join(""));
-    if(nx){ const x=WV_PARTS[nx]; h+=svyLabel("That is enough to start.")+wvP("Live with it for a bit. After "+wvWeeksN()+" good weeks we\u2019ll offer "+x.name.toLowerCase()+".")+
-      wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT("Ready for more? Add "+x.name.toLowerCase()+" now")+wvP(x.sub)+'</div>'+wvLink("wvPart('"+nx+"')","Start")+'</div>'); }
+    if(nx){ const x=WV_PARTS[nx]; h+=(g.now.length?svyLabel("Next: "+x.name.toLowerCase()+".")+wvP("You picked more than one part to start with. Add this one now, or come back to it."):svyLabel("That is enough to start.")+wvP("Live with it for a bit. After "+wvWeeksN()+" good weeks we\u2019ll offer "+x.name.toLowerCase()+"."))+
+      wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT(g.now.length?x.name:"Ready for more? Add "+x.name.toLowerCase()+" now")+wvP(x.sub)+'</div>'+wvLink("wvPart('"+nx+"')","Start")+'</div>'); }
     if(typeof homeSiteOn==="function"&&homeSiteOn()&&typeof hrAddress==="function") h+=wvBox(wvT("\u{1F4F1} The kids\u2019 devices")+wvP("On each one, open this address and sign in the way you did:")+'<div style="font-size:14px;font-weight:700;color:#17252A;margin-top:6px;overflow-wrap:anywhere">'+esc(hrAddress())+'</div>');
-    if(S.part==="notebooks") h+=wvLink("wvPrint()","\u{1F5A8} Print the pages");
+    if(S.part==="notebooks") h+=wvFirstPrintHtml()||wvLink("wvPrint()","\u{1F5A8} Print the pages");
+    if(g.now.length&&nx) return {top:WV_PARTS[S.part||"curriculum"].name,body:h,back:wvBtn("wvClose()","Done for now"),go:wvBtn("wvPart('"+nx+"')","Start "+WV_PARTS[nx].name.toLowerCase(),true)};
     return {top:WV_PARTS[S.part||"curriculum"].name,body:h,back:wvBtn("wvGo('plan')","My plan"),go:wvBtn("wvClose()","Done for now",true)};
   }
 };
@@ -231,6 +232,18 @@ function wvWeeksN(){ return (typeof wvGoodNeed==="function")?wvGoodNeed():3; }
 function wvNextWords(p){ const w=WV_WANTS.filter(function(x){ return x[3]===p&&(wvAnswers().want||{})[x[0]]; })[0]; return (w?"You asked for this. ":"")+"We\u2019ll offer it after "+wvWeeksN()+" good weeks."; }
 // ── taps on the questions and the plan ──
 function wvPrint(){ wvClose(); try{ showTab("notebook"); }catch(e){} }
+// WVFIRSTPRINT_START — 🖨 the first notebooks, from the set-up's last page (walked as a new mom 2026-12-28). A family set up before its first week
+// is still in this calendar week, so the Notebooks page printed "Week 3" with no dates. While the first week is ahead, the last page has a button
+// for each child instead: that first week's own pages and dates (hrAhead, the shape the Notebooks page uses for a week built ahead). It makes
+// the same PDF as Print notebook there; this block writes nothing itself.
+function wvAheadIso(){ try{ const r=(currData||{}).plainWeeks, m=r&&r.on===true?pwMonday(r.start):""; return m&&m>pwMonday(_todayStr())&&m>_todayStr()?m:""; }catch(e){ return ""; } }
+function wvFirstPrintHtml(){ const iso=wvAheadIso(), pr=(_wv&&_wv.printed)||{}; if(!iso) return ""; const L=wvKids().map(function(k,i){ return [k,i]; }).filter(function(x){ return nbowHas(x[0]); }); if(!L.length) return "";
+  return wvBox(wvT("\u{1F5A8} Print the first week")+wvP("Each one is a PDF for the week of "+esc(pwNice(iso))+". On an iPad it opens in Files: tap Share, then Print.")+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+L.map(function(x){ return wvBtn("wvPrintFirst("+x[1]+")",(pr[x[0]]?"\u2713 ":"")+esc(cap(x[0])),false); }).join("")+'</div>'); }
+function wvPrintFirst(i){
+  const k=wvKids()[i], iso=wvAheadIso(); if(!k||!iso||!momHere()||(typeof _haNbPdfBusy!=="undefined"&&_haNbPdfBusy)) return false; const a=hrAhead({start:iso}); if(!a) return false;
+  const was=nbWeekOverride, back=function(ok){ if(nbWeekOverride===a) nbWeekOverride=was; if(_wv){ _wv.printed=_wv.printed||{}; _wv.printed[k]=ok; wvDraw(); } };
+  nbWeekOverride=a; try{ Promise.resolve(haNbPdf(k,"student")).then(function(){ back(true); },function(){ back(false); }); }catch(e){ back(false); } return true; }
+// WVFIRSTPRINT_END
 function wvWant(k){ const w=_wv.ans.want; if(w[k]) delete w[k]; else w[k]=true; wvDraw(); }
 function wvHave(v){ _wv.ans.have=(_wv.ans.have===v)?"":v; wvDraw(); }
 function wvPace(n){ _wv.ans.pace=n; wvDraw(); }
