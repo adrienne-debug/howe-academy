@@ -69,9 +69,9 @@ const J = JSON.stringify;
 
 console.log("\nthe starting step, by grade");
 { const { S } = boot(); const st = g => { const p = S.D.nbWrPathStartPlan("nora", g); return p ? p.step : 0; }, cu = g => { const p = S.D.nbCursiveStartPlan("nora", g); return p ? p.step : 0; };
-  ok("Writing path: 1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th and up → 10; none for Pre-K and Kindergarten", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "12", "", "x"].map(st).join() === "0,0,1,3,3,6,8,10,10,10,0,0");
+  ok("Writing path: 1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th → 10, 7th → 13 (the catch-up), 8th and up → 14; none for Pre-K and Kindergarten", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "12", "", "x"].map(st).join() === "0,0,1,3,3,6,8,10,13,14,14,0,0");
   const gradesOf = lab => { const m = String(lab).match(/\d+/g).map(Number); return [m[0], m[m.length - 1]]; };
-  ok("each starting step is the FIRST step whose grade guide reaches the grade (the guide printed on the card)", ["1", "2", "3", "4", "5", "6"].every(g => { const n = Number(g), first = NB.writingPath.steps.filter(s => { const r = gradesOf(s.grade); return n >= r[0] && n <= r[1]; })[0]; return first && first.n === st(g); }));
+  ok("each starting step is the FIRST step whose grade guide reaches the grade (the guide printed on the card)", ["1", "2", "3", "4", "5", "6", "7", "8"].every(g => { const n = Number(g), first = NB.writingPath.steps.filter(s => { const r = gradesOf(s.grade); return n >= r[0] && n <= r[1]; })[0]; return first && first.n === st(g); }));
   ok("a grade past the guide starts on the first step of the last band", st("9") === NB.writingPath.steps.filter(s => s.grade === NB.writingPath.steps[NB.writingPath.steps.length - 1].grade)[0].n);
   ok("every starting step is a real step", Object.keys(S.D.WRITEPATH_GRADE_STEP).every(g => S.D.WRITEPATH_GRADE_STEP[g] >= 1 && S.D.WRITEPATH_GRADE_STEP[g] <= NB.writingPath.steps.length));
   ok("Cursive path: 3rd to 6th grade, on step 1; no other grade", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", ""].map(cu).join() === "0,0,0,0,1,1,1,1,0,0,0" && J(S.D.NBCURSIVE_GRADES) === '["3","4","5","6"]');
@@ -109,7 +109,7 @@ console.log("\nthe row is not ours, or the box is not ticked");
 { const { S, writes } = boot({ grades: { nora: "1", eli: "2" } }); S.T.svy = S.T.svyNew(); S.run.save();
   ok("1st and 2nd grade: the Writing path only (steps 1 and 3), no cursive", J(writes) === J([["set", "notebookSettings/nora/writingPath/step", 1], ["set", "notebookSettings/nora/writingPath/on", true], ["set", "notebookSettings/eli/writingPath/step", 3], ["set", "notebookSettings/eli/writingPath/on", true]]), writes); }
 { const { S, writes } = boot({ grades: { nora: "8", eli: "3" } }); S.T.svy = S.T.svyNew(); S.run.save();
-  ok("8th grade: Writing path on step 10, no cursive; 3rd grade: step 3 and cursive", J(writes.map(w => w[1].split("/").slice(1).join("/") + "=" + w[2])) === J(["nora/writingPath/step=10", "nora/writingPath/on=true", "eli/writingPath/step=3", "eli/writingPath/on=true", "eli/cursivePath/step=1", "eli/cursivePath/on=true"]), writes); }
+  ok("8th grade: Writing path on step 14, no cursive; 3rd grade: step 3 and cursive", J(writes.map(w => w[1].split("/").slice(1).join("/") + "=" + w[2])) === J(["nora/writingPath/step=14", "nora/writingPath/on=true", "eli/writingPath/step=3", "eli/writingPath/on=true", "eli/cursivePath/step=1", "eli/cursivePath/on=true"]), writes); }
 
 console.log("\nwork planned for another grade");
 { const { S, writes } = boot(); S.T.svy = S.T.svyNew(); S.T.svyPickLevel(0, "writing", "2");

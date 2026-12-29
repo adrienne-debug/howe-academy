@@ -5,7 +5,7 @@ build_us_js.py — builds the United States Path's data and pictures (PLAN_us_un
 USDATA; her approval 2026-11-17: "great on the us", "buil the us").
 
 Writes three lazy files beside index.html:
-    us.js          the unit's 10 stages, 11 decks and 385 cards (names, backs, families, order), what picture each card
+    us.js          the unit's 16 stages, 12 decks and 545 cards (names, backs, families, order), what picture each card
                    gets, the battle-pin coordinates, every picture's credit, and the map from the 2025 USCIS civics
                    questions to the cards that teach them — plus a small runtime (tools/us_runtime.js) that draws the
                    flag, holiday, civics and amendment pictures and, with geo.js loaded, the 13-colony maps and battle pins.
@@ -43,13 +43,25 @@ STAGES = [
     {"n": 8, "label": "A growing nation & the Civil War", "emoji": "🗺", "weeklyFrom": 0, "readyAt": 30},
     {"n": 9, "label": "America in the world, 1865–today", "emoji": "🌎", "weeklyFrom": 0, "readyAt": 28},
     {"n": 10, "label": "The citizen's test", "emoji": "🗳", "weeklyFrom": 0, "readyAt": 110},
+    # 🔎 USDEEP (2026-12-28, the 7th–8th build list, piece 13 "American history, deeper"): five closer looks, in time order.
+    # readyAt counts the stage's U.S. History and Famous Americans cards (the why cards are a side deck and never hold a stage back).
+    {"n": 11, "label": "A closer look: Reconstruction, 1865–1900", "emoji": "🔨", "weeklyFrom": 0, "readyAt": 14},
+    {"n": 12, "label": "A closer look: industry, cities & immigration", "emoji": "🏭", "weeklyFrom": 0, "readyAt": 24},
+    {"n": 13, "label": "A closer look: the Progressive years", "emoji": "📰", "weeklyFrom": 0, "readyAt": 21},
+    {"n": 14, "label": "A closer look: boom, Depression & New Deal", "emoji": "📉", "weeklyFrom": 0, "readyAt": 26},
+    {"n": 15, "label": "A closer look: the civil rights years", "emoji": "✊", "weeklyFrom": 0, "readyAt": 22},
+    # 🕯 a parent's choice: a side stage (the app's sideOnly / openFrom rule), never ➡'s stage, never started by itself
+    {"n": 16, "label": "Hard chapters of American history (a parent\u2019s choice)", "emoji": "🕯", "weeklyFrom": 0, "openFrom": 11, "sideOnly": True},
 ]
 # key, mode, introCap — in the order the record lists them
 DECKS = [
     ("American Symbols", "flash", 2), ("American Holidays", "flash", 2), ("Famous Presidents", "flash", 2),
     ("Famous Americans", "flip", 2), ("Civics", "flip", 3), ("13 Colonies", "flash", 3), ("U.S. History", "flip", 3),
     ("American Battles", "flip", 3), ("Amendments", "flip", 3), ("Presidents", "flip", 3), ("Civics Test", "flip", 3),
+    ("Why It Mattered in America", "flip", 1),   # 🔎 USDEEP: a side deck (SIDE_DECKS), Stages 11–15
 ]
+SIDE_DECKS = {"Why It Mattered in America"}   # follows the stage, never holds it back (the app's side-deck rule)
+WHY_DECK = "Why It Mattered in America"
 BUILTIN = "B"   # a def of BUILTIN = the built-in U.S. History back, read from index.html's MAST_VOCAB_DEFS
 
 # ───────────────────────────── the cards (plan Appendices A–H) ─────────────────────────────
@@ -298,6 +310,234 @@ ROUTES = {"Trail of Tears": [(35.6, -84.5), (35.15, -90.05), (35.5, -95.0)],
           "Erie Canal": [(42.65, -73.75), (43.05, -76.15), (42.89, -78.88)],                     # Albany, Syracuse, Buffalo
           "Pony Express": [(39.77, -94.85), (40.76, -111.89), (38.58, -121.49)],                # St. Joseph, Salt Lake City, Sacramento
           "Great Migration": [(32.3, -90.18), (35.15, -90.05), (41.88, -87.63)]}   # from the Southeast's Cherokee lands west to Indian Territory
+
+# ───────────────────────────── 🔎 USDEEP: Stages 11–15, American history, deeper ─────────────────────────────
+# 2026-12-28 (the 7th–8th readiness check's build list, piece 13: "American history, deeper · more cards on the United States
+# Path · Reconstruction, industry and immigration, the Progressive years, the Depression, civil rights"). Five stages AFTER the
+# ten the path has, so no card a child holds changes its stage or its order. Each stage has three kinds of card:
+#   · U.S. History (the deck the path already has): an event, a law or an idea, back = "year — what it was";
+#   · Famous Americans (the deck the path already has): a person, back = what they did;
+#   · Why It Mattered in America (a new side deck, one new card at a time): front "Why <this> mattered", back = one true
+#     reason, what changed because of it. Never a question with its answer showing.
+# Drawings and maps only, no new photo (the picture files are not rebuilt). A name that Stages 8–9 already teach is not repeated.
+DEEP_HISTORY = [
+    (11, "Putting the Union back together", [
+        ("Freedmen's Bureau", "1865 — a government office that gave food, schools and help finding work to people freed from slavery", "icon:school"),
+        ("Black Codes", "1865–1866 — laws in Southern states that limited where freed people could work, travel and live", "icon:codes"),
+        ("Civil Rights Act of 1866", "1866 — the first law to say that people born in the United States are citizens, whatever their race", "icon:law"),
+        ("Reconstruction Acts", "1867 — Congress put the South under army rule until each state wrote a constitution that let Black men vote", "icon:capitol"),
+        ("Impeachment of Andrew Johnson", "1868 — the House impeached the president for fighting Congress's plan; the Senate fell one vote short of removing him", "icon:gavel")]),
+    (11, "Life after slavery", [
+        ("Sharecropping", "after 1865 — farm families worked an owner's land for a share of the crop, and often stayed in debt year after year", "icon:homestead"),
+        ("Carpetbaggers and scalawags", "1860s–1870s — unkind nicknames for Northerners who moved south, and for white Southerners who backed Reconstruction", "icon:bag"),
+        ("Exodusters", "1879 — thousands of Black families left the South for farms of their own in Kansas", "pin:Exodusters")]),
+    (11, "Reconstruction ends", [
+        ("Compromise of 1877", "1877 — a disputed election was settled: Rutherford Hayes became president, and the last army troops left the South", "icon:deal"),
+        ("Jim Crow laws", "1870s–1960s — state and local laws that kept Black and white people apart in schools, trains and public places", "icon:apart"),
+        ("Poll taxes and literacy tests", "1890s — fees and unfair tests that Southern states used to keep Black citizens from voting", "icon:novote"),
+        ("Plessy v Ferguson", "1896 — the Supreme Court allowed “separate but equal” segregation; the ruling stood until 1954", "icon:court")]),
+    (12, "Big business", [
+        ("Gilded Age", "1870s–1900 — years of fast growth and huge fortunes, with poverty and dishonest dealing under the shine", "icon:money"),
+        ("Bessemer process", "1870s — a new way to make steel cheaply; steel built the rails, bridges and tall buildings", "icon:steel"),
+        ("Standard Oil", "1870 — John D Rockefeller's company, which came to control about nine-tenths of the country's oil refining", "icon:oil"),
+        ("Monopolies and trusts", "late 1800s — one company, or a group acting as one, controls a whole industry and can set its prices", "icon:monopoly"),
+        ("Interstate Commerce Act", "1887 — the first national law to set rules for an industry: the railroads and their rates", "icon:rail"),
+        ("Sherman Antitrust Act", "1890 — the first national law against monopolies", "icon:law")]),
+    (12, "New inventions, new cities", [
+        ("Telephone", "1876 — Alexander Graham Bell sent a voice along a wire", "icon:phone"),
+        ("First power station", "1882 — Thomas Edison's Pearl Street Station lit homes and offices in New York with electricity", "icon:bulb"),
+        ("Brooklyn Bridge", "1883 — the longest hanging bridge of its day, held up by steel cables", "icon:bridge"),
+        ("Skyscrapers", "1885 — the first one, in Chicago, stood ten stories tall on a steel frame", "icon:tower"),
+        ("Tenements", "late 1800s — crowded, dark apartment buildings where many city newcomers lived", "icon:tenement"),
+        ("Political machines", "late 1800s — city party groups, such as Tammany Hall in New York, that traded jobs and favors for votes", "icon:machine")]),
+    (12, "Workers organize", [
+        ("Knights of Labor", "1869 — an early union open to almost every kind of worker", "icon:union"),
+        ("Great Railroad Strike", "1877 — rail workers in many states stopped work after their pay was cut; soldiers were sent in", "pin:Great Railroad Strike"),
+        ("American Federation of Labor", "1886 — unions of skilled workers that joined together to bargain for better pay and shorter hours", "icon:union"),
+        ("Homestead Strike", "1892 — a battle between workers and guards at Carnegie's steel mill near Pittsburgh; the union lost", "pin:Homestead Strike"),
+        ("Pullman Strike", "1894 — a rail strike that stopped trains across the country until the army ended it", "pin:Pullman Strike"),
+        ("Child labor", "1900 — about one child in six, ages 10 to 15, worked for pay in mills, mines and fields", "icon:childwork")]),
+    (12, "The West closes", [
+        ("Dawes Act", "1887 — broke reservations into family plots and sold the rest; Native nations lost most of their land", "icon:plots"),
+        ("Populist Party", "1892 — a party of farmers who wanted railroad rates kept fair and senators chosen by the voters", "icon:farmvote")]),
+    (13, "Fixing what was wrong", [
+        ("Progressive Era", "1890s–1920 — years when reformers worked to fix the problems that factories and fast-growing cities had brought", "icon:fix"),
+        ("Muckrakers", "early 1900s — writers who dug up and printed the truth about unsafe food, unfair companies and dishonest leaders", "icon:news"),
+        ("The Jungle", "1906 — Upton Sinclair's novel about filthy meat-packing plants; readers demanded food safety laws", "icon:book"),
+        ("Pure Food and Drug Act", "1906 — made it against the law to sell unsafe or falsely labeled food and medicine", "icon:safe"),
+        ("Triangle Shirtwaist fire", "1911 — a New York factory fire killed 146 workers, most of them young immigrant women", "pin:Triangle Shirtwaist fire"),
+        ("Trust busting", "1902 — Theodore Roosevelt's government began taking giant companies to court to break them up", "icon:bust"),
+        ("Federal Reserve", "1913 — the nation's central bank system, set up to keep banks and money steady", "icon:bank")]),
+    (13, "Land worth keeping", [
+        ("Conservation movement", "1901–1909 — Theodore Roosevelt protected about 230 million acres as forests, parks and wildlife refuges", "icon:tree"),
+        ("National Park Service", "1916 — created to care for the national parks “for the enjoyment of future generations”", "icon:park")]),
+    (13, "More voices in government", [
+        ("Initiative, referendum and recall", "early 1900s — ways for voters themselves to propose a law, vote on a law, and remove an official", "icon:ballot"),
+        ("Direct primary", "early 1900s — voters, not party bosses, choose who runs for office", "icon:vote"),
+        ("NAACP", "1909 — a group founded by Black and white reformers to win equal rights, above all in the courts", "icon:equal"),
+        ("Suffrage parade of 1913", "1913 — thousands of women marched in Washington for the vote the day before a new president took office", "icon:march"),
+        ("Temperance movement", "1800s–1919 — the long campaign against alcohol that led to the 18th Amendment", "icon:dry")]),
+    (13, "America steps out", [
+        ("Annexation of Hawaii", "1898 — the United States took over the islands, five years after American planters overthrew Queen Liliuokalani", "pin:Annexation of Hawaii"),
+        ("Panama Canal", "1914 — a waterway built by the United States that joins the Atlantic and the Pacific", "pin:Panama Canal")]),
+    (14, "The Roaring Twenties", [
+        ("Roaring Twenties", "1920s — boom years of new cars, radios, movies and jazz", "icon:music"),
+        ("Assembly line", "1913 — at Henry Ford's plant the car moved past the workers, each adding one part; a car was built in 93 minutes", "icon:car"),
+        ("First radio station", "1920 — KDKA in Pittsburgh began regular broadcasts; soon millions of homes had a radio", "icon:radio"),
+        ("Harlem Renaissance", "1920s — a burst of Black writing, music and art centered in Harlem, in New York City", "icon:arts"),
+        ("Prohibition", "1920–1933 — alcohol was banned across the country; smuggling and crime grew", "icon:dry"),
+        ("Lindbergh's flight", "1927 — Charles Lindbergh flew alone, without stopping, from New York to Paris in 33 and a half hours", "icon:plane"),
+        ("Buying on credit", "1920s — families bought cars and radios with a little money down and the rest in monthly payments", "icon:credit")]),
+    (14, "The crash", [
+        ("Stock market crash", "1929 — in October the prices of company shares collapsed, and fortunes were lost in days", "icon:crash"),
+        ("Bank runs", "1930–1933 — frightened people rushed to take out their savings, and about 9,000 banks failed", "icon:bank"),
+        ("Hoovervilles", "1930s — towns of shacks built by people who had lost their homes, named in blame for President Hoover", "icon:shacks"),
+        ("Dust Bowl", "1930s — years without rain and great wind storms blew away the soil of the Great Plains", "pin:Dust Bowl"),
+        ("Bonus Army", "1932 — out-of-work veterans of World War I camped in Washington to ask for promised pay; the army drove them out", "icon:march")]),
+    (14, "The New Deal at work", [
+        ("Hundred Days", "1933 — Franklin Roosevelt's first months as president, when Congress passed 15 major laws", "icon:calendar100"),
+        ("Fireside chats", "1933–1944 — Roosevelt's radio talks, explaining his plans to the country in plain words", "icon:radio"),
+        ("Civilian Conservation Corps", "1933 — gave about three million young men work planting trees and building parks and trails", "icon:tree"),
+        ("Tennessee Valley Authority", "1933 — built dams that stopped floods and brought electricity to a poor region", "pin:Tennessee Valley Authority"),
+        ("FDIC", "1933 — the government began to insure the money people keep in banks", "icon:safe"),
+        ("Works Progress Administration", "1935 — hired more than eight million people to build roads, schools and bridges, and to paint, write and act", "icon:newdeal"),
+        ("Social Security Act", "1935 — monthly payments for retired workers, and help for people out of work", "icon:social"),
+        ("Wagner Act", "1935 — protected workers' right to join a union and bargain together", "icon:union"),
+        ("Fair Labor Standards Act", "1938 — the first national minimum wage, extra pay for overtime, and limits on child labor", "icon:law"),
+        ("Court-packing plan", "1937 — Roosevelt asked to add up to six justices to the Supreme Court; Congress said no", "icon:court")]),
+    (15, "Before the movement", [
+        ("Desegregation of the armed forces", "1948 — President Truman ordered the military to end segregation", "icon:equal")]),
+    (15, "The movement grows", [
+        ("Montgomery Bus Boycott", "1955–1956 — Black riders stayed off the city's buses for 381 days, until segregated seating was ruled against the law", "pin:Montgomery Bus Boycott"),
+        ("Little Rock Nine", "1957 — nine Black students entered Central High School in Arkansas, guarded by soldiers the president sent", "pin:Little Rock Nine"),
+        ("Greensboro sit-ins", "1960 — four college students sat down at a whites-only lunch counter in North Carolina and would not leave", "pin:Greensboro sit-ins"),
+        ("Freedom Rides", "1961 — Black and white riders took buses through the South together to test the rulings against segregation", "pin:Freedom Rides"),
+        ("Birmingham campaign", "1963 — marchers, many of them children, were met with fire hoses and police dogs; the pictures shocked the nation", "pin:Birmingham campaign"),
+        ("March on Washington", "1963 — about 250,000 people gathered at the Lincoln Memorial; Martin Luther King Jr gave his “I Have a Dream” speech", "pin:March on Washington"),
+        ("Freedom Summer", "1964 — volunteers went to Mississippi to help Black citizens sign up to vote", "icon:vote"),
+        ("Selma to Montgomery march", "1965 — a 54-mile march for the vote; marchers were beaten on the first try, “Bloody Sunday”", "pin:Selma to Montgomery march")]),
+    (15, "New laws", [
+        ("Civil Rights Act of 1964", "1964 — banned segregation in public places and unfair treatment in jobs because of race, religion, sex or birthplace", "icon:law"),
+        ("Voting Rights Act", "1965 — ended literacy tests and sent national officials to protect voters", "icon:ballot"),
+        ("Loving v Virginia", "1967 — the Supreme Court struck down laws against marriage between people of different races", "icon:court"),
+        ("Fair Housing Act", "1968 — banned unfair treatment in selling or renting homes", "icon:housing")]),
+    (15, "More voices", [
+        ("Farm workers' movement", "1965 — grape pickers in California went on strike and formed the United Farm Workers union", "icon:grapes"),
+        ("American Indian Movement", "1968 — Native Americans organized to defend treaty rights and their nations' right to govern themselves", "icon:voices"),
+        ("Title IX", "1972 — a law that gives girls and women an equal chance in schools, sports included", "icon:ball"),
+        ("Americans with Disabilities Act", "1990 — banned unfair treatment of people with disabilities and required ramps and other access", "icon:ramp")]),
+]
+for st, fam, rows in DEEP_HISTORY:
+    for n, d, p in rows: C("U.S. History", st, fam, n, d, p)
+PINS.update({"Great Railroad Strike": (39.46, -77.96), "Homestead Strike": (40.40, -79.91), "Pullman Strike": (41.69, -87.61), "Wounded Knee": (43.14, -102.37),
+             "Triangle Shirtwaist fire": (40.73, -73.99), "Annexation of Hawaii": (21.31, -157.86), "Panama Canal": (9.08, -79.68), "Dust Bowl": (36.7, -101.5),
+             "Tennessee Valley Authority": (35.96, -83.92), "Montgomery Bus Boycott": (32.38, -86.31), "Little Rock Nine": (34.74, -92.30),
+             "Greensboro sit-ins": (36.07, -79.79), "Birmingham campaign": (33.52, -86.81), "March on Washington": (38.89, -77.05),
+             "Selma to Montgomery march": (32.41, -87.02)})
+ROUTES.update({"Exodusters": [(32.3, -90.2), (38.63, -90.2), (39.05, -95.68)],                 # Mississippi, St. Louis, Topeka
+               "Freedom Rides": [(38.9, -77.04), (33.75, -84.39), (32.30, -90.18)]})           # Washington, Atlanta, Jackson
+
+DEEP_PEOPLE = [
+    (11, "People of Reconstruction", [
+        ("Thaddeus Stevens", "a congressman from Pennsylvania who led the push for equal rights for freed people", "icon:capitol"),
+        ("Hiram Revels", "in 1870, the first Black United States senator, from Mississippi", "icon:senator"),
+        ("Robert Smalls", "escaped slavery by sailing a Confederate ship out to the Union navy, then served five terms in Congress", "icon:steamship"),
+        ("Booker T Washington", "born into slavery; in 1881 he started Tuskegee Institute to teach trades and train teachers", "icon:school")]),
+    (12, "People of the Gilded Age", [
+        ("Andrew Carnegie", "built the country's biggest steel company, then gave most of his fortune away, much of it for public libraries", "icon:steel"),
+        ("John D Rockefeller", "started Standard Oil and became the richest American of his time", "icon:oil"),
+        ("Cornelius Vanderbilt", "made a fortune in steamboats, then in railroads", "icon:rail"),
+        ("Alexander Graham Bell", "a teacher of deaf students who invented the telephone", "icon:phone"),
+        ("Samuel Gompers", "led the American Federation of Labor for almost 40 years", "icon:union"),
+        ("Jane Addams", "opened Hull House in Chicago in 1889 to help her immigrant neighbors; later she won the Nobel Peace Prize", "icon:housing"),
+        ("Jacob Riis", "a reporter whose photographs showed how the poor lived in New York's tenements", "icon:camera"),
+        ("Chief Joseph", "the Nez Perce leader who led his people on a retreat of more than 1,000 miles in 1877", "icon:mountain")]),
+    (13, "People of the Progressive years", [
+        ("W E B Du Bois", "a scholar and writer who helped start the NAACP and called for full equal rights without delay", "icon:book"),
+        ("Ida Tarbell", "a reporter whose articles showed how Standard Oil crushed its rivals", "icon:news"),
+        ("John Muir", "a nature writer who helped save Yosemite and started the Sierra Club", "icon:park"),
+        ("Alice Paul", "led marches and stood outside the White House for women's right to vote, and went to jail for it", "icon:march"),
+        ("Carrie Chapman Catt", "led the country's largest group working for women's votes to its win in 1920", "icon:vote"),
+        ("Florence Kelley", "worked for laws against child labor and for shorter working days", "icon:childwork"),
+        ("Lewis Hine", "a photographer whose pictures of children at work in mills and mines helped change the laws", "icon:camera"),
+        ("Robert La Follette", "the governor and senator from Wisconsin, “Fighting Bob”, who made his state a testing ground for reforms", "icon:fix")]),
+    (14, "People of the twenties and thirties", [
+        ("Henry Ford", "his moving assembly line made the Model T car cheap enough for ordinary families", "icon:car"),
+        ("Langston Hughes", "a poet of the Harlem Renaissance who wrote about Black life in America", "icon:book"),
+        ("Louis Armstrong", "a trumpet player and singer from New Orleans who made jazz known around the world", "icon:music"),
+        ("Zora Neale Hurston", "a writer of the Harlem Renaissance who collected the stories of the Black South", "icon:arts"),
+        ("Babe Ruth", "a baseball star who hit 60 home runs in 1927", "icon:ball"),
+        ("Frances Perkins", "the first woman in a president's cabinet; she helped write the Social Security Act", "icon:social"),
+        ("Dorothea Lange", "a photographer who showed the country the faces of the Great Depression", "icon:camera"),
+        ("John Steinbeck", "wrote The Grapes of Wrath, a novel about a family driven west by the Dust Bowl", "icon:book")]),
+    (15, "People of the movement", [
+        ("Thurgood Marshall", "the lawyer who won Brown v Board of Education; in 1967 he became the first Black Supreme Court justice", "icon:court"),
+        ("Claudette Colvin", "at 15 she would not give up her bus seat in Montgomery, nine months before Rosa Parks", "icon:bus"),
+        ("Ella Baker", "an organizer who helped students start their own civil rights group and taught them to lead", "icon:voices"),
+        ("John Lewis", "a Freedom Rider who led the march at Selma, then served in Congress for more than 30 years", "icon:march"),
+        ("Fannie Lou Hamer", "a Mississippi farm worker who lost her job for trying to vote, then spoke for voting rights to the whole country", "icon:vote"),
+        ("Malcolm X", "a minister and speaker who urged Black Americans to take pride in themselves and stand up for their rights", "icon:speaker"),
+        ("Cesar Chavez", "led farm workers in peaceful strikes and boycotts for fair pay", "icon:grapes"),
+        ("Dolores Huerta", "started the farm workers' union with Cesar Chavez; her saying was “Sí, se puede”, “Yes, we can”", "icon:union")]),
+]
+for st, fam, rows in DEEP_PEOPLE:
+    for n, d, p in rows: C("Famous Americans", st, fam, n, d, p)
+
+# (stage, [(what the front names, one true reason)]) — the front is "Why <this> mattered"
+DEEP_WHY = [
+    (11, [("the Freedmen's Bureau", "It opened thousands of schools for people who had been kept from learning to read. Several Black colleges that are open today began with its help."),
+          ("the 14th Amendment", "Its promise of equal protection of the laws was ignored for many years. Later it became the ground for Brown v Board of Education and most civil rights rulings."),
+          ("sharecropping", "Freed families had no land of their own, so debt tied many of them to the same fields. Poverty in the South lasted for generations."),
+          ("the Compromise of 1877", "With the army gone, no one made the Southern states keep the new rights. They took the vote away from most Black citizens for almost 90 years."),
+          ("Plessy v Ferguson", "“Separate but equal” made segregation lawful for 58 years, though what was separate was almost never equal.")]),
+    (12, [("cheap steel", "Rails, bridges, machines and tall buildings could be made stronger and for less money, so cities grew upward and trains reached everywhere."),
+          ("the railroads", "They made the whole country one market: a factory could sell its goods anywhere. In 1883 the railroads even set the time zones we still use."),
+          ("monopolies", "With no rival, a company could raise its prices and cut its workers' pay. Anger at that led to the first laws that limit big business."),
+          ("labor unions", "One worker alone could be replaced. Together workers could bargain, and over time they won the eight-hour day, safer work and the weekend."),
+          ("the Dawes Act", "In less than 50 years Native nations lost about two-thirds of their land, and many children were sent away to far-off boarding schools."),
+          ("the new immigrants", "They did much of the work in the mills, mines and railroads, and made American cities a mix of many languages, foods and faiths.")]),
+    (13, [("the muckrakers", "They showed that telling the public the facts can change the law. Readers pressed Congress, and Congress acted."),
+          ("the Triangle fire", "New York passed more than 30 safety laws, for fire drills, sprinklers and doors that stay unlocked, and other states copied them."),
+          ("conservation", "Land was set aside before it could be used up. Parks and forests that families visit today are there because of it."),
+          ("the 17th Amendment", "Voters, and not state lawmakers who could be bought, now choose their senators."),
+          ("the 19th Amendment", "It let millions more Americans vote, the largest widening of the vote in the country's history."),
+          ("the Panama Canal", "A ship going from New York to San Francisco saved about 8,000 miles, so trade and the navy could move quickly between the oceans.")]),
+    (14, [("the assembly line", "The price of a Model T fell from $850 to under $300. Ordinary families bought cars, and paved roads, suburbs and road trips followed."),
+          ("radio", "For the first time people all over the country heard the same news, music and voices at the same moment."),
+          ("the stock market crash", "It wiped out savings and trust. People stopped buying, factories closed, and hard times spread around the world."),
+          ("the Dust Bowl", "About two and a half million people left the Plains. Farmers learned to plant rows of trees and to plow in ways that hold the soil."),
+          ("Social Security", "For the first time the national government promised older Americans an income. Workers still pay into it and draw from it today."),
+          ("the New Deal", "It did not end the Depression, but it changed what Americans expect: that the government should act when the economy fails.")]),
+    (15, [("Brown v Board of Education", "It took away the lawful ground that Plessy had given segregation. Many schools still held out for years, so the movement had to keep pushing."),
+          ("the Montgomery Bus Boycott", "It showed that ordinary people acting together, peacefully and for a long time, could beat segregation. It made Martin Luther King Jr a national leader."),
+          ("the Birmingham campaign", "Families saw peaceful marchers attacked on the evening news. Support for a strong civil rights law grew across the country."),
+          ("the Civil Rights Act of 1964", "The “whites only” signs came down. It became against the law to turn someone away from a restaurant, a hotel or a job because of race."),
+          ("the Voting Rights Act", "In Mississippi the share of Black adults signed up to vote rose from about 7 in 100 to about 60 in 100 in three years."),
+          ("the farm workers' boycott", "Millions of shoppers stopped buying grapes, and in 1970 the growers signed the first union contracts with farm workers.")]),
+]
+for st, rows in DEEP_WHY:
+    lab = [x["label"] for x in STAGES if x["n"] == st][0].replace("A closer look: ", "")
+    for n, d in rows: C(WHY_DECK, st, "Why: " + lab, "Why " + n + " mattered", d, "icon:why")
+
+# 🕯 USDEEP, a parent's choice (her words 2026-12-28, asked whether the hardest history cards should be a parent's choice:
+# "Parent's choice for all"). Stage 16 is a SIDE stage (sideOnly, offered from Stage 11): ➡ never goes to it, nothing starts
+# it by itself, and none of its cards is given until a grown-up taps its own button. The cards are the ones that tell of a
+# killing, of terror or of people locked away; nothing else in Stages 11–15 names them.
+DEEP_HARD = [
+    ("U.S. History", "Hard chapters, 1865–1900", [
+        ("Assassination of Lincoln", "1865 — Lincoln was shot five days after Lee's surrender; Vice President Andrew Johnson became president", "icon:mourning"),
+        ("Ku Klux Klan", "1865 — a secret group, begun in Tennessee, that used terror and violence to keep Black Americans from voting", "icon:novote"),
+        ("Enforcement Acts", "1870–1871 — laws that let the national government protect voters and bring Klan members to trial", "icon:rights"),
+        ("Wounded Knee", "1890 — soldiers killed about 250 to 300 Lakota people in South Dakota; the last major clash of the Indian wars", "pin:Wounded Knee")]),
+    ("U.S. History", "Hard chapters, 1940–1970", [
+        ("Japanese American incarceration", "1942–1945 — about 120,000 people of Japanese descent, most of them citizens, were forced from their homes into camps", "icon:camp"),
+        ("Murder of Emmett Till", "1955 — a Black 14-year-old from Chicago was killed in Mississippi; his mother let the whole country see what had been done", "icon:mourning"),
+        ("Assassination of Martin Luther King Jr", "1968 — he was shot in Memphis, Tennessee, where he had gone to support striking workers", "icon:mourning")]),
+    ("Famous Americans", "Someone who told the truth", [
+        ("Ida B Wells", "a newspaper writer who risked her life to report the truth about lynchings and call for justice", "icon:news")]),
+]
+for dk, fam, rows in DEEP_HARD:
+    for n, d, p in rows: C(dk, 16, fam, n, d, p)
 
 # Stage 6 · Amendments (flip, 23 — the 13th, 14th, 15th and 19th are U.S. History (B) cards in this stage)
 AMENDS = [
@@ -742,7 +982,7 @@ def build(cache, out_dir):
         "v": 1,
         "unit": {"id": "us_path", "title": "United States Path", "emoji": "🇺🇸"},
         "stages": STAGES,
-        "decks": [{"key": k, "mode": m, "introCap": ic, "groupBy": "family"} for k, m, ic in DECKS],
+        "decks": [dict({"key": k, "mode": m, "introCap": ic, "groupBy": "family"}, **({"side": True} if k in SIDE_DECKS else {})) for k, m, ic in DECKS],
         "cards": [{k: v for k, v in (("deck", c["deck"]), ("name", c["name"]), ("family", c["family"]), ("stage", c["stage"]), ("order", c["order"]),
                    ("def", c["def"]), ("about", c["about"]), ("more", c["more"]), ("changes", c["changes"] or None), ("builtin", c.get("builtin")),
                    ("pic", c["pic"])) if v not in (None, False)} for c in CARDS],
