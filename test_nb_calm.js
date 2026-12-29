@@ -55,6 +55,8 @@ ok("a switch keeps the page where it is", /keepScroll\("#content",function\(\)\{
 ok("on a phone the gear moves off the rows while this page shows", /body:has\(\.nbc\) #admin-btn\{position:absolute/.test(NC));
 ok("plain words: none of the long page's shop talk", !/prong margin|binding margin|Ladders|fold back|override/.test(NC));
 
+ok("test prep reads as in while any of its questions still print, so an off switch means none do", /now:function\(\)\{ return tpState\(kid\)\.some; \}/.test(NC));
+
 console.log("(c) nothing dropped");
 {
   const keys = [...CALLS[0].matchAll(/([a-zA-Z]+):/g)].map((m) => m[1]).filter((k) => /^(wkLabel|wkPick|combined|bind|look|xp|review|dg|form|story|coloring|plan|banks)$/.test(k));
