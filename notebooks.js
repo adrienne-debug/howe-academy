@@ -19654,11 +19654,11 @@ ${extraStrip || ""}
       d = [-R(5, 3, 9), 0, R(6, 3, 9)][seed % 3]; e = rows[1] + d; q("The same economy makes " + k + " bikes and " + e + " skateboards. Is that inside, on, or outside its production possibilities curve? Why?");
       ans.push(k + " bikes and " + e + " skateboards: " + (d < 0 ? "inside" : d > 0 ? "outside" : "on") + " the curve");
       a = R(7, 30, 90); b = R(8, 30, 90); if (a === b) b += 5; q("Staying open one more hour would bring a shop " + a + " dollars and cost it " + b + " dollars. Should it stay open? Why?"); ans.push(a + " in, " + b + " out: " + (a > b ? "yes" : "no"));
-    } else if (stage === 12) { label = "read each table. Find the equilibrium, then say what happens at the other two prices.";
+    } else if (stage === 12) { label = "read each table. Find the equilibrium. For the other two prices write shortage or surplus, and how many.";
       for (i = 0; i < 2; i++) { var p0 = P(i * 20 + 1, [2, 4, 10]), step = P(i * 20 + 2, [1, 2, 5]), eq = R(i * 20 + 3, 1, 3), qe = R(i * 20 + 4, 30, 60) * 10, da = R(i * 20 + 5, 1, 4) * 10, sb = R(i * 20 + 6, 1, 4) * 10, what = ["tickets", "backpacks", "pizzas", "phone cases"][(seed + i) % 4];
         var pr = [0, 1, 2, 3, 4].map(function (j) { return p0 + j * step; }), qd = [0, 1, 2, 3, 4].map(function (j) { return qe - da * (j - eq); }), qs = [0, 1, 2, 3, 4].map(function (j) { return qe + sb * (j - eq); });
         cells.push(genCell('<div>' + what.charAt(0).toUpperCase() + what.slice(1) + '</div>' + genTable([["Price in dollars"].concat(pr), ["Buyers want"].concat(qd), ["Sellers offer"].concat(qs)]) +
-          '<div>Equilibrium price ' + genBlank(40) + ' and quantity ' + genBlank(50) + '</div><div>At ' + pr[eq + 1] + ' dollars: shortage or surplus? ' + genBlank(70) + ' of ' + genBlank(40) + '</div><div>At ' + pr[eq - 1] + ' dollars: shortage or surplus? ' + genBlank(70) + ' of ' + genBlank(40) + '</div>', "47%"));
+          '<div>Equilibrium price ' + genBlank(40) + ' and quantity ' + genBlank(50) + '</div><div>At ' + pr[eq + 1] + ' dollars there is a ' + genBlank(70) + ' of ' + genBlank(36) + '</div><div>At ' + pr[eq - 1] + ' dollars there is a ' + genBlank(70) + ' of ' + genBlank(36) + '</div>', "47%"));
         ans.push(what + ": equilibrium price " + pr[eq] + ", quantity " + qe); ans.push(what + " at " + pr[eq + 1] + " dollars: a surplus of " + (da + sb)); ans.push(what + " at " + pr[eq - 1] + " dollars: a shortage of " + (da + sb)); }
     } else if (stage === 13) { label = "work out the cost, the revenue and the profit or loss of each small business for one month.";
       for (i = 0; i < 2; i++) { var m = P(i * 20 + 1, [2, 4, 5, 10]), q0 = R(i * 20 + 2, 20, 80), v = R(i * 20 + 3, 2, 8), off = R(i * 20 + 4, 5, 40) * (R(i * 20 + 5, 0, 2) ? 1 : -1), F = m * q0, pz = v + m, n = Math.max(5, q0 + off), what2 = ["candle", "birdhouse", "T-shirt", "phone stand"][(seed + i) % 4];
@@ -19709,7 +19709,7 @@ ${extraStrip || ""}
       list = GEN_ASK.filter(function (q) { return q[0] === stage; });
       var okq = list.filter(function (q) { return !have || q[1].split("|").every(function (nm) { return have[nm]; }); });
       picks = genTurn(okq, k, 4); list.forEach(function (q) { if (picks.length < 3 && picks.indexOf(q) < 0) picks.push(q); });   // the stage's first questions lean on its first cards
-      picks.forEach(function (q) { cells.push(genCell('<div>' + genEsc(q[2]) + '</div>' + genLines(2), "47%")); ans.push(q[3]); });
+      picks.forEach(function (q, i) { cells.push(genCell('<div>' + genEsc(q[2]) + '</div>' + genLines(2), (picks.length % 2 && i === picks.length - 1) ? "96%" : "47%")); ans.push(q[3]); });   // an odd one out takes the whole row: no empty corner
     } else if (v === "b" && GEN_NUM[stage]) { var nb = genNum(stage, k); label = "Work it out: " + nb.label; cells = nb.cells; ans = nb.ans; }
     else if (v === "b") { list = GEN_SORT[stage]; label = "Sort it: " + list[0];
       genTurn(list[1], k, 6).forEach(function (it) { cells.push(genCell('<div>' + genBlank(34) + ' &nbsp;' + genEsc(it[0]) + '</div>', "31%")); ans.push(it[0] + ": " + it[1]); });
@@ -19726,13 +19726,13 @@ ${extraStrip || ""}
     var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
     var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = GEN_VARS, picks = [[top, V[n % 3]], [top, V[(n + 1) % 3]]];
     var back = held.filter(function (s) { return s !== top; });
-    if (back.length) { var b = back[n % back.length]; picks.push([b, V[Math.floor(n / back.length) % 3]]); } else picks.push([top, V[(n + 2) % 3]]);
+    picks.push([back.length ? back[n % back.length] : top, V[(n + 2) % 3]]);   // the third kind, so a page never has the same kind of box twice
     return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return genBox(p[0], p[1], n * 97 + i * 13 + p[0], have); }) };
   }
   // the page's boxes; col = [label color, box line color]. Each box grows to fill the page, and its lines grow with it (no gaps).
   function genBody(w, col) {
     return w.boxes.map(function (bx) {
-      return '  <div class="gen-box" data-gen="' + bx.concept + '" style="flex:' + (bx.v === "c" ? 3 : 2) + ' 1 auto;min-height:0;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 12px 9px;background:#fff;">\n' +
+      return '  <div class="gen-box" data-gen="' + bx.concept + '" style="flex:' + (bx.v === "b" ? (GEN_NUM[bx.stage] ? 2 : 1) : 3) + ' 1 auto;min-height:0;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 12px 9px;background:#fff;">\n' +
         '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 2 : 6) + 'px;">' + genEsc(bx.label) + '</div>\n' +
         (bx.how ? '    <div class="gen-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + GEN_INK + ';margin-bottom:6px;">\ud83d\udca1 ' + genEsc(bx.how) + '</div>\n' : '') +
         '    <div style="flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:stretch;align-content:stretch;row-gap:8px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';

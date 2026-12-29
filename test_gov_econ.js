@@ -213,8 +213,8 @@ function checkNum(bx) {
   ok(P.genWeek({ masteryItems: it(3, 1).slice(0, 2).map((x) => Object.assign({}, x, { status: "parked" })) }, "week3") === null, "parked cards do not count");
   { let good = true; const why = [];
     for (let k = 3; k <= 17; k++) for (let wn = 1; wn <= 12; wn++) { const wk = P.genWeek({ masteryItems: held(k) }, "week" + wn), st = wk.boxes.map((b) => b.stage);
-      if (wk.top !== k || st.some((s) => s > k) || st[0] !== k || st[1] !== k || wk.boxes[0].v === wk.boxes[1].v || wk.boxes.length !== 3 || (k > 3 && st[2] >= k) || (k !== 10 && st.indexOf(10) >= 0) || wk.boxes.some((b) => !b.cells.length || b.cells.length !== b.ans.length && !P.GEN_NUM[b.stage])) { good = false; why.push([k, wn, st]); } }
-    ok(good, "at every stage and week: two different kinds of box from the newest stage, then one looking back, never a stage ahead of the drill, never the parent's-choice stage without its cards", why.slice(0, 5)); }
+      if (wk.top !== k || st.some((s) => s > k) || st[0] !== k || st[1] !== k || new Set(wk.boxes.map((b) => b.v)).size !== 3 || wk.boxes.length !== 3 || (k > 3 && st[2] >= k) || (k !== 10 && st.indexOf(10) >= 0) || wk.boxes.some((b) => !b.cells.length || b.cells.length !== b.ans.length && !P.GEN_NUM[b.stage])) { good = false; why.push([k, wn, st]); } }
+    ok(good, "at every stage and week: two kinds of box from the newest stage, then one of the third kind looking back, never a stage ahead of the drill, never the parent's-choice stage without its cards", why.slice(0, 5)); }
   { const seen = {}; for (let wn = 1; wn <= 40; wn++) P.genWeek({ masteryItems: held(9) }, "week" + wn).boxes.slice(2).forEach((b) => { seen[b.stage] = 1; });
     ok(Object.keys(seen).length === 6, "the looking-back box takes every earlier stage in its turn", Object.keys(seen)); }
   { const a = P.genWeek({ masteryItems: held(14) }, "week5"), b = P.genWeek({ masteryItems: held(14) }, "week5"), c = P.genWeek({ masteryItems: held(14) }, "week6");
@@ -260,7 +260,7 @@ function checkNum(bx) {
     const mineLines = [].concat(...Object.keys(HOW).filter((k) => +k.split(".")[0] >= 3 && +k.split(".")[0] !== 10).map((k) => HOW[k]));
     ok(!seen.BAD && mineLines.every((l) => seen[l]), "a box prints its how-to line under its title, and over the weeks every line has its turn", mineLines.filter((l) => !seen[l]));
     const wk = P.genWeek({ masteryItems: held(16) }, "week8"), page = P.genLbPage({ name: "Sam", grade: "12th Grade", wn: 8, weekDates: "" }, wk);
-    ok((page.match(/class="gen-box" data-gen="[^"]+" style="flex:[23] 1 auto;/g) || []).length === 3 && (page.match(/class="gen-line" style="flex:1 1 20px;/g) || []).length >= 6 && /<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">/.test(page), "the three boxes share the whole page and their writing lines stretch with them: no gap is left");
+    ok((page.match(/class="gen-box" data-gen="[^"]+" style="flex:[123] 1 auto;/g) || []).length === 3 && (page.match(/class="gen-line" style="flex:1 1 20px;/g) || []).length >= 6 && /<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">/.test(page), "the three boxes share the whole page and their writing lines stretch with them: no gap is left");
     ok(P.genLbGuide(wk).slice(1).every((r) => (r[1].match(/<b>Box/g) || []).length === 1), "Mom's answers print one to a line"); }
 
   console.log("\n11. the fixture, and a child without the class");
