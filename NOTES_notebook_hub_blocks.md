@@ -2179,3 +2179,36 @@ comes from a unit that is on and feeds the drill). One block right under FIRSTFI
   notebook asked to draw one of the names draws it.
 - For the older-kid look (branch claude/trail): new parts are the ten kinds of box above and the Formula card page (class
   names `gy8-formula`, `gy8-ask`, `gy8-own`; everything else is the page's own `ou-box` / `ou-cell`).
+
+## MATHFILL
+
+✍️ A first-week math page is worth a 7th or 8th grader's time (Adrienne 2026-12-28: "Yes, fix those three", the second being
+"fuller math pages in week one"; the 7th–8th new-family walk: the Before algebra and Ratios pages were mostly empty in week
+one, two cards each). notebooks.js only, one block right after `NB_GEOM78_END`; index.html has no line of it.
+
+- **Where it reaches**: the ⚖️ Ratios and percents and 🧩 Before algebra pages of the 📚 7th–8th library notebook only
+  (`MF_BANDS`). Every other band, the four children's own notebooks (Lincoln's own copies of the two pages too) print byte
+  for byte as before. To reach 5th–6th later, add `"5-6": 1` to `MF_BANDS` (the rows for every kind are already there) and
+  update the "left alone" part of the test.
+- **When**: only while the page has one or two boxes (a child with cards of one or two kinds). Three boxes: untouched.
+- **What it adds** (never a new card or a new kind of question):
+  - 🔁 *Once more, with new numbers*: a page with ONE box gets the same kind of box again from the page's own box maker
+    (`mfAgain`, a seed made from the first box's answers, so the same week builds the same page). Its answers go on the
+    parent guide line ("Once more box: …"), never on the child's page.
+  - ✍️ *Now you*: two cells, each a line and a dashed box to work in. One kind on the page: that kind's two lines (a problem
+    of the child's own, then a real thing to find and work out). Two kinds: the first kind's own line and the second kind's
+    find line. Rows: `MF_RPN` (19 kinds), `MF_BFN` (28 kinds), `kind: [own, find]`.
+  - 📝 *Show how you know*: the hardest one on the page, each step in words, on lines that fill the sheet, and a check list.
+- **Fit**: the added boxes sit in `.mf-slot`, a size container in the room the page's own boxes leave. One `@container` rule
+  on the page leaves out Show how you know under `MF_SHOW_MIN` px of room and Now you under `MF_NOW_MIN`. Swept in a
+  browser: every kind alone and in twos, 304 pages, none off the sheet.
+- **Pages a day**: a filled page has a stretching box, so `ptFrame` does not count it as thin and it keeps its own sheet.
+  For the made-up 7th and 8th graders the sheets, days and waiting list did not change.
+- **A new kind of box on either page needs its row** in `MF_RPN` / `MF_BFN`, or `test_math_fill.js` (d) fails. A row is plain
+  words with no `<`, `>`, `&` or double quote, under 175 letters, and asks only for what that kind's cards teach.
+- **Hook-up**: wraps `rpnLbPage` / `rpnLbGuide` and `bfnLbPage` / `bfnLbGuide` (typeof-guarded); uses FIRSTFILL's `ffBand`,
+  `ffBox`, `ffHead`, `ffLines`, `ffPut`, so with FIRSTFILL (or its part 2) cut out it does nothing.
+- Test: `test_math_fill.js`. Fixture: `test_fixtures/math_fill_out.js` (cuts the block; a test whose baseline is those two
+  pages as their builders wrote them takes it out first).
+- Not seen on real paper or a real tablet. Class names for the older-kid look: `mf-again`, `mf-now`, `mf-cell`, `mf-ask`,
+  `mf-show`, `mf-check`, `mf-slot`.
