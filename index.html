@@ -85342,9 +85342,12 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 //    functions line already ask their 7th–8th stages.
 //  • KNOWS IT ALL: a child who knows every step of one of these lines now really has been asked the last stage, so the unit
 //    is not started, as for every other check.
-//  • NEVER BELOW THE GRADE'S OWN START (7th and 8th graders): where a line stops asking early and the unit goes on with
-//    things to know (Money: the check asks coins and making change, the unit goes on to banks and paychecks), "knows it all"
-//    starts the unit at the grade's own stage, not at the first stage after the last one asked.
+//  • NEVER BELOW THE GRADE'S OWN START (every grade): where a line stops asking early and the unit goes on with things to
+//    know (Money: the check asks coins and making change, the unit goes on to earning, budgets, banks and paychecks), "knows
+//    it all" starts the unit at the grade's own stage, not at the first stage after the last one asked. First built for 7th
+//    and 8th graders only; her words 2026-12-28, told that a 5th or 6th grader who knows the coins was put at Money stage 8,
+//    needs and wants, below the grade's own stage (5th: 10, earning money; 6th: 13, budgets): "Yes, fix both". A child the
+//    check finds lower (a step not known) is still placed lower. Money is the only unit this changes below 7th grade.
 //  • A PARENT'S-CHOICE STAGE IS NEVER A PLACEMENT (her rule 2026-12-28: "those should never go in unless a parent has actually
 //    seen them and said, yes, please add"). No step names one; and if a result ever points at one, it moves to the next stage
 //    that is not parent's choice, or starts nothing. test_place78.js checks every step and every unit.
@@ -85354,7 +85357,6 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 //    dry run), which says the longer line was asked. Nothing else is written, and a child already in a unit is never moved.
 // A unit goes by its plain name, as in the checks' own table. Vocabulary, reading skills, science, history and the other
 // things-to-know units still start at the grade's stage (PLC_NOCHECK): the Check-up on the Units tab finds what a child knows there.
-const P78_GRADES={ "7":1, "8":1 };
 const P78_MORE={
   "math/algebra":{unit:"before algebra",last:17,rungs:[
     ["squares",8,"Square numbers and square roots","Ask each one, or let {kid} read it.",[["What is 12²?","144"],["What is √81?","9"],["Which two whole numbers is √20 between?","4 and 5"],["Is 64 a square number?","yes (8 × 8)"]],[["before algebra",11]]],
@@ -85417,9 +85419,9 @@ if(typeof PLC_CHECKS!=="undefined") Object.keys(P78_MORE).forEach(function(k){
 function p78Open(id,stage){
   try{ const u=plcUnitSrc(id), sd=u&&(u.stages||[]).filter(function(s){ return s&&Number(s.n)===Number(stage); })[0]; if(!sd) return true;
     return !(/parent[’']s choice/i.test(String(sd.label||""))||/parent/i.test(String(sd.pick||""))); }catch(e){ return true; } }
-// the stage the grade itself starts this unit at, for a 7th or 8th grader; 0 = none
+// the stage the grade itself starts this unit at; 0 = none
 function p78GradeStage(kid,id){
-  try{ const g=String((nbLevelGrade(kid)||{}).key||""); if(!P78_GRADES[g]) return 0; const u=plcCode(id), a=u&&u.gradeStart&&u.gradeStart[g]; return (a&&Number(a.stage))||0; }catch(e){ return 0; } }
+  try{ const g=String((nbLevelGrade(kid)||{}).key||""); if(!g) return 0; const u=plcCode(id), a=u&&u.gradeStart&&u.gradeStart[g]; return (a&&Number(a.stage))||0; }catch(e){ return 0; } }
 // was this child's saved result on this line given before the line grew? (it says "knew every step", with no mark)
 function p78OldTop(kid,check,line){
   try{ if(!P78_OLD[check.key+"/"+line.key]) return false; const rec=plcSaved(kid)[check.key]; return !!(rec&&rec.r&&rec.r[line.key]==="top"&&!rec.x78); }catch(e){ return false; } }
@@ -85438,7 +85440,7 @@ if(typeof PLC_CHECKS!=="undefined"){
       Object.keys(map).forEach(function(id){ const e=map[id]; if(!e||e.past||typeof e.stage!=="number") return;
         // a parent's-choice stage is never a placement: the next open stage, or nothing
         if(!p78Open(id,e.stage)){ const nx=plcNextStage(id,e.stage); if(nx==null){ map[id]={check:e.check,line:e.line,past:true}; return; } e.stage=nx; }
-        // 7th and 8th graders: "knows every step" of a line that stops asking early never starts below the grade's own stage
+        // "knows every step" of a line that stops asking early never starts below the grade's own stage
         const c=plcCheck(e.check), l=c&&c.lines.find(function(x){ return x.key===e.line; }); if(!l) return;
         if(plcAt(kid,c,l)>=l.rungs.length||p78OldTop(kid,c,l)){ const gs=p78GradeStage(kid,id); if(gs>e.stage&&p78Open(id,gs)&&_ustCards(plcUnitSrc(id),gs).length) e.stage=gs; }
       });
