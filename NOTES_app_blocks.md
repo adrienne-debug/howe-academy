@@ -4814,7 +4814,8 @@ Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history
 - A page belongs to cards (`cards: [deck, card, name on the button]`) or to a unit's stage (`unit` = the starter id, `stage`).
 - Mom's Day ▸ 🏡 My day ▸ "Lessons to teach": New today · Missed again · New next time (today's drill is already saved) · Still learning; math 3 days from the stage's start.
 - Leaves: `mastery/<kid>_settings/lessonsOff/<subject>` = true · `mastery/<kid>_settings/lessonsDone/<card id or lesson id>` = ts · `lessonSeen/<kid>/<video id>` = ts.
-- A video starts by itself once for a new card, and on the second look at 2, 4, 6 misses (`nbMissSince` + the ✗ in this drill), once a day a card.
+- A video starts by itself once for each card in its learning days, ONE a day for a child (2026-12-29: "it can alternate which day gets the video"): fewest days left first,
+  and a card on its last learning day always plays. On a "Find it!" day it plays over the card, then the game. And on the second look at 2, 4, 6 misses (`nbMissSince` + the ✗ in this drill), once a day a card.
   "👉 Find it!" cards have no picture space, so nothing plays while one is being answered.
 - For Dad's page: `lsnMomOk()` is the only gate. It would need his own (`_kioskD()`) there, and `lsnMomDayHtml()` called on his page. Not built.
 - Tests: `test_lessons.js`.
