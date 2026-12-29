@@ -26908,7 +26908,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var ltmPool = function (ctx) {
       var seen = {}, out = [];
       ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).forEach(function (it, i) {
-        if (!it || it.status === "parked") return;
+        if (!it || it.status === "parked" || it.mwPaper) return;   // ✏️ MATHWORK: a problem to work out is on the Math practice page
         var deck = String(it.subject || "").trim(), q = String(it.prompt == null ? "" : it.prompt).trim(), a = String(it.answer == null ? "" : it.answer).trim();
         if (LTM_DECKS.indexOf(deck) < 0 || !q || !a || q.length > 110 || LTM_PICTURE.test(q) || seen[deck + "\u0001" + q]) return;
         seen[deck + "\u0001" + q] = 1;
@@ -28129,6 +28129,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
     if (typeof pskAppend === "function") out = pskAppend(kid, ctx, out);   // 🗓️ PLANPATH: the Planning path pages (and its parent page), when it is on for this kid
+    if (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork) out = window.HoweMathWork.append(kid, ctx, out, function (h, d, nm) { return nbTag(ctx, h, d, nm); });   // ✏️ MATHWORK (mathwork.js): the Math practice sheet and its answers
     if (typeof mypAppend === "function") out = mypAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out, and the paper goes in day order (before the binding margin: that one counts fronts and backs)
@@ -30041,7 +30042,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var rm = parseInt(it.recentMiss, 10) || 0, dc = parseInt(it.drop_count, 10) || 0;
     return (rm > 0 || (dc > 0 && !MB_SLOW[String(it.tier || "")])) ? rm * 3 + dc * 2 : 0;
   }
-  function mbItems(ctx) { return (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []; }
+  function mbItems(ctx) { return (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems.filter(function (it) { return !(it && it.mwPaper); }) : []; }   // ✏️ MATHWORK: its misses come back on the Math practice page
   function mbAny(ctx) { return mbItems(ctx).some(function (it) { return mbScore(it) > 0; }); }
   function mbNum(wn) { return parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1; }
   function mbS(it) { return String((it && it.subject) || "").trim(); }
