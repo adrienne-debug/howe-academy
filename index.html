@@ -55983,6 +55983,41 @@ toggleAdmin=function(){
   return gftToggle0();
 };
 // GEARFIRSTTAP_END
+// GEARMOM_START — ⚙️ the gear belongs to Mom (her rule 2026-12-24: "moms day should have all mom settings mom mode should never be
+// accessed anywhere else so this needs to be updated and fixed"; her go the same day: "the settings ones can just live behind moms
+// day th eversions outside of moms day can be taken access off and not shown"). The gear sat on every page for everyone, a child
+// too, with Upload Curriculum in it (which refused without Mom, but was there to tap). What the panel holds, and where each goes:
+//   · Print PDF, Print by kid, ⏱ Started at — things Mom does through the day, beside a child. They stay one tap away on every
+//     page, but only while the Mom switch is on: with the switch off the gear is not shown at all.
+//   · Upload Curriculum, Download Template — the one true setting. Shown only inside Mom's Day (Mom's Day itself, its ▸ Schedule,
+//     or a page it frames). Anywhere else the panel shows one line and an "Open Mom's Day" button in its place.
+// HOW: display only. gearMomSync() runs after every paint (navBarsApply, the one place every paint goes through) and when the gear is
+// tapped. It sets the gear's and the upload row's own style.display — the style sheet's kiosk rules (!important) still win, so a
+// kiosk link never gains a gear. Nothing is written or stored; the Mom switch is not touched.
+// the device's real Mom state: the plain Schedule sets Mom mode aside while it draws (KIDSLENS), and the gear must not blink off there
+function gearMomOn(){ try{ return (typeof momHereReal==="function")?!!momHereReal():!!momHere(); }catch(e){ return false; } }
+function gearMomIn(){ try{ return !!gearMomOn()&&(tab==="moms-plan"||(tab==="schedule"&&!!momSchedView)||(!!mdFrameTab&&tab===mdFrameTab)); }catch(e){ return false; } }
+function gearMomGo(){ try{ const p=document.getElementById("admin-panel"); if(p) p.style.display="none"; showTab("moms-plan"); }catch(e){} }
+function gearMomSync(){
+  try{
+    const mom=!!gearMomOn(), inDay=gearMomIn();
+    const btn=document.getElementById("admin-btn"), p=document.getElementById("admin-panel"), inp=document.getElementById("xlsx-input");
+    if(btn) btn.style.display=mom?"":"none";
+    if(p&&!mom&&p.style.display==="block") p.style.display="none";   // the switch was turned off with the panel open
+    const row=inp&&inp.parentNode; if(!row||!p) return;
+    row.style.display=inDay?"":"none";
+    let note=document.getElementById("gear-mom-note");
+    if(!note){ note=document.createElement("div"); note.id="gear-mom-note"; note.className="admin-row"; note.style.marginTop="8px";
+      note.innerHTML='<span style="font-size:12px;color:var(--muted);align-self:center">Upload Curriculum is in Mom\u2019s Day.</span> <button class="btn-s" onclick="gearMomGo()">Open Mom\u2019s Day</button>';
+      row.parentNode.insertBefore(note,row); }
+    note.style.display=inDay?"none":"";
+  }catch(e){}
+}
+const gearMomBars0=navBarsApply;
+navBarsApply=function(){ const r=gearMomBars0.apply(this,arguments); gearMomSync(); return r; };
+const gearMomToggle0=toggleAdmin;
+toggleAdmin=function(){ if(!gearMomOn()){ gearMomSync(); return; } const r=gearMomToggle0.apply(this,arguments); gearMomSync(); return r; };
+// GEARMOM_END
 
 // PSKID_START ── one page per KID, the whole week side by side ────────────────────────
 // Her ask (2026-08-30): "the kids week side by side per kid". The existing Print PDF is a
