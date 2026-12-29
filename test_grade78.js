@@ -43,7 +43,8 @@ const isChoice = (sd) => !!sd && (/parent[’']s choice/i.test(String(sd.label |
 (async () => {
   console.log("\n1. the marks");
   ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// GRADE56_END\n") + "// GRADE56_END\n".length === HTML.indexOf(A), "one GRADE78 block, right after GRADE56");
-  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/GRADE78|GS78_(?:AT|GRADES)|gs78[A-Z]/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace");
+  { const H2 = require("./test_fixtures/us_start_out.js").out(HTML);   // 🇺🇸 USSTART sits right under the block and is taken out with it
+  ok(OLDHTML === H2.slice(0, H2.indexOf(A)) + H2.slice(H2.indexOf(B) + B.length) && !/GRADE78|GS78_(?:AT|GRADES)|gs78[A-Z]/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace"); }
   ok(require("./test_fixtures/grade56_out.js").out(HTML).indexOf("GRADE78") < 0 && require("./test_fixtures/one_tap_out.js").out(HTML).indexOf("GS78_AT") < 0 && require("./test_fixtures/grade_starts_out.js").out(HTML).indexOf("GS78_AT") < 0, "the 5th–6th, one-tap and grade starts fixtures take it out first");
   ok(/2026-12-28/.test(blk) && /let's get that rolling/.test(blk.replace(/\n\/\/\s*/g, " ")) && /yes, please add/.test(blk.replace(/\n\/\/\s*/g, " ")) && !/db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|localStorage|document\./i.test(code) && HTML.indexOf("\u{1F500}") < 0, "dated with her words; nothing in the block writes by itself; no 🔀");
   ok(!/_path\b|_starters\b/.test(code), "no unit id is written out in the block (units go by their id without the ending)");
@@ -57,7 +58,7 @@ const isChoice = (sd) => !!sd && (/parent[’']s choice/i.test(String(sd.label |
     ok(w.gruGrade(kid) === g && w.GRU_GRADES[g] === (g === "7" ? "7th grade" : "8th grade") && /🌱 Start /.test(w.gruRowHtml(kid)), "now: the button is offered");
     ok(sortJ(all.map((p) => [p.id, p.stage])) === sortJ(WANT[g]), "each unit and the stage it starts at", all.map((p) => [p.id, p.stage]));
     ok(all.every((p) => p.what && p.later !== true && w._ustCards(w.STARTER_UNITS[p.id](), p.stage).length > 0) && J(one) === J(all), "every start has its words, cards at that stage, and comes on the one tap");
-    ok(all.every((p) => p.id !== "us_path" && p.id !== "all_about_spelling" && p.id !== "language_arts" && p.id !== "muldiv_path" && p.id !== "fractions_path" && p.id !== "addsub_path"), "units Mom starts herself, and the units that end at 6th grade work, are not on the list");
+    ok(all.every((p) => p.id !== "us_path" && p.id !== "all_about_spelling" && p.id !== "language_arts" && p.id !== "muldiv_path" && p.id !== "fractions_path" && p.id !== "addsub_path"), "units Mom starts herself, and the units that end at 6th grade work, are not on the list (the United States unit only once its cards are fetched: test_us_start.js)");
     ok(all.every((p) => !isChoice((w.STARTER_UNITS[p.id]().stages || []).filter((s) => Number(s.n) === p.stage)[0])), "no start is a parent's-choice stage");
     w.gruGo(kid); for (let i = 0; i < 120; i++) await tick();
     const U = w.units();
@@ -73,7 +74,7 @@ const isChoice = (sd) => !!sd && (/parent[’']s choice/i.test(String(sd.label |
     Object.keys(w.STARTER_UNITS).forEach((id) => { const u = w.STARTER_UNITS[id](); if (!u || u._shell || !u.stages) return; const ch = u.stages.filter(isChoice).map((s) => Number(s.n)); if (ch.length) seen.push(id);
       Object.keys(u.gradeStart || {}).forEach((g) => { if (ch.indexOf(Number(u.gradeStart[g].stage)) >= 0) bad.push([id, g, u.gradeStart[g].stage]); }); });
     ok(["health_safety_path", "science_starters", "geography_path"].every((id) => seen.indexOf(id) >= 0) && bad.length === 0, "no unit's start for any grade names one (units with such stages: " + seen.join(", ") + ")", bad);
-    const us = w.STARTER_UNITS.us_path(); ok(!us || !us.gradeStart || (!us.gradeStart["7"] && !us.gradeStart["8"]), "the United States unit has no 7th or 8th grade start (Mom starts it)");
+    const us = w.STARTER_UNITS.us_path(); ok(!us || !us.gradeStart || (!us.gradeStart["7"] && !us.gradeStart["8"]), "the United States unit, with its cards not fetched, names no 7th or 8th grade start (its start is the next block's: test_us_start.js)");
     // a unit whose own record names a parent's-choice stage for 7th grade loses that start
     const w2 = boot(HTML, { plan: true, extra: "" }), mk = w2.STARTER_UNITS.health_safety_path, base = mk();
     const side = base.stages.filter(isChoice)[0];
