@@ -19,6 +19,7 @@ function put(s, list, mark, who) {
   }
   return s;
 }
-function nb(s) { return put(require("./nblib_mp_out.js").nb(require("./nb_skplace_out.js").nb(s)), NB, "// NBSKILL_START", "notebooks.js"); }   // NBLIB_MP (2026-12-15) is newer: taken out first
+function nb(s) { s = require("./worldrel_out.js").nb(s);   // NB_WORLDREL (2026-12-29) added lines beside the parent guide's answer pages: newest, taken out first
+  return put(require("./nblib_mp_out.js").nb(require("./nb_skplace_out.js").nb(s)), NB, "// NBSKILL_START", "notebooks.js"); }   // NBLIB_MP (2026-12-15) is newer: taken out first
 function ix(s) { return put(require("./nb_skplace_out.js").out(s), IX, "// NBSKILL_WIRE_START", "index.html"); }   // 📏 NBSKPLACE (2026-12-20) is newer and changed a NBSKILL_WIRE line: taken out first (notebooks.js too, above)
 module.exports = { nb, ix, out: ix };
