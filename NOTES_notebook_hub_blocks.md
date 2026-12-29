@@ -2036,6 +2036,7 @@ doesn't have … all his subjects on the bottom at the subject thing. So either 
 - Art (`artLbPage`, `artGuide` wrapped): only when there is no picture card and no word with a drawing to hunt for (the
   stage 12 and later words). The child picks a real picture and writes what each art word means and how it shows there.
 - A filled page has a box that stretches, so PAGETURNS part 4 no longer counts it as nearly empty: it is a sheet of its own.
+- 2026-12-28: with the binder hole margin on, Pages a day still does nothing. The fix (the quiet build without the margin) was in for an hour and taken back out: on a full week there is no open place, so the same pages would wait every week and never print. Give each waiting page a turn first.
 - A new weekly page that is thin in week one joins by wrapping its library page function here the same way.
 - PART 2 (Adrienne 2026-12-27: "lets get the number up by doing those fixes in notebooks"), at the end of the same block,
   for the 1st–2nd and 3rd–4th bands only (`FF_LOW`). Test: `test_first_fill_low.js`. Fixture:
@@ -2122,6 +2123,38 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
 
+## NBTRAIL and NBDESIGN
+
+(New blocks, 2026-12-28.) Adrienne: "Why do the ready-made notebooks look nothing as good as like my kids' notebooks?"; "I would like it
+to feel like each notebook is custom made for a child and made special"; styles first ("Those names work"); "having 3 options was better
+than the 2 options"; the examples should match what was picked. Tests `test_nb_trail.js`, `test_nb_design.js`, `test_nb_ink.js`; take-out fixture
+`test_fixtures/nb_trail_out.js` (`.nb` for notebooks.js, `.out` for index.html on the control chain).
+
+- **notebooks.js NBTRAIL** (after LOOKBACK, plus one line in the module's return): a ready-made notebook (📚 1st to 8th, the Pre-K / K looks) wears
+  a page design when `ctx.nbDesign = { design, fav, color, full, buddy, look }` asks for it. No `nbDesign`, a design or favorite it does not have, or a
+  child's own notebook = byte for byte as before. It takes the finished daily page apart into its boxes and lays them out again: nothing is
+  dropped, and a day that needs more room takes the front and back of one sheet.
+- **Designs** (`TRL_SKIN` and Trail itself): trail, storybook, scrapbook, board, comic, journal, newspaper. All lay out the same boxes, so a new one is
+  only its background, its top and its CSS. `TRL_SHELF` says which three go with each style.
+- **Three looks** by grade (`trlLooks`, `TRL_SHELVES`): little (Pre-K to 2nd), big (3rd to 6th), teen (7th up, designs of its own in `TRL_TEEN`). A child near a
+  line can take the next one. The look never changes the level of the work.
+- **Every other page** (`trlDressAll`, dress.css in `trlDressCss`): the week, calendar, reading, practice, brain break, unit pages get the design's paper, title
+  strip and picture by themselves, words untouched; `trlLone` does it for one unit page printed alone. The week opens with a title page (`trlCover`).
+- **Light to print** (Adrienne 2026-12-28: "it would be really dark for a printer to print, I would think"): `d.lt` is on unless Mom turned on 🎨 Deep color
+  (`full: true`, offered only where `trlDeep` says it changes something). No dark fill as wide as the page. `test_nb_ink.js` measures every page in a browser:
+  100 = a page solid in one ink; limits 30 for a title page, 26 for any other, 18 for a week. Run it with a browser after any change to a sheet, strip or cover.
+- **Room to work** (`trlFill`): a weekly page that leaves space at its end gets squared or ruled room and one "If you have time" ask, in `.trm`; it hides itself
+  when under 130px is left, and a page that already grows a box, or has first fill's `ff-slot`, is left alone.
+- **Favorites** (`TRL_FAVS`, 16): the picture (young) and the band (4th grade and up), the names of the stops for both ages, the words the story
+  problems use. Everything is drawn here; no company's characters.
+- **⏱ Short practice** pages wear the design too, with nothing added. **📎 Prong margin**: `trlProng` counts fronts and backs again.
+- **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
+  svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
+- **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
+  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  plain looks are put away; "Use a plain look" brings them back.
+- "Same as another kid…" does not copy the design: it was made for one child.
+
 ## ONEGRADE
 **One grade for the whole app** (Adrienne 2026-12-27: "if the app already has the information once, they shouldn't need to do it again").
 - A child on a notebook called "(4th …)" with no saved grade had none anywhere: the reading check and the starting-place checks began at the bottom, the
@@ -2156,6 +2189,17 @@ higher, go a little lower"; asked if a child should see just a level name, and o
 - **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
 - 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
 - Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).
+
+## NBOWNREADY — a child with their own notebook can move to the ready-made one (2026-12-28)
+
+Adrienne: "I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."
+
+- Notebooks page, Customize card, Look row: "Try <name>'s notebook in the new pages". Picking a design there starts it from the NEXT week; this week's notebook is not touched.
+- Saved as one field, `notebookSettings/<kid>/readyMade = {from, at, add}`: the first week, the day of the tap, and the ladders the move switched on. "Go back to <name>'s own notebook" removes it and switches those ladders off again; the own notebook is then byte for byte what it was.
+- notebooks.js asks `window.haNbReady(kid, week)`. True: the ready-made notebook for the grade answers, the family's activity-book pictures print on the Brain Break pages, and paper dolls print last with an empty back. A Pre-K child keeps his own notebook and only wears the design.
+- The word and language ladders go on after the last item the child's own list printed. The CogAT and number questions go on in the child's own list, with the ladder's own questions after it.
+- Letter Team Play (the letter teams the child's phonics book has taught, ctx.loe) comes along, with its answers in the parent guide.
+- Test: `node test_nb_own_ready.js`.
 
 ## NB_GEOM78
 
