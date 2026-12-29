@@ -109,7 +109,8 @@ const BLOCK = sliceIn(src, "// DRILLSWITCH_START", "// DRILLSWITCH_END");
   if (MAIN) {
     const regions = [["// DRILLROWS_START", "// DRILLROWS_END"], ["// DRILLDAYS_START", "// DRILLDAYS_END"], ["// DRILLADD_START", "// DRILLADD_END"], ["// RELAY_START", "// RELAY_END"],
       ["// RETRLIVE_START", "// RETRLIVE_END"], ["// PAPERDRILL_START", "// PAPERDRILL_END"], ["// RETRWEEK_START", "// RETRWEEK_END"], ["// DRILLSAVE_START", "// DRILLSAVE_END"]];
-    const diff = regions.filter(r => sliceIn(S0, r[0], r[1]) !== sliceIn(OLD, r[0], r[1])).map(r => r[0]);
+    const _so = require("./test_fixtures/sounds_soon_out.js").out, _s0 = _so(S0), _old = _so(OLD);   // 🔊 SOUNDSOON (2026-12-28): one line in the paper drill, taken out on both sides
+    const diff = regions.filter(r => sliceIn(_s0, r[0], r[1]) !== sliceIn(_old, r[0], r[1])).map(r => r[0]);
     const fns = ["drStripChips", "relayWeek", "_rlwChain", "_rlwApplyLocal", "_rlwWords", "retrLiveRelay", "pdOnDrillChecked", "relayUndo", "_rlwUndoUpd", "_rlwRun", "_rlwFire", "ceSaveField", "ceTogglePause", "renderCurrGrid"].filter(n => fnIn(S0, n) !== fnIn(OLD, n));
     const seam = s => { const i = s.indexOf("// DRILLADD_END\n"); return s.slice(i - 300, i + 300); };
     ok("stripped, every touched region and function equals origin/main's (the drill blocks, the door, the live pass, the paper drill, the strip)", diff.length === 0 && fns.length === 0 && seam(S0) === seam(OLD), diff.concat(fns));

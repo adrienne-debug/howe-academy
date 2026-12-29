@@ -53652,6 +53652,7 @@ function utsKidHTML(kid,isMom){
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
       if(isMom&&ss.ready&&ss.next&&typeof unitStageMoveUp==="function") inner+='<button onclick="unitStageMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="margin-top:6px;padding:5px 11px;border-radius:9px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u27A1 Start stage '+ss.next.n+'</button>'; }
     if(ss&&typeof saRowHtml==="function") inner+=saRowHtml(u,kid,isMom);   // ➡ STAGEAUTO: the "by itself" switch (Mom only)
+    if(ss&&typeof ssoRowHtml==="function") inner+=ssoRowHtml(u,kid,isMom);   // 🔊 SOUNDSOON: sounds soon after the name, or at the end (Mom only)
     inner+=utsRungChips(utsRungs(kid,u));
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
@@ -65588,6 +65589,7 @@ function _lpDecks(){
 // The drill's big card for a little letter / a sound card: the letter alone, in the HWT font.
 function mastLetterVis(prompt,cat){
   const team=cat==="Letter Teams", l=team?String(prompt).trim().replace(/ sound$/,""):cat==="Letter Sounds"?String(prompt).trim().charAt(0):String(prompt);   // LETTERTEAMS: "igh sound" → igh
+  if(cat==="Letter Sounds"&&typeof ssoFace==="function"){ _lpEnsureFont(); const f=ssoFace(l); return '<div style="font-family:\'DM Sans\',sans-serif"><span style="font-family:\'NoTears\',\'Nunito\',sans-serif;font-weight:700;font-size:'+(f.length===2?190:220)+'px;line-height:1;color:#c2410c">'+f+'</span><div style="font-size:22px;font-weight:700;color:#6b7280;margin-top:6px">What sound does it make?</div></div>'; }   // 🔊 SOUNDSOON (the question sits under the letter, not beside it)
   _lpEnsureFont();
   return '<span style="font-family:\'NoTears\',\'Nunito\',sans-serif;font-weight:700;font-size:'+(team?[220,220,220,190,150][Math.min(l.length,4)]:220)+'px;line-height:1;color:#c2410c">'+l+'</span>'+
     (cat==="Letter Sounds"||team?'<div style="font-size:22px;font-weight:700;color:#6b7280;margin-top:6px">What sound does it make?</div>':'');
@@ -102019,6 +102021,68 @@ function mastGateStart(kid,items,minted,_jset){
   });
 }
 // GATESTART_END
+// SOUNDSOON_START — 🔊 each letter's sound card comes up soon after the child knows its name (her words 2026-12-28: "yes each sound
+// letters card", to "should I have each letter's sound card come up soon after they know its name?"). Until now every sound waited
+// for stage 3: all 26 big letters, then 20 little ones.
+//  • Knows its name = the big letter's card is out of learning (shown its 5 days) AND right since: it has moved up from the
+//    ladder's first step, or has a right answer on it. A miss that drops it back waits for the next right one.
+//  • Never more new cards than before. A new sound only takes a place that is opening in this save: the big letters (stage 1) or
+//    little letters (stage 2) and the sounds share the one "new cards at a time" number, and they take turns, one sound, one letter.
+//    So a child partway through gets the sounds one by one, in ABC order, and every card already passed off stays as it is.
+//  • Stage 3 is unchanged: it starts whatever sounds are left. A child on a custom path keeps the path's own order.
+//  • The old order: unitStudies/<unit>/kidStage/<kid>/soundsLast = true (the switch on the kid's row in Units; back on removes it).
+//  • A sound card shows the big letter beside the little one until the child has passed off the little letter.
+//  Runs inside the drill's Save and the paper drill's (after GATESTART), on cards not written yet, so it adds no write of its own
+//  but the deck's settings, once. More: NOTES_app_blocks.md § SOUNDSOON.
+const SSO_DECK="Letter Sounds";
+function ssoUnit(kid){ const us=((typeof unitStudies!=="undefined"&&unitStudies)||{}), id=Object.keys(us).find(k=>us[k]&&us[k].starter==="letters_path"&&(us[k].enrolled||{})[kid]&&(us[k].kidStage||{})[kid]); return id?us[id]:null; }
+function ssoCan(u,kid){ const ks=u&&(u.kidStage||{})[kid]; return !!(ks&&(u.enrolled||{})[kid]&&(Number(ks.stage)===1||Number(ks.stage)===2)&&!(ks.route&&typeof ks.route==="object")&&(u.decks||[]).some(d=>d&&d.key===SSO_DECK)); }
+function ssoOn(u,kid){ return ssoCan(u,kid)&&u.kidStage[kid].soundsLast!==true; }
+function ssoKnows(it,ladder){ return !!(it&&it.status==="active"&&(it.tier!==(ladder||[])[0]||(it.consecutive_correct||0)>0)); }
+// The sound cards that may start now, in the big letters' own order.
+function ssoWaiting(u,items,ladder){
+  const by={}; items.forEach(i=>{ if(i&&(i.subject==="Letters"||i.subject===SSO_DECK)) by[i.subject+"|"+i.prompt]=i; });
+  const snd={}; ((u.decks||[]).find(d=>d&&d.key===SSO_DECK).cards||[]).forEach(c=>{ if(c&&/^[a-z] sound$/.test(c.name)) snd[c.name.charAt(0)]=c; });
+  return "abcdefghijklmnopqrstuvwxyz".split("").filter(l=>snd[l]&&!by[SSO_DECK+"|"+l+" sound"]&&ssoKnows(by["Letters|"+l.toUpperCase()],ladder)).map(l=>snd[l]);
+}
+function ssoAfterScores(kid,items,due,scores,minted,_jset){
+  const u=ssoUnit(kid); if(!ssoOn(u,kid)) return 0;
+  const main=Number(u.kidStage[kid].stage)===1?"Letters":"Lowercase", grp=[main,SSO_DECK], learn=()=>items.filter(i=>i&&i.status==="introduction"&&grp.indexOf(i.subject)>=0).length;
+  const wait=ssoWaiting(u,items,_jset.ladder), fresh=minted.filter(i=>i.status==="introduction"&&grp.indexOf(i.subject)>=0);
+  const done=due.filter(d=>{ if(scores[d.id]!=="shown") return false; const i=items.find(x=>x&&x.id===d.id); return !!(i&&i.subject===SSO_DECK&&i.status==="active"); });   // a sound that finished learning in this save
+  if(!wait.length&&!done.length) return 0;   // exactly as before
+  let slots=fresh.length+done.length; if(!slots) return 0;
+  fresh.forEach(f=>{ items.splice(items.indexOf(f),1); minted.splice(minted.indexOf(f),1); });   // not written yet
+  slots=Math.min(slots,mastIntroMaxFor(main,_jset)-learn());
+  const had=items.filter(i=>i&&grp.indexOf(i.subject)>=0); let last=had.length?had[had.length-1].subject:main, n=0;
+  const sound=()=>{ const c=wait.shift(); if(!c) return null; const it=mastMintFromBank(SSO_DECK,c.name,items); it.answer=String(c.def); it.review_mode="flash"; n++; return it; };
+  const letter=()=>{ const have=new Set(items.filter(i=>i&&i.subject===main).map(i=>i.prompt)), nm=mastBankEligible(kid,main).find(x=>!have.has(x)); return nm?mastMintFromBank(main,nm,items):null; };
+  for(;slots>0;slots--){ const it=last===SSO_DECK?(letter()||sound()):(sound()||letter()); if(!it) break; items.push(it); minted.push(it); last=it.subject; }
+  if(n) ssoSettings(kid,u);
+  return n;
+}
+// The deck's own settings, the first time (what stage 3 would write): how its cards turn, its number at a time, its how-to line.
+function ssoSettings(kid,u){
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}), d=(u.decks||[]).find(x=>x&&x.key===SSO_DECK), t=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO[SSO_DECK], up={};
+  const put=(f,v)=>{ const o=st[f]||(st[f]={}); if(o[SSO_DECK]==null){ o[SSO_DECK]=v; up[f+"/"+(typeof haKey==="function"?haKey(SSO_DECK):SSO_DECK)]=v; } };
+  put("cat_modes",d.mode||"flip"); put("cat_intro_max",d.introCap||2);
+  if(t&&!(st.cat_instructions||{})[SSO_DECK]&&!(st.cat_instructions_kid||{})[SSO_DECK]){ put("cat_instructions",t.main); put("cat_instructions_kid",t.kid); }
+  if(Object.keys(up).length&&typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("mastery/"+kid+"_settings").update(up);
+}
+function ssoToggle(unitId,kid){
+  if(!(typeof momHere==="function"&&momHere())) return; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; if(!ssoCan(u,kid)) return;
+  const ks=u.kidStage[kid], last=ks.soundsLast!==true; if(last) ks.soundsLast=true; else delete ks.soundsLast;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/soundsLast").set(last?true:null);
+  renderAll();
+}
+function ssoRowHtml(u,kid,isMom){
+  if(!isMom||!u||u.starter!=="letters_path"||!ssoCan(u,kid)) return ""; const on=ssoOn(u,kid);
+  return '<div class="sso-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;color:#374151">'+(on?'\u{1F50A} Each letter\u2019s sound comes soon after its name':'\u{1F50A} Sounds wait until the little letters are done')+'</span>'+
+    '<button onclick="ssoToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'Keep sounds for the end instead':'Start each sound sooner')+'</button></div>';
+}
+// "a" → "Aa" on a sound card until the little letter is passed off
+function ssoFace(l){ try{ const v=masteryData[masteryKid], a=Array.isArray(v)?v:Object.values(v||{}); return a.some(i=>i&&i.subject==="Lowercase"&&i.prompt===l&&i.status==="active")?l:l.toUpperCase()+l; }catch(e){ return l; } }
+// SOUNDSOON_END
 function mastSaveResults(){
   mastSaveAsking=false;
   const pn=mastGetPrintNum();
@@ -102042,6 +102106,7 @@ function mastSaveResults(){
   const _applied=mastApplyScores(items,due,mastLogScores,pn,_jset,{prevShown:_prevShown,autoPull:true,chain:true});
   const touched=_applied.touched, minted=_applied.minted;
   if(_jset.auto_pull){ try{ mastGateStart(masteryKid,items,minted,_jset); }catch(e){} }   // GATESTART
+  if(_jset.auto_pull&&typeof ssoAfterScores==="function"){ try{ ssoAfterScores(masteryKid,items,due,mastLogScores,minted,_jset); }catch(e){} }   // 🔊 SOUNDSOON
   try{ if(typeof wwAfterDrill==="function") wwAfterDrill(masteryKid,items,due,mastLogScores,touched); }catch(e){}   // 🏋️ WORDWORKOUT
   try{ if(typeof mpAfterDrill==="function") mpAfterDrill(masteryKid,items,due,mastLogScores,touched); }catch(e){}   // 🎮 MISSPLAY: misses join the practice list
   let changes=_applied.changes;
@@ -116420,6 +116485,7 @@ function pdSave(){
     const prevShown=new Set(((prev&&prev.items)||[]).filter(x=>x&&x.result==="shown").map(x=>x.id));
     const ap=mastApplyScores(items,due,scores,pn,_jset,{prevShown:prevShown,autoPull:true,chain:true});
     if(_jset.auto_pull){ try{ mastGateStart(kid,items,ap.minted,_jset); }catch(e){} }
+    if(_jset.auto_pull&&typeof ssoAfterScores==="function"){ try{ ssoAfterScores(kid,items,due,scores,ap.minted,_jset); }catch(e){} }   // 🔊 SOUNDSOON
     try{ if(typeof wwAfterDrill==="function") wwAfterDrill(kid,items,due,scores,ap.touched); }catch(e){}
     const di=[]; let c=0,m=0,cl=0,sh=0;
     due.forEach(d=>{ const sc=scores[d.id]; if(!sc) return;
