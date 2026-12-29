@@ -2193,7 +2193,9 @@ one, two cards each). notebooks.js only, one block right after `NB_GEOM78_END`; 
 - **When**: only while the page has one or two boxes (a child with cards of one or two kinds). Three boxes: untouched.
 - **What it adds** (never a new card or a new kind of question):
   - 🔁 *Once more, with new numbers*: a page with ONE box gets the same kind of box again from the page's own box maker
-    (`mfAgain`, a seed made from the first box's answers, so the same week builds the same page). Its answers go on the
+    (`mfAgain`, a seed made from the first box's answers, so the same week builds the same page). It never asks one of the
+    first box's questions again: it takes the first try that repeats nothing, and with a small pool of numbers trades a
+    repeated cell for the same-place cell of another try (checked: every kind, 40 weeks, 3,040 boxes, no repeat). Its answers go on the
     parent guide line ("Once more box: …"), never on the child's page.
   - ✍️ *Now you*: two cells, each a line and a dashed box to work in. One kind on the page: that kind's two lines (a problem
     of the child's own, then a real thing to find and work out). Two kinds: the first kind's own line and the second kind's

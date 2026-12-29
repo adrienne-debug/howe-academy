@@ -23,7 +23,7 @@ const A0 = SRC.indexOf("  // MATHFILL_START"), A1 = SRC.indexOf("  // MATHFILL_E
 ok("one marked block, right after the 7th–8th shapes block", A0 > 0 && A1 > A0 && SRC.indexOf("  // MATHFILL_START", A0 + 5) < 0 && SRC.slice(0, A0).endsWith("  // NB_GEOM78_END\n"));
 ok("dated, with her words and the walk's finding", /Adrienne 2026-12-28/.test(BLK) && /Yes, fix those three/.test(FLAT) && /fuller math pages in week one/.test(FLAT) && /mostly empty in week one \(two cards each\)/.test(FLAT) && /2026-12-18/.test(BLK));
 ok("no DOM, no Firebase, no window, no storage", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
-ok("the fixture takes out exactly the block, and nothing outside it names its pieces", OLD.length === SRC.length - BLK.length - "  // MATHFILL_END\n".length && !/\bmf(On|Again|Fill|Wrap)\b|MF_(BANDS|RPN|BFN|NOTE|SHOW_MIN|NOW_MIN)|MATHFILL/.test(OLD));
+ok("the fixture takes out exactly the block, and nothing outside it names its pieces", OLD.length === SRC.length - BLK.length - "  // MATHFILL_END\n".length && !/\bmf(On|Again|Fill|Wrap)\b|MF_(BANDS|RPN|BFN|NOTE|NUM|SHOW_MIN|NOW_MIN)|MATHFILL/.test(OLD));
 ok("the forbidden emoji is not in the block", BLK.indexOf("\u{1F500}") < 0);
 ok("no child's or family's name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(code(BLK)));
 
@@ -69,6 +69,17 @@ console.log("(b) Before algebra");
   ok(g + "th: same name, same tag, one page, and the same week builds the same page twice", pagesOf(o.student).filter((x) => x.name === "Before algebra").length === 1 && pagesOf(o.student).length === pagesOf(o0.student).length && page(NB.generate(kid, c), "Before algebra") === p);
   ok(g + "th: another week brings other numbers in both boxes", (() => { const p2 = page(NB.generate(kid, Object.assign({}, c, { weekNum: "week2" })), "Before algebra"); return count(p2, "mf-again") === 1 && text(p2.slice(p2.indexOf("bfn-box"), p2.indexOf("mf-slot"))) !== text(p.slice(p.indexOf("bfn-box"), p.indexOf("mf-slot"))); })());
 });
+
+{
+  // the second round never asks what the first round asked (her main chat's promise to her 2026-12-28: "the 'new numbers' box repeats two problems", fixed first)
+  const SETS = [["square numbers", A7], ["powers", A8], ["square roots", [["Algebra Steps", "What does \u221a49 ask?", "What number times itself makes 49"]]], ["rational or irrational", [["Algebra Steps", "Is \u221a2 rational or irrational?", "Irrational"]]],
+    ["words into numbers", [["Before Algebra", "Write it with numbers: 4 times the sum of 6 and 15", "4 \u00d7 (6 + 15)"]]], ["like terms", [["Before Algebra", "Simplify 2x + 3x", "5x"]]]];
+  SETS.forEach(([nm, rows]) => { const bad = []; let seen = 0;
+    for (let wk = 1; wk <= 40; wk++) { const o = NB.generate("sam", ctxFor("sam", "7", rows, { weekNum: "week" + wk })), g = guideOf(o, "Before algebra — only"), m = /Answers, box by box: \(1\) ([^]*?)\. Once more box: ([^]*?)\. The ✍️ Now you/.exec(g); if (!m) continue; seen++;
+      const first = m[1].split(" · "), second = m[2].split(" · ").filter((x) => !/^circled: /.test(x)), q = (x) => x.split(/ = |: | (?=[RI]$)/)[0];
+      if (second.some((x) => first.map(q).indexOf(q(x)) >= 0) || second.map(q).some((x, i, all) => all.indexOf(x) !== i)) bad.push([wk, m[1], m[2]]); }
+    ok("40 weeks of " + nm + ": Once more never asks one of the first box's questions again, and asks nothing twice", seen === 40 && bad.length === 0, [seen, bad[0]]); });
+}
 
 console.log("(c) Ratios and percents");
 [["sam", "7", R7, "prop", "proportion"], ["tess", "8", R8, "rate", "unit rate"]].forEach(([kid, g, rows, kind, word]) => {

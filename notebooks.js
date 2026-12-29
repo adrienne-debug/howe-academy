@@ -15777,13 +15777,32 @@
   };
   var MF_SHOW_MIN = 470, MF_NOW_MIN = 190;   // px of room left on the real sheet: under these the browser leaves the box out
   // the very same kind of box again with other numbers (a page with one box only); null when the maker gives the same box back
+  var MF_NUM = /[0-9\u00b2\u00b3\u00b9\u2070-\u2079\u221a\u221b\u03c0\u00bc-\u00be\u2150-\u215e]/;
   function mfAgain(w, boxFn) {
     if (w.boxes.length !== 1) return null;
     var b = w.boxes[0], h = 0, i, nb; for (i = 0; i < String(b.ans).length; i++) h = (h * 31 + String(b.ans).charCodeAt(i)) % 9973;
-    var had = String(b.ans).split(" \u00b7 "), best = null, bestN = 1e9;   // of six tries, the box that repeats the fewest of the first box's questions
-    for (i = 0; i < 6; i++) { nb = boxFn(b.kind, b.v, 1009 + h + i * 131); if (!nb || !Array.isArray(nb.cells) || !nb.cells.length || nb.ans === b.ans) continue;
-      var same = String(nb.ans).split(" \u00b7 ").filter(function (x) { return had.indexOf(x) >= 0; }).length; if (same < bestN) { bestN = same; best = nb; } }
+    // of up to four hundred tries (most kinds need one or two), the first box that asks none of the first box's questions again (else the one that repeats the fewest).
+    // A question is a cell's own words with a number in them (MF_NUM: digits, little raised numbers, a root sign, pi, a fraction) (a bare grid or a row of blanks is not one), or a line of the answers.
+    var words = function (c) { return String(c).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); };
+    var asked = function (bx) { return bx.cells.map(words).filter(function (t) { return MF_NUM.test(t); }).concat(String(bx.ans).split(" \u00b7 ").filter(function (t) { return MF_NUM.test(t) && t.length > 5; })); };
+    var had = asked(b), best = null, bestN = 1e9;
+    for (i = 0; i < 400 && bestN > 0; i++) { nb = boxFn(b.kind, b.v, 1009 + (h * 7919 + i * 104729 + i * i * 3301) % 999983); if (!nb || !Array.isArray(nb.cells) || !nb.cells.length || nb.ans === b.ans) continue;
+      var same = asked(nb).filter(function (x) { return had.indexOf(x) >= 0; }).length; if (same < bestN) { bestN = same; best = nb; } }
     if (!best) return null;
+    // a small pool of numbers can still leave a repeat: when every cell has its own answer, trade each repeated cell for the
+    // cell in the same place of another try that asks something neither box has yet
+    var parts = String(best.ans).split(" \u00b7 ");
+    if (bestN > 0 && parts.length === best.cells.length) {
+      var cells = best.cells.slice(), mine = cells.map(words);
+      cells.forEach(function (c, p) {
+        if (!MF_NUM.test(mine[p]) || had.indexOf(mine[p]) < 0) return;
+        for (var t = 0; t < 400; t++) { var o = boxFn(b.kind, b.v, 2003 + (h * 6007 + t * 15485863 + p * 7907) % 999983), op = o && Array.isArray(o.cells) ? String(o.ans).split(" \u00b7 ") : [];
+          if (!o || o.cells.length !== cells.length || op.length !== cells.length) continue;
+          var wt = words(o.cells[p]); if (had.indexOf(wt) >= 0 || had.indexOf(op[p]) >= 0 || mine.indexOf(wt) >= 0) continue;
+          cells[p] = o.cells[p]; parts[p] = op[p]; mine[p] = wt; return; }
+      });
+      best = { kind: best.kind, v: best.v, label: best.label, cells: cells, ans: parts.join(" \u00b7 ") };
+    }
     var cut = String(best.label).indexOf(" \u2014 ");
     return { kind: best.kind, v: best.v, label: "\ud83d\udd01 Once more, with new numbers" + (cut >= 0 ? String(best.label).slice(cut) : ""), cells: best.cells, ans: best.ans };
   }
