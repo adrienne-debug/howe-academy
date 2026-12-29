@@ -85328,6 +85328,127 @@ if(typeof gruRowHtml==="function"){ const _plcGruRow=gruRowHtml, _plcGruPlan0=gr
 if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pkuPlan;
   pkuRowHtml=function(kid){ const base=_plcPkuRow(kid); let door=""; try{ if(_plcPkuPlan0(kid).length||Object.keys(plcSaved(kid)).length) door=plcRowHtml(kid); }catch(e){} return door+base; }; }
 // PLACECHECK_END
+// PLACE78_START — 🧭 the placement checks reach inside the 7th and 8th grade stages, so a stronger child starts further along
+// (Adrienne 2026-12-28, asked what keeps 7th and 8th at about 7.5 of 10 — "placement that can start a stronger child further
+// along": "Yes, fix those three"). The 7th–8th new-family walk of 2026-12-28 found that a child who knew every step of a check
+// landed on the first 7th–8th stage of the unit and never deeper, because the checks stopped asking at 6th grade work. For an
+// 8th grader it was worse: knowing everything put spelling, before algebra and measuring BELOW the 8th grade start, Money at a
+// 3rd grade stage, and left Shapes not started at all. Now:
+//  • MORE STEPS (P78_MORE): five lines of the checks go on through the 7th and 8th grade stages, a step for each stage or two,
+//    in the units' own order: before algebra 11–17, spelling 17–24, upper grammar 12–17, shapes 11–20, measuring and graphs
+//    22–29. They are added to PLC_CHECKS here, at the end of their lines, so the check's own walk (plcStep: known → the next
+//    step up, not known → the step below) carries a stronger child up and a weaker one down with nothing else changed. A 7th
+//    grader starts at the first 7th grade step, an 8th grader at the first 8th grade step. The ratio line and the lines and
+//    functions line already ask their 7th–8th stages.
+//  • KNOWS IT ALL: a child who knows every step of one of these lines now really has been asked the last stage, so the unit
+//    is not started, as for every other check.
+//  • NEVER BELOW THE GRADE'S OWN START (7th and 8th graders): where a line stops asking early and the unit goes on with
+//    things to know (Money: the check asks coins and making change, the unit goes on to banks and paychecks), "knows it all"
+//    starts the unit at the grade's own stage, not at the first stage after the last one asked.
+//  • A PARENT'S-CHOICE STAGE IS NEVER A PLACEMENT (her rule 2026-12-28: "those should never go in unless a parent has actually
+//    seen them and said, yes, please add"). No step names one; and if a result ever points at one, it moves to the next stage
+//    that is not parent's choice, or starts nothing. test_place78.js checks every step and every unit.
+//  • A RESULT SAVED BEFORE THIS (it says "knew every step" of the shorter line) means what it meant then: the child was asked
+//    up to 6th grade work, so the unit starts where it did before. A result saved from now on carries a small mark, x78:1, in
+//    the same record (notebookSettings/<kid>/setup/placement/<check>, the check's own one targeted write, Mom only, never in a
+//    dry run), which says the longer line was asked. Nothing else is written, and a child already in a unit is never moved.
+// A unit goes by its plain name, as in the checks' own table. Vocabulary, reading skills, science, history and the other
+// things-to-know units still start at the grade's stage (PLC_NOCHECK): the Check-up on the Units tab finds what a child knows there.
+const P78_GRADES={ "7":1, "8":1 };
+const P78_MORE={
+  "math/algebra":{unit:"before algebra",last:17,rungs:[
+    ["squares",8,"Square numbers and square roots","Ask each one, or let {kid} read it.",[["What is 12²?","144"],["What is √81?","9"],["Which two whole numbers is √20 between?","4 and 5"],["Is 64 a square number?","yes (8 × 8)"]],[["before algebra",11]]],
+    ["likeTerms",8,"Like terms with negatives","Give {kid} paper and a pencil.",[["Simplify 2x − 7x + 4.","−5x + 4"],["Multiply it out: 5(2y − 3).","10y − 15"],["Simplify 3(x + 2) + 4x.","7x + 6"],["Take out the common factor: 8n − 20.","4(2n − 5)"]],[["before algebra",12]]],
+    ["twoStep",8,"Two-step equations","Give {kid} paper and a pencil.",[["Solve 4x + 7 = 31.","x = 6"],["Solve 3n + 10 = 1.","n = −3"],["Solve 2(y + 9) = 40.","y = 11"],["Solve 2x + 3x = 35.","x = 7"]],[["before algebra",13]]],
+    ["inequal",8,"Solving inequalities","Give {kid} paper and a pencil.",[["Solve x + 4 > 10.","x > 6"],["Solve 4a − 6 > 18.","a > 6"],["Solve −2x > 8.","x < −4 (the sign flips)"],["Is 3 a solution of 2x + 1 > 9?","no (the left side comes to 7)"]],[["before algebra",14]]],
+    ["expoRules",9,"Exponent rules","Give {kid} paper and a pencil.",[["Write 2³ × 2⁴ as one power.","2⁷"],["Write x⁷ ÷ x² as one power.","x⁵"],["What is 9⁰?","1"],["Write 2⁻³ without a negative exponent.","1 over 8"]],[["before algebra",15]]],
+    ["sciNote",9,"Scientific notation","Give {kid} paper and a pencil.",[["Write 62,000,000 in scientific notation.","6.2 × 10⁷"],["Write 2.5 × 10³ as a plain number.","2,500"],["Write 0.003 in scientific notation.","3 × 10⁻³"],["Which is bigger, 9 × 10² or 1 × 10³?","1 × 10³"]],[["before algebra",16]]],
+    ["irrational",9,"Numbers that never end","Ask each one, or let {kid} read it.",[["Is √2 rational or irrational?","irrational"],["Is −5 rational or irrational?","rational"],["What are the two solutions of x² = 81?","9 and −9"],["Which is bigger, √50 or 7?","√50 (7 is √49)"]],[["before algebra",17]]]
+  ]},
+  "spelling/dictate":{unit:"spelling",last:24,rungs:[
+    ["spBlend",8,"Beginnings that blend in","Say each word for {kid} to write.",["accompany","attract","collapse","opportunity","sufficient"],[["spelling",17]]],
+    ["spAlike",8,"Endings that sound alike","Say each word for {kid} to write.",["financial","essential","suspicious","nutritious","noticeable"],[["spelling",18]]],
+    ["spChange",8,"Letters that change in the word family","Say each word for {kid} to write.",["description","persuasion","omission","repetition","maintenance"],[["spelling",19]]],
+    ["spGreek2",8,"More Greek word parts","Say each word for {kid} to write.",["psychology","thermometer","symmetry","architect","atmosphere"],[["spelling",20]]],
+    ["spLatin",9,"More Latin roots","Say each word for {kid} to write.",["manuscript","audience","credible","pedestrian","manufacture"],[["spelling",21]]],
+    ["spFrench",9,"Words from French","Say each word for {kid} to write.",["parachute","technique","bouquet","camouflage","silhouette"],[["spelling",22]]],
+    ["spMixed",9,"Words that get mixed up","Say each word and the words after it, so {kid} knows which one you mean.",["loose (a loose tooth)","quite (quite cold)","advice (good advice)","breath (take a breath)","conscience (a clear conscience)"],[["spelling",23]]],
+    ["spHardest",9,"Hardest words","Say each word for {kid} to write.",["receipt","mortgage","occurrence","perseverance","unnecessary"],[["spelling",24]]]
+  ]},
+  "grammar/grammar":{unit:"language arts: upper steps",last:17,rungs:[
+    ["sentKinds",8,"Simple, compound and complex sentences","Ask each one, or let {kid} read it.",[["Simple, compound or complex: The old bridge creaked, but it held.","compound"],["Simple, compound or complex: Maya and her brother raked the leaves.","simple"],["Simple, compound or complex: The puppy slept until the doorbell rang.","complex"],["Join the two with because: Eli wore a coat. The wind was cold.","Eli wore a coat because the wind was cold."]],[["language arts: upper steps",12]]],
+    ["phrases",8,"Phrases and clauses","Ask each one, or let {kid} read it.",[["Phrase or clause: under the old bridge","phrase"],["Phrase or clause: because the bridge was old","clause"],["Find the adverb clause: If the lake freezes, we can skate.","If the lake freezes"],["What kind of clause does the job of a noun, as in: I know that you tried.","a noun clause"]],[["language arts: upper steps",13]]],
+    ["fourKinds",8,"The four kinds of sentence","Ask each one, or let {kid} read it.",[["Which of the four kinds of sentence: When the power went out, we lit candles, and Dad told stories.","compound-complex"],["Which of the four kinds of sentence: Although it was late, nobody wanted to go home.","complex"],["Which fits: The trail was steep, (but, so) we stopped to rest.","so"],["Which fits: You may not go outside (unless, because) you finish your chores.","unless"]],[["language arts: upper steps",14]]],
+    ["moods",9,"Verb moods","Ask each one, or let {kid} read it.",[["Which verb mood: Please pass the salt.","imperative (a command)"],["Which verb mood: The library closes at five.","indicative (it states a fact)"],["Which fits: If I (was, were) you, I would wait.","were"],["Fix the shift: Mia wrote the story, and the pictures were drawn by Leo.","Mia wrote the story, and Leo drew the pictures."]],[["language arts: upper steps",15]]],
+    ["ellipsis",9,"The ellipsis","Ask each one, or let {kid} read it.",[["What does an ellipsis look like?","three dots"],["A pause, or words left out: I was sure I locked the door ... or did I?","a pause"],["A pause, or words left out: The rule reads, All books ... must be returned by Friday.","words left out"],["What two jobs does an ellipsis do?","it shows a pause, or that words were left out"]],[["language arts: upper steps",16]]],
+    ["coordAdj",9,"Commas between describing words","Ask each one, or let {kid} read it.",[["Where does the comma go: It was a cold windy night.","after cold"],["Comma or no comma: three red apples","no comma"],["Where does the comma go: The loud crowded gym made my ears ring.","after loud"],["Comma or no comma: an old wooden bridge","no comma"]],[["language arts: upper steps",17]]]
+  ]},
+  "life/shapes":{unit:"shapes",last:20,rungs:[
+    ["circleParts",8,"Parts of a circle","Ask each one out loud.",[["What do we call the distance across a circle through its center?","the diameter"],["What do we call the distance around a circle?","the circumference"],["A circle has a radius of 7 units. How long is its diameter?","14 units"],["A circle has a diameter of 12 units. How long is its radius?","6 units"]],[["shapes",11]]],
+    ["anglePairs",8,"Missing angles and angle pairs","Give {kid} paper and a pencil.",[["Two angles make a straight line and one is 110 degrees. How big is the other?","70 degrees"],["A right triangle has one angle of 48 degrees. How big is its third angle?","42 degrees"],["What is the complement of a 30 degree angle?","60 degrees"],["Two lines cross and one angle is 50 degrees. How big is the angle across from it?","50 degrees"]],[["shapes",12]]],
+    ["circlePi",8,"Circles and pi","Give {kid} paper and a pencil.",[["What number do you get when you divide the distance around any circle by the distance across it?","pi"],["Leave pi in the answer: what is the circumference of a circle with a radius of 3 units?","6π units"],["Leave pi in the answer: what is the area of a circle with a radius of 3 units?","9π square units"],["Use 3.14 for pi: what is the circumference of a circle with a diameter of 20 units?","62.8 units"]],[["shapes",14]]],
+    ["slices",8,"Slices of solids","Ask each one out loud.",[["A cube is sliced level with its base. What shape is the slice?","a square"],["A cylinder is sliced straight down through its top and base. What shape is the slice?","a rectangle"],["A cone is sliced straight down through its tip. What shape is the slice?","a triangle"],["Where do you slice a sphere to get the biggest circle?","through its center"]],[["shapes",15]]],
+    ["moves",9,"Flips, turns and slides","Give {kid} paper and a pencil.",[["What is the math word for a flip?","a reflection"],["The point (5, 6) slides 2 left and 3 down. Where does it land?","(3, 3)"],["The point (3, 2) is flipped over the x-axis. Where does it land?","(3, −2)"],["Does a slide, a flip or a turn change the size of a shape?","no"]],[["shapes",16]]],
+    ["similar",9,"Similar shapes","Give {kid} paper and a pencil.",[["A side of 4 units is made 3 times as big. How long is the new side?","12 units"],["A side grows from 5 units to 20 units. What is the scale factor?","4"],["Do similar shapes have equal angles?","yes"],["Two similar triangles: sides of 2 and 5 units on the small one match sides of 6 and how many units on the big one?","15 units"]],[["shapes",17]]],
+    ["parallel",9,"Parallel lines and angles","Give {kid} paper and a pencil.",[["A line crosses two parallel lines and one angle is 105 degrees. How big is its corresponding angle?","105 degrees"],["A line crosses two parallel lines and one inside angle is 125 degrees. How big is the inside angle on the same side?","55 degrees"],["A triangle has inside angles of 50 and 60 degrees. How big is the outside angle at the third corner?","110 degrees"],["What do the outside angles of any polygon add up to?","360 degrees"]],[["shapes",18]]],
+    ["pythag",9,"The Pythagorean theorem","Give {kid} paper and a pencil.",[["A right triangle has legs of 3 and 4 units. How long is the longest side?","5 units"],["A right triangle has a longest side of 13 units and one leg of 5 units. How long is the other leg?","12 units"],["Is a triangle with sides of 5, 6 and 7 units a right triangle?","no (25 + 36 is not 49)"],["The foot of a ladder is 6 feet from a wall and its top is 8 feet up the wall. How long is the ladder?","10 feet"]],[["shapes",19]]],
+    ["roundVolume",9,"Volume of cylinders, cones and spheres","Give {kid} paper and a pencil.",[["Leave pi in the answer: what is the volume of a cylinder with a radius of 2 units and a height of 5 units?","20π cubic units"],["Leave pi in the answer: what is the volume of a cone with a radius of 3 units and a height of 4 units?","12π cubic units"],["Leave pi in the answer: what is the volume of a sphere with a radius of 3 units?","36π cubic units"],["A cone and a cylinder have the same base and the same height. The cone holds what fraction of the cylinder?","one third"]],[["shapes",20]]]
+  ]},
+  "life/measure":{unit:"measure",last:29,rungs:[
+    ["chanceWords",8,"Chance words","Ask each one out loud.",[["Which chance word means it can never happen?","impossible"],["You roll a number cube marked 1 to 6 and get a 7. Is that certain, likely, unlikely or impossible?","impossible"],["A bag has 7 red marbles and 1 yellow marble. Which color are you most likely to pick?","red"],["In that bag, what is the chance of picking the yellow marble?","1 out of 8"]],[["measure",22]]],
+    ["boxPlots",8,"Quartiles and box plots","Give {kid} paper and a pencil.",[["What is the lower quartile of 2, 4, 7, 9, 12, 15 and 20?","4"],["What is the upper quartile of 2, 4, 7, 9, 12, 15 and 20?","15"],["How much of the data is inside the box of a box plot?","the middle half"],["The lower quartile is 14 and the upper quartile is 22. What is the interquartile range?","8"]],[["measure",23]]],
+    ["probability",8,"Probability","Ask each one out loud.",[["A number cube is rolled. What is the probability of rolling a 4?","1 out of 6"],["The probability of winning is 1 out of 4. What is the probability of not winning?","3 out of 4"],["What is the probability of something impossible?","0"],["A spinner has 4 equal parts and 1 is red. In 100 spins, about how many reds do you expect?","about 25"]],[["measure",24]]],
+    ["twoAtOnce",8,"Two things at once","Give {kid} paper and a pencil.",[["How many outcomes are there when you flip 2 coins?","4"],["How many outcomes are there when you pick 1 of 3 shirts and 1 of 4 pants?","12"],["Two coins are flipped. What is the probability of 2 heads?","1 out of 4"],["A coin is flipped and a number cube is rolled. What is the probability of heads and a 6?","1 out of 12"]],[["measure",25]]],
+    ["sampling",8,"Sampling","Ask each one out loud.",[["What do we call a sample where everyone has the same chance of being picked?","a random sample"],["In a random sample of 50 students, 10 walk to school. About how many of 400 students walk to school?","about 80"],["Which usually gives a better prediction, a bigger random sample or a smaller one?","a bigger one"],["In a random sample of 25 marbles, 10 are red. About how many of 500 marbles are red?","about 200"]],[["measure",26]]],
+    ["twoGroups",8,"Comparing two groups","Ask each one out loud.",[["To compare two groups fairly, what two things do you compare?","their centers and their spreads"],["Class A jumped 5, 7 and 9 times. What is the mean?","7"],["Class A has a mean of 7 jumps and Class B a mean of 10. Which class jumped more on average?","Class B"],["On two box plots, one box is much wider than the other. Which group is more spread out?","the one with the wider box"]],[["measure",27]]],
+    ["scatter",9,"Scatter plots","Ask each one out loud.",[["What kind of graph shows two measurements for each thing as one dot?","a scatter plot"],["As the temperature goes up, the cups of cocoa sold go down. Is the association positive or negative?","negative"],["The dots show no pattern at all. What kind of association is that?","no association"],["A line of best fit is height = 20 + 3 × weeks. What height does it predict for 6 weeks?","38"]],[["measure",28]]],
+    ["twoWay",9,"Two-way tables","Give {kid} paper and a pencil.",[["What kind of table sorts things by two questions at once?","a two-way table"],["A row of a two-way table has a total of 40 and one of its two boxes says 25. What does the other box say?","15"],["40 of the 50 students with a curfew do chores. What percent is that?","80 percent"],["30 of 60 boys and 45 of 60 girls play a sport. Which group is more likely to play a sport?","the girls"]],[["measure",29]]]
+  ]}
+};
+// the steps join their lines once; each line remembers how long it was, and what it said about "knows it all", before this block
+const P78_OLD={};   // "check/line" → { n: the number of steps before, ends: the last stage it asked before (null = it named none) }
+if(typeof PLC_CHECKS!=="undefined") Object.keys(P78_MORE).forEach(function(k){
+  const ck=k.split("/"), c=plcCheck(ck[0]), l=c&&c.lines.find(function(x){ return x.key===ck[1]; }), m=P78_MORE[k]; if(!l||P78_OLD[k]) return;
+  P78_OLD[k]={n:l.rungs.length,ends:(l.ends&&typeof l.ends[m.unit]==="number")?l.ends[m.unit]:null};
+  m.rungs.forEach(function(r){ l.rungs.push(r); });
+  l.ends=Object.assign({},l.ends); l.ends[m.unit]=m.last;
+});
+// a stage a placement may point at: one that is not a parent's-choice stage
+function p78Open(id,stage){
+  try{ const u=plcUnitSrc(id), sd=u&&(u.stages||[]).filter(function(s){ return s&&Number(s.n)===Number(stage); })[0]; if(!sd) return true;
+    return !(/parent[’']s choice/i.test(String(sd.label||""))||/parent/i.test(String(sd.pick||""))); }catch(e){ return true; } }
+// the stage the grade itself starts this unit at, for a 7th or 8th grader; 0 = none
+function p78GradeStage(kid,id){
+  try{ const g=String((nbLevelGrade(kid)||{}).key||""); if(!P78_GRADES[g]) return 0; const u=plcCode(id), a=u&&u.gradeStart&&u.gradeStart[g]; return (a&&Number(a.stage))||0; }catch(e){ return 0; } }
+// was this child's saved result on this line given before the line grew? (it says "knew every step", with no mark)
+function p78OldTop(kid,check,line){
+  try{ if(!P78_OLD[check.key+"/"+line.key]) return false; const rec=plcSaved(kid)[check.key]; return !!(rec&&rec.r&&rec.r[line.key]==="top"&&!rec.x78); }catch(e){ return false; } }
+if(typeof PLC_CHECKS!=="undefined"){
+  const p78At0=plcAt, p78Stages0=plcStages, p78Next0=plcNextStage, p78Write0=plcWrite;
+  // an older "knew every step" points at the first new step, which is the stage it started before
+  plcAt=function(kid,check,line){ return p78OldTop(kid,check,line)?P78_OLD[check.key+"/"+line.key].n:p78At0(kid,check,line); };
+  // the stage after the last one asked is never a parent's-choice stage
+  plcNextStage=function(id,after){ let n=p78Next0(id,after); for(let i=0;n!=null&&!p78Open(id,n)&&i<60;i++) n=p78Next0(id,n); return n; };
+  plcStages=function(kid){
+    const map=p78Stages0(kid);
+    try{
+      // an older result on a line that named no last stage said "knows it": it still does
+      Object.keys(P78_OLD).forEach(function(k){ const ck=k.split("/"), c=plcCheck(ck[0]), l=c&&c.lines.find(function(x){ return x.key===ck[1]; }); if(!l||P78_OLD[k].ends!=null||!p78OldTop(kid,c,l)) return;
+        const id=plcUnitId(P78_MORE[k].unit); if(id&&map[id]&&map[id].line===l.key) map[id]={check:c.key,line:l.key,past:true}; });
+      Object.keys(map).forEach(function(id){ const e=map[id]; if(!e||e.past||typeof e.stage!=="number") return;
+        // a parent's-choice stage is never a placement: the next open stage, or nothing
+        if(!p78Open(id,e.stage)){ const nx=plcNextStage(id,e.stage); if(nx==null){ map[id]={check:e.check,line:e.line,past:true}; return; } e.stage=nx; }
+        // 7th and 8th graders: "knows every step" of a line that stops asking early never starts below the grade's own stage
+        const c=plcCheck(e.check), l=c&&c.lines.find(function(x){ return x.key===e.line; }); if(!l) return;
+        if(plcAt(kid,c,l)>=l.rungs.length||p78OldTop(kid,c,l)){ const gs=p78GradeStage(kid,id); if(gs>e.stage&&p78Open(id,gs)&&_ustCards(plcUnitSrc(id),gs).length) e.stage=gs; }
+      });
+    }catch(e){}
+    return map;
+  };
+  // a result saved from now on says the longer lines were asked
+  plcWrite=function(kid,checkKey,obj){ return p78Write0(kid,checkKey,(obj&&typeof obj==="object")?Object.assign({},obj,{x78:1}):obj); };
+}
+// PLACE78_END
 // MYPAGES_WIRE_START — 📎 My pages, step 2: the add screen and the app's side (Adrienne 2026-12-24: "I would like the option for
 // other parents to add PDF things like how I have them … almost like a builder … a learning page I want the kids to do daily
 // like Lincoln and Ellis"; the same day: "this also needs to be an option for like Julian and for all kids. And this could be a

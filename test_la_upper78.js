@@ -55,7 +55,8 @@ const A = "// LAU78_START", B = "// LAU78_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
 ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_START") && HTML.indexOf(B) < HTML.indexOf("// STARTERUP_START") && HTML.slice(0, HTML.indexOf(A)).endsWith("// LAUPPER_END\n"), "one LAU78 block, inside STARTER_UNITS, right after LAUPPER");
 ok(/Adrienne 2026-12-28/.test(blk) && /2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § LAU78/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with her words and the notes pointer; no Firebase in the block; no 🔀");
-ok(HTML.replace(blk, "") === OLDHTML && OLDHTML.length < HTML.length, "index.html: the block is the only change (no other line of the app)");
+ok(require("./test_fixtures/place78_out.js").out(HTML).replace(blk, "") === OLDHTML && OLDHTML.length < HTML.length,   // 🧭 PLACE78 (2026-12-28) asks about these stages by name in the grammar check: the fixture takes it out first
+   "index.html: the block is the only change (no other line of the app)");
 ok(!/julian|lucy|ellis|lincoln|caleb|taylor/i.test(blk) && !/la_unit|LASTARTER|gradeStart|la_upper_path/.test(blk), "the block names no kid, no grade start, and not the unit's id or the Language Arts card file");
 { const notes = fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8"), nn = fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8");
   ok(/\n## LAU78\n/.test(notes) && notes.indexOf("\n## LAU78\n") > notes.indexOf("\n## LAUPPER\n") && /NB_LAU78/.test(nn), "NOTES_app_blocks.md has its section after LAUPPER's; the notebook notes name NB_LAU78"); }
