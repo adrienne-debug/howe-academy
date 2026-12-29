@@ -15931,34 +15931,34 @@
   // Stage 6, The coordinate grid, and Stage 9, Equations and inequalities. A child who STARTS at one of them held no card
   // the page could read, so no Before algebra page printed until about the sixth card.
   //  • Only when the page would not print at all: the stage's opening cards then count as that stage's own first kind of box
-  //    (L56_LEAD, read off the card's own words), so the page prints with the kind of question the child's cards are about to
+  //    (LD56_LEAD, read off the card's own words), so the page prints with the kind of question the child's cards are about to
   //    ask. It is the same stage of the same unit the child is on, never a later one. A page that prints today is built
   //    exactly as before: the opening cards are read only on a second try, after the first try found nothing.
   //  • A 5th or 6th grader whom the placement check starts further along (the 7th–8th stages) gets the same from the rows
   //    the 7th–8th block already holds for those stages.
-  // 📚 library notebooks of the 5th–6th grade band only (L56_BANDS): every other band and her own four children's notebooks
+  // 📚 library notebooks of the 5th–6th grade band only (LD56_BANDS): every other band and her own four children's notebooks
   // print byte for byte as before. No new page, box, tag, unit or card; reads ctx only; writes nothing. Every hook-up is
   // typeof-guarded. Test: test_lead56.js. Fixture: test_fixtures/lead56_out.js. More: NOTES_notebook_hub_blocks.md § LEAD56.
-  var L56_BANDS = { "5-6": 1 };
-  var L56_LEAD = {
+  var LD56_BANDS = { "5-6": 1 };
+  var LD56_LEAD = {
     "Before Algebra": [
       ["ord", /^No parentheses: do you add first or multiply first\?$|^What do you do first when a problem has parentheses\?$|^Only (adding and subtracting|multiplying and dividing): which comes first\?$|^What is the order of operations\?$/],
       ["eq", /^What is an equation\?$|^What does it mean to solve an equation\?$|^What keeps an equation balanced\?$|^Is [a-z] = \d+ a solution of .+ = \d+\?$/]],
     "Coordinate Grid": [
       ["grid", /^What is the number line that goes (across|up) a grid called\?$|^What is the point \(0, 0\) called\?$|^What is an ordered pair\?$|^In \(\d+, \d+\), which number tells how far (across|up)\?$/]]
   };
-  var l56Lead = false;   // true only inside the second try of a page that would not print
-  function l56On() { return typeof ffBand === "string" && !!L56_BANDS[ffBand]; }
-  function l56Kind(subject, prompt) {
-    var rows = L56_LEAD[String(subject == null ? "" : subject).trim()] || [], p = String(prompt == null ? "" : prompt), i;
+  var ld56Lead = false;   // true only inside the second try of a page that would not print
+  function ld56On() { return typeof ffBand === "string" && !!LD56_BANDS[ffBand]; }
+  function ld56Kind(subject, prompt) {
+    var rows = LD56_LEAD[String(subject == null ? "" : subject).trim()] || [], p = String(prompt == null ? "" : prompt), i;
     for (i = 0; i < rows.length; i++) if (rows[i][1].test(p)) return rows[i][0];
     return typeof mlKind === "function" ? mlKind(subject, prompt) : "";
   }
   if (typeof bfnWeek === "function" && typeof bfnKind === "function") {
-    bfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (l56Lead ? l56Kind(subject, prompt) : ""); }; })(bfnKind);
+    bfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (ld56Lead ? ld56Kind(subject, prompt) : ""); }; })(bfnKind);
     bfnWeek = (function (week0) { return function (ctx, wn) {
-      var w = week0(ctx, wn); if (w || !l56On()) return w;
-      l56Lead = true; try { return week0(ctx, wn); } finally { l56Lead = false; }
+      var w = week0(ctx, wn); if (w || !ld56On()) return w;
+      ld56Lead = true; try { return week0(ctx, wn); } finally { ld56Lead = false; }
     }; })(bfnWeek);
   }
   // LEAD56_END

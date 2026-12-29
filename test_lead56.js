@@ -24,7 +24,7 @@ const A0 = SRC.indexOf("  // LEAD56_START"), A1 = SRC.indexOf("  // LEAD56_END\n
 ok("one marked block, right after MATHLEAD", A0 > 0 && A1 > A0 && SRC.indexOf("  // LEAD56_START", A0 + 5) < 0 && SRC.slice(0, A0).endsWith("  // MATHLEAD_END\n"));
 ok("dated, with her words", /Adrienne 2026-12-28/.test(BLK) && /Yes, fix 5th and 6th/.test(FLAT) && /doesn't show up in week one/.test(FLAT) && /2026-12-18/.test(BLK));
 ok("no DOM, no Firebase, no window, no storage", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
-ok("the fixture takes out exactly the block, and nothing outside it names its pieces", OLD.length === SRC.length - BLK.length - "  // LEAD56_END\n".length && !/\bl56(Lead|Kind|On)\b|L56_(LEAD|BANDS)|LEAD56/.test(OLD));
+ok("the fixture takes out exactly the block, and nothing outside it names its pieces", OLD.length === SRC.length - BLK.length - "  // LEAD56_END\n".length && !/\bld56(Lead|Kind|On)\b|LD56_(LEAD|BANDS)|LEAD56/.test(OLD));
 ok("the 7th–8th block's fixture takes this block out first", ["math_lead_out", "math_fill_out", "before_algebra_out"].every((f) => require("./test_fixtures/" + f + ".js").nb(SRC).indexOf("LEAD56") < 0));
 ok("the forbidden emoji is not in the block, and no child's or family's name is in its code", BLK.indexOf("\u{1F500}") < 0 && !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(code(BLK)));
 
