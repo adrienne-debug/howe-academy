@@ -47,7 +47,7 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
   ok(HTML.indexOf("\u{1F500}") < 0, "no 🔀");
   ok((code.match(/db\.ref\(/g) || []).length === 2 && /db\.ref\("notebookSettings\/"\+kid\+"\/courses\/"\+key\)/.test(code) && /db\.ref\("unitStudies\/"\+p\.id\)\.transaction\(/.test(code) && (code.match(/!_dryRun\(\)/g) || []).length >= 2 && !/localStorage|\.update\(/.test(code), "two doors only: one class's own key, and a create-only add of a unit; both behind db && !_dryRun()");
   ok(/function hscSet\(kid,key,val\)\{\s*if\(!momHere\(\)/.test(code) && /function hscOpen\(kid\)\{\s*if\(!momHere\(\)/.test(code) && /function hscSave\(\)\{\s*if\(!_hsc\|\|_hsc\.busy\|\|!momHere\(\)\)/.test(code) && /function hscRowHtml\(kid\)\{\s*if\(!momHere\(\)\) return ""/.test(code), "Mom only: the row, the sheet, Save and the write");
-  ok(!/_path\b|_starters\b/.test(code.replace(/replace\(\/_path\$\/,""\)/g, "")), "no unit id is written out in the block (units go by their plain name)");
+  ok(!/_path\b|_starters\b/.test(code), "no unit id is written out in the block (units go by their title)");
   ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(code), "no child's or family's name in the block's code");
   ok(/keepScroll\("#hsc-body",function\(\)\{ el\.innerHTML=hscSheetHtml\(\); \}\)/.test(code) && (code.match(/\.innerHTML=/g) || []).length === 1, "the sheet redraws through keepScroll, and nowhere else");
 
