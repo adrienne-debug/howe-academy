@@ -4768,6 +4768,24 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
   (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
   child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
   Another such card joins by adding its exact name to PCG_OPTIONAL.
+- **Take out / Put back** (PCGOUT, inside PCGATE; Adrienne 2026-12-29: "Let's include all the touchy topics in my notebooks so
+  that way I'll be able to see them and decide like if they need to be out"). An added topic has "Take out for <child>", one
+  taken out has "Put back for <child>", one tap each, Mom only. Take out moves the topic's item and bank records whole to
+  `unitStudies/<unit>/pcgKept/<kid>/s<stage>` = `{items,bank,pn,ts}` and sets the answer to `{a:"out"}` (one update), THEN drops
+  them from the lists by id (transactions). Put back checks the words like a yes, adds the records to the freshest lists
+  (transactions, by name, never by position), THEN sets the answer to yes and clears the keep. `next_due` moves on by the
+  school days it was out (`pn` = the school-day number at take out), so nothing piles up. History is never touched. State
+  "out" in `pcgTopics`; it is not "ask", so no alert. A topic whose words changed while the child holds its cards shows Take
+  out in place of No thank you. Limit: marks in a drill that is open and not saved yet, on a card being taken out, are not
+  kept. test_pcgout.js proves no topic card is in another stage or ready-made unit; if one ever is, Take out needs a rule for it.
+- **The Hard chapters page** (USNBMORE, inside PCGATE): wraps `usNbCtx`; `ins.us.more` = one record for each parent's-choice
+  stage with a yes whose cards the child holds, while one is still learning or waiting. notebooks.js `usStagePages` prints them
+  after the child's own stage page. Before this the page was drawn (US_DEEP_PAGE 16) but could not print, because a yes never
+  moves the child's stage. All learned, or taken out → no page.
+- **The World religions page** (notebooks.js NB_WORLDREL, after NB_GEO78, prefix `wrl` / `WRL_`): a weekly page from the World
+  Religions cards the child holds (two or more, one still being learned; all learned → one week in four): chart, oldest to
+  newest, who goes with which, own words, find it on a map, my question. Library notebooks and the 6th-grade notebook, answers
+  with the grown-up's pages. Four one-line hooks carry its name. Tests test_worldrel.js; fixture worldrel_out.js.
 
 ## USSTART · United States history starts from the 🌱 button and Set up school (7th and 8th grade)
 

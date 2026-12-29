@@ -86548,8 +86548,11 @@ nbAmPathCardHtml=function(kid){ return nbPlanPathAmCard0(kid)+nbPlanPathCardHtml
 //   · PCG_PLAIN lists the cards that need no look (the ordinary ones). A card of a parent's-choice stage that is NOT listed is
 //     shown for review, so a card written later is reviewed unless someone decides it is plain.
 //   · CARDS THAT STAY UNLESS LEFT OUT (PCG_OPTIONAL, further down): regular cards a family may leave out, with a note.
+//   · TAKE OUT / PUT BACK (PCGOUT, further down): a topic that is in can come back out, one topic and one child, with everything
+//     the child did on its cards kept.
 // Writes: unitStudies/<unit>/pcgAns/<kid>/s<stage> = {a:"yes"|"no",sig,ts} (one targeted set, or a remove for "look again"),
-// and for a yes the unit's own start writes (_ustWrite, the child's place unchanged). momHere() only; db && !_dryRun() only.
+// and for a yes the unit's own start writes (_ustWrite, the child's place unchanged). Take out / Put back: see PCGOUT.
+// momHere() only; db && !_dryRun() only.
 // More: NOTES_app_blocks.md § PCGATE.
 const PCG_PLAIN=[
   // Health: My body belongs to me
@@ -86600,14 +86603,15 @@ function pcgPlace(u,kid){ const ks=((u&&u.kidStage)||{})[kid]; if(!ks||ks.stage=
   if(!sd.sideOnly&&!pcgIs(u,cur)){ if(top==null||cur>top) top=cur; } else if(top==null) top=(sd.openFrom!=null)?Number(sd.openFrom):cur;
   return top; }
 // PURE-ish: every parent's-choice topic of the units this child is on. when: "open" (the child's place has reached it), "soon"
-// (one stage of the path away), "later". state: "added" (the child holds the cards), "yes", "no", "ask".
+// (one stage of the path away), "later". state: "added" (the child holds the cards), "yes", "no", "ask", "out" (it was in,
+// and a parent took it out). held: how many of its cards the child holds.
 function pcgTopics(kid){
   const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, out=[];
   Object.keys(us).sort().forEach(id=>{ const u=us[id]; if(!u||!Array.isArray(u.stages)||!Array.isArray(u.decks)) return; const place=pcgPlace(u,kid); if(place==null) return;
     const main=_ustStagesWithCards(u).filter(s=>!s.sideOnly&&!pcgIs(u,s.n)).map(s=>s.n), nextMain=main.find(n=>n>place);
     _ustStagesWithCards(u).filter(s=>pcgIs(u,s.n)).forEach(s=>{ const from=(s.openFrom!=null)?Number(s.openFrom):s.n, cs=pcgCards(u,s.n); if(!cs.length) return;
       const when=(place>=from)?"open":((nextMain!=null&&nextMain>=from)?"soon":"later"), a=pcgAns(u,kid,s.n);
-      out.push({unitId:id,unit:String(u.title||id),n:s.n,title:pcgTitle(u,s.n),when:when,state:pcgHeld(u,kid,s.n)?"added":(a||"ask"),changed:pcgChanged(u,kid,s.n),sig:pcgSig(u,s.n),
+      out.push({unitId:id,unit:String(u.title||id),n:s.n,title:pcgTitle(u,s.n),when:when,state:pcgHeld(u,kid,s.n)?"added":(pcgIsOut(u,kid,s.n)?"out":(a||"ask")),held:pcgHeldN(u,kid,s.n),changed:pcgChanged(u,kid,s.n),sig:pcgSig(u,s.n),
         look:cs.filter(pcgNeedsLook),plain:cs.filter(c=>!pcgNeedsLook(c))}); }); });
   return out; }
 // The topics that wait for an answer now: open to the child or one stage away, and no yes or no for the words as they are.
@@ -86649,8 +86653,8 @@ function pcgCanRead(){ return pcgCanAnswer()||(typeof _kioskD==="function"&&_kio
 function pcgCardRow(c){ return '<div class="pcg-card" style="padding:8px 10px;border:1px solid #e7e5e4;border-radius:10px;margin-top:6px;background:#fff"><div style="font-size:13px;font-weight:800;color:#1f2937;line-height:1.4">'+pcgEsc(c.name)+'</div>'+
   (c.def!=null&&c.def!==""?'<div style="font-size:12.5px;color:#374151;line-height:1.45;margin-top:3px"><span style="font-weight:800;color:#6b7280">Answer: </span>'+pcgEsc(c.def)+'</div>':'')+'</div>'; }
 function pcgTopicHtml(t,kid,S){
-  const key=pcgKeyOf(t), open=S.open===key, who=pcgEsc(cap(kid)), can=pcgCanAnswer();
-  const tag=t.state==="added"?['\u2713 Added','#15803d','#f0fdf4']:t.state==="yes"?['\u2713 Yes. Goes in when '+who+' gets there','#15803d','#f0fdf4']:t.state==="no"?['No thank you','#6b7280','#f3f4f6']:t.changed?['The words changed. Please look again','#b45309','#fffbeb']:t.when==="soon"?['Coming up','#1d4ed8','#eff6ff']:t.when==="later"?['Later on','#6b7280','#f3f4f6']:['Waits for your look','#b45309','#fffbeb'];
+  const key=pcgKeyOf(t), open=S.open===key, who=pcgEsc(cap(kid)), can=pcgCanAnswer();   // PCGOUT adds the "Taken out" state and its two buttons
+  const tag=t.state==="added"?['\u2713 Added','#15803d','#f0fdf4']:t.state==="out"?['Taken out','#6b7280','#f3f4f6']:t.state==="yes"?['\u2713 Yes. Goes in when '+who+' gets there','#15803d','#f0fdf4']:t.state==="no"?['No thank you','#6b7280','#f3f4f6']:t.changed?['The words changed. Please look again','#b45309','#fffbeb']:t.when==="soon"?['Coming up','#1d4ed8','#eff6ff']:t.when==="later"?['Later on','#6b7280','#f3f4f6']:['Waits for your look','#b45309','#fffbeb'];
   let h='<div class="pcg-topic" data-pcg="'+pcgEsc(key)+'" style="border:1.5px solid '+(open?'#1f2937':'var(--border,#e5e7eb)')+';border-radius:12px;margin-top:10px;background:#fafaf9">';
   h+='<button onclick="pcgToggle(\''+pcgEsc(t.unitId)+'\','+Number(t.n)+')" style="display:flex;width:100%;gap:8px;align-items:center;flex-wrap:wrap;text-align:left;background:none;border:none;padding:10px 12px;cursor:pointer;font-family:inherit">'+
     '<span style="font-size:13.5px;font-weight:800;color:#1f2937">'+pcgEsc(t.title)+'</span><span style="font-size:11px;color:#6b7280;font-weight:700">'+pcgEsc(t.unit)+' \u00B7 '+(t.look.length+t.plain.length)+' cards</span>'+
@@ -86662,16 +86666,16 @@ function pcgTopicHtml(t,kid,S){
     if(t.plain.length){ const more=!!S.more[key];
       h+='<button onclick="pcgMore(\''+pcgEsc(t.unitId)+'\','+Number(t.n)+')" style="margin-top:8px;background:none;border:none;padding:4px 0;font-size:12px;font-weight:800;color:#2563eb;cursor:pointer;font-family:inherit">'+(more?'\u25BE Hide':'\u25B8 See')+' the other '+t.plain.length+' cards</button>';
       if(more) h+=t.plain.map(pcgCardRow).join(""); }
-    if(can&&t.state!=="added"){
+    if(t.state==="added"||t.state==="out"||(can&&t.held)) h+=pcgOutHtml(t,kid,can);   // PCGOUT: Take out / Put back
+    if(can&&t.state!=="added"&&t.state!=="out"){
       h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
       if(t.state!=="yes") h+='<button onclick="pcgYes(\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n)+',\''+pcgEsc(t.sig)+'\')" style="background:#2d6a4f;color:#fff;border:1.5px solid #2d6a4f;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Yes, please add for '+who+'</button>';
-      if(t.state!=="no") h+='<button onclick="pcgNo(\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n)+',\''+pcgEsc(t.sig)+'\')" style="background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">No thank you</button>';
+      if(t.state!=="no"&&!t.held) h+='<button onclick="pcgNo(\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n)+',\''+pcgEsc(t.sig)+'\')" style="background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">No thank you</button>';
       if(t.state==="ask") h+='<button onclick="pcgLaterTap()" style="background:none;color:#6b7280;border:none;padding:9px 6px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Later</button>';
       else h+='<button onclick="pcgUndo(\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n)+')" style="background:none;color:#6b7280;border:none;padding:9px 6px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">Take my answer back</button>';
       h+='</div>';
       h+='<div style="font-size:11px;color:#6b7280;line-height:1.45;margin-top:6px">'+(t.state==="yes"?'Your yes is saved. The cards go into '+who+'\u2019s card practice when '+who+' reaches this part of '+pcgEsc(t.unit)+'.':'Yes adds these '+(t.look.length+t.plain.length)+' cards to '+who+'\u2019s card practice'+(t.when==="open"?' now':' when '+who+' reaches this part of '+pcgEsc(t.unit))+'. It is for this topic and for '+who+' only.')+'</div>';
-    } else if(!can&&t.state!=="added"){ h+='<div style="font-size:11.5px;color:#6b7280;line-height:1.45;margin-top:10px">The yes or the no thank you is given on Mom\u2019s Day.</div>'; }
-    else h+='<div style="font-size:11.5px;color:#15803d;font-weight:700;line-height:1.45;margin-top:10px">These cards are in '+who+'\u2019s card practice.</div>';
+    } else if(!can&&t.state!=="added"&&t.state!=="out"){ h+='<div style="font-size:11.5px;color:#6b7280;line-height:1.45;margin-top:10px">The yes or the no thank you is given on Mom\u2019s Day.</div>'; }
     h+='</div>'; }
   return h+'</div>'; }
 function pcgSheetHtml(){
@@ -86720,6 +86724,69 @@ function pcgUndo(unitId,kid,n){
   delete u.pcgAns[kid]["s"+n];
   if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("unitStudies/"+unitId+"/pcgAns/"+kid+"/s"+n).remove();
   if(pcgSheet) pcgRedraw(); }
+// PCGOUT_START — a topic that is in can come back out (Adrienne 2026-12-29: "Let's include all the touchy topics in my notebooks so
+// that way I'll be able to see them and decide like if they need to be out"). A yes had no way back once the cards were in. Now,
+// on the same sheet, an added topic has "Take out for <child>", and a topic taken out has "Put back for <child>": one topic, one
+// child, one tap each way.
+//   · TAKE OUT moves the topic's cards, whole (their place on the ladder, dots, due day, picture), from the child's list and bank
+//     to unitStudies/<unit>/pcgKept/<kid>/s<n> = {items,bank,pn,ts} and saves the answer as {a:"out"}. No drill, notebook page or
+//     game sees them, and since the answer is no longer "yes" the gate hands none out again. Past scores (mastery/history) are
+//     never touched. The keep is written FIRST; the cards leave the lists only when that write has landed, so nothing is in
+//     neither place.
+//   · PUT BACK is a yes with the cards on the screen (the words are checked against what was read, like any yes). The kept cards
+//     go back as they were; a due day moves on by the school days the topic was out, so the child picks up where they stopped
+//     and does not meet a pile. A card added to the topic since goes in new. The keep is cleared last.
+//   · A card of a topic is in no other stage and no other ready-made unit (test_pcgout.js checks them all), so nothing else loses one.
+// Writes: one update for the keep and the answer; the lists by id inside transactions (mastRemoveByIds, mastBankRemove, and the
+// same for adding). momHere() only; db && !_dryRun() only. More: NOTES_app_blocks.md § PCGATE.
+function pcgList(k){ const v=masteryData[k]; return (Array.isArray(v)?v:Object.values(v||{})).filter(Boolean); }
+function pcgNames(u,n){ const m={}; pcgCards(u,n).forEach(c=>{ m[c._dk+"\u0001"+c.name]=1; }); return m; }
+function pcgMineOf(u,kid,n){ const N=pcgNames(u,n); return {items:pcgList(kid).filter(i=>N[i.subject+"\u0001"+i.prompt]),bank:pcgList(kid+"_custom_items").filter(b=>N[b.cat+"\u0001"+b.name])}; }
+function pcgHeldN(u,kid,n){ const M=pcgMineOf(u,kid,n), s={}; M.items.forEach(i=>{ s[i.subject+"\u0001"+i.prompt]=1; }); M.bank.forEach(b=>{ s[b.cat+"\u0001"+b.name]=1; }); return Object.keys(s).length; }
+function pcgKept(u,kid,n){ const k=(((u&&u.pcgKept)||{})[kid]||{})["s"+Number(n)]; return k?{items:Object.values(k.items||{}).filter(Boolean),bank:Object.values(k.bank||{}).filter(Boolean),pn:k.pn,ts:k.ts}:null; }
+function pcgIsOut(u,kid,n){ const a=pcgSaved(u,kid,n); return !!(a&&a.a==="out"); }
+function pcgKeepLocal(u,kid,n,k,ans){ n="s"+Number(n); ["pcgKept","pcgAns"].forEach(f=>{ if(!u[f]) u[f]={}; if(!u[f][kid]) u[f][kid]={}; }); if(k) u.pcgKept[kid][n]=k; else delete u.pcgKept[kid][n]; u.pcgAns[kid][n]=ans; }
+function pcgSaveLocal(){ try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){} if(pcgSheet) pcgRedraw(); }
+function pcgFail(){ try{ if(typeof gwShowToast==="function") gwShowToast("That did not save, so nothing changed. Please try again when you\u2019re online."); }catch(e){} if(pcgSheet) pcgRedraw(); return false; }
+let pcgBusy=false;   // one at a time: a second tap waits for the first to land
+function pcgTakeOut(unitId,kid,n){
+  if(!pcgCanAnswer()||pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)) return Promise.resolve(false);
+  const M=pcgMineOf(u,kid,n); if(!M.items.length&&!M.bank.length) return Promise.resolve(false);
+  const was=pcgKept(u,kid,n)||{items:[],bank:[]}, have={}; M.items.forEach(i=>{ have[i.subject+"\u0001"+i.prompt]=1; }); const haveB={}; M.bank.forEach(b=>{ haveB[b.cat+"\u0001"+b.name]=1; });   // an older keep under it: the child's own cards now win
+  const pn=(typeof mastSchoolDayNum==="function")?Number(mastSchoolDayNum(kid)):NaN;
+  const keep=JSON.parse(JSON.stringify({items:M.items.concat(was.items.filter(i=>!have[i.subject+"\u0001"+i.prompt])),bank:M.bank.concat(was.bank.filter(b=>!haveB[b.cat+"\u0001"+b.name])),ts:Date.now()})); if(isFinite(pn)) keep.pn=pn;
+  const ans={a:"out",sig:pcgSig(u,n),ts:Date.now()}, ids=M.items.map(i=>i.id).filter(x=>x!=null), N=pcgNames(u,n), live=typeof db!=="undefined"&&db&&!_dryRun(), base="unitStudies/"+unitId+"/";
+  const done=()=>{ const v=unitStudies[unitId]||u; pcgKeepLocal(v,kid,n,keep,ans);
+    masteryData[kid]=pcgList(kid).filter(i=>!N[i.subject+"\u0001"+i.prompt]); masteryData[kid+"_custom_items"]=pcgList(kid+"_custom_items").filter(b=>!N[b.cat+"\u0001"+b.name]);
+    if(live){ mastRemoveByIds(kid,ids); mastBankRemove(kid,b=>!!N[b.cat+"\u0001"+b.name]); }
+    pcgBusy=false; pcgSaveLocal(); return true; };
+  if(!live) return Promise.resolve(done());
+  pcgBusy=true; const up={}; up[base+"pcgKept/"+kid+"/s"+n]=keep; up[base+"pcgAns/"+kid+"/s"+n]=ans;
+  return db.ref().update(up).then(done).catch(()=>{ pcgBusy=false; return pcgFail(); }); }
+function pcgAddBack(path,add,same){   // the freshest list, plus the ones it does not hold; never by position
+  if(!add.length) return Promise.resolve();
+  return db.ref(path).transaction(cur=>{ const arr=(cur==null?[]:(Array.isArray(cur)?cur:Object.values(cur))).filter(Boolean); add.forEach(x=>{ if(!arr.some(y=>same(x,y))) arr.push(x); }); return arr; }); }
+function pcgPutBack(unitId,kid,n,sigSeen){
+  if(!pcgCanAnswer()||pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)||!pcgIsOut(u,kid,n)) return Promise.resolve(false);
+  if(String(sigSeen)!==pcgSig(u,n)){ try{ if(typeof gwShowToast==="function") gwShowToast("The words of this topic changed. Please read them again."); }catch(e){} if(pcgSheet) pcgRedraw(); return Promise.resolve(false); }
+  const K=pcgKept(u,kid,n)||{items:[],bank:[]}, N=pcgNames(u,n), M=pcgMineOf(u,kid,n), now=(typeof mastSchoolDayNum==="function")?Number(mastSchoolDayNum(kid)):NaN, gone=(isFinite(now)&&K.pn!=null)?Math.max(0,now-Number(K.pn)):0;
+  const sameI=(a,b)=>a.subject===b.subject&&a.prompt===b.prompt, sameB=(a,b)=>a.cat===b.cat&&a.name===b.name;
+  const items=JSON.parse(JSON.stringify(K.items)).filter(i=>N[i.subject+"\u0001"+i.prompt]&&!M.items.some(x=>sameI(x,i))), bank=JSON.parse(JSON.stringify(K.bank)).filter(b=>N[b.cat+"\u0001"+b.name]&&!M.bank.some(x=>sameB(x,b)));
+  if(gone) items.forEach(i=>{ if(typeof i.next_due==="number") i.next_due+=gone; });
+  const rest={items:K.items.filter(i=>!N[i.subject+"\u0001"+i.prompt]),bank:K.bank.filter(b=>!N[b.cat+"\u0001"+b.name]),ts:K.ts}, left=(rest.items.length||rest.bank.length)?rest:null;   // a card the topic no longer has stays kept
+  const ans={a:"yes",sig:pcgSig(u,n),ts:Date.now()}, live=typeof db!=="undefined"&&db&&!_dryRun(), base="unitStudies/"+unitId+"/";
+  const done=()=>{ const v=unitStudies[unitId]||u, I=pcgList(kid), B=pcgList(kid+"_custom_items"); items.forEach(i=>{ if(!I.some(x=>sameI(x,i))) I.push(i); }); bank.forEach(b=>{ if(!B.some(x=>sameB(x,b))) B.push(b); });
+    masteryData[kid]=I; masteryData[kid+"_custom_items"]=B; pcgKeepLocal(v,kid,n,left,ans); pcgBusy=false; try{ pcgCatchUp(unitId,kid); }catch(e){} pcgSaveLocal(); return true; };
+  if(!live) return Promise.resolve(done());
+  pcgBusy=true; const up={}; up[base+"pcgAns/"+kid+"/s"+n]=ans; up[base+"pcgKept/"+kid+"/s"+n]=left;
+  return Promise.all([pcgAddBack("mastery/"+kid,items,sameI),pcgAddBack("mastery/"+kid+"_custom_items",bank,sameB)]).then(()=>db.ref().update(up)).then(done).catch(()=>{ pcgBusy=false; return pcgFail(); }); }
+function pcgOutHtml(t,kid,can){ const who=pcgEsc(cap(kid)), out=t.state==="out", args='\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n);
+  let h='<div style="font-size:11.5px;color:'+(out?'#374151':'#15803d')+';font-weight:700;line-height:1.45;margin-top:10px">'+(out?'Taken out. These cards are not in '+who+'\u2019s card practice or notebook.':(t.state==="added"?'These cards are in '+who+'\u2019s card practice.':t.held+' of these cards are in '+who+'\u2019s card practice.'))+'</div>';
+  if(!can) return h;
+  if(out) h+='<button onclick="pcgPutBack('+args+',\''+pcgEsc(t.sig)+'\')" style="margin-top:8px;background:#2d6a4f;color:#fff;border:1.5px solid #2d6a4f;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Put back for '+who+'</button>';
+  else h+='<button onclick="pcgTakeOut('+args+')" style="margin-top:8px;background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Take out for '+who+'</button>';
+  return h+'<div style="font-size:11px;color:#6b7280;line-height:1.45;margin-top:6px">'+(out?'What '+who+' already did is kept. Put back, and '+who+' picks up where they stopped.':'The cards leave '+who+'\u2019s practice and new notebook pages. What '+who+' already did is kept, and you can put them back any time.')+'</div>'; }
+// PCGOUT_END
 // ── cards that stay unless a parent leaves them out ── (her words 2026-12-28, about Jim Crow laws, the Triangle factory fire,
 // the Selma march and Malcolm X, which are regular cards of the United States Path: "I think there needs to be a note that
 // they should stay, but allow them the option, because some families like to leave things out in history. I don't love it,
@@ -86792,6 +86859,25 @@ const pcgPickWas=geomPickHtml;
 geomPickHtml=function(u,k,st,esc,sel){ let a=""; try{ if(pcgCanAnswer()){ const T=pcgTopics(k).filter(t=>t.unitId===u.id&&t.state!=="added"), w=T.filter(t=>t.state==="ask"&&t.when!=="later").length;
     if(T.length) a='<button onclick="pcgOpen(\''+pcgEsc(k)+'\')" style="background:#fff;color:#92400e;border:1.5px solid #fcd34d;border-radius:9px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">\u{1F440} A parent\u2019s choice'+(w?' ('+w+' wait'+(w===1?'s':'')+')':'')+'</button>'; } }catch(e){}
   return String(pcgPickWas(u,k,st,esc,sel)||"")+a; };
+// USNBMORE_START — 🕯 a parent's-choice stage of the United States Path gets its notebook page after a yes (Adrienne 2026-12-29:
+// "Let's include all the touchy topics in my notebooks"; the check found the Hard chapters page, Stage 16, was drawn but could
+// never print). Why it could not: the stage page reads the cards of the stage the child is ON, and a yes (PCGATE) adds the
+// topic's cards and leaves the child's place alone, so a child is never "on" Stage 16. Now, beside the child's own record,
+// ins.us.more holds one record for each parent's-choice stage with a yes on file whose cards the child holds, while any of them
+// is still being learned or waits its turn; all learned → the page stops, as a stage page does when the child moves on. The
+// topic taken back out → no yes, no cards, no page. Read-only. More: NOTES_app_blocks.md § PCGATE.
+const usnbMoreWas=usNbCtx;
+usNbCtx=function(kid,u){
+  const x=usnbMoreWas(kid,u); if(!x) return x;
+  try{ const ks=(u.kidStage||{})[kid]||{}, more=[];
+    _ustStagesWithCards(u).forEach(s=>{ if(Number(s.n)===x.stage||!pcgIs(u,s.n)||!pcgOk(u,kid,s.n)||!pcgHeld(u,kid,s.n)) return;
+      const y=usnbMoreWas(kid,Object.assign({},u,{kidStage:Object.assign({},u.kidStage,{[kid]:Object.assign({},ks,{stage:s.n})})})); if(!y) return;
+      const own=y.cards.filter(c=>c.deck!=="Presidents"); if(own.some(c=>c.status!=="review")) more.push(Object.assign(y,{cards:own})); });
+    if(more.length) x.more=more;
+  }catch(e){}
+  return x;
+};
+// USNBMORE_END
 // PCGATE_END
 // NB_CUSTOM_COPY_START — 🎛 "Same as another kid…" (looks plan §14; her answer 2026-11-24, question 12: "copies settings only").
 // Copy writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.

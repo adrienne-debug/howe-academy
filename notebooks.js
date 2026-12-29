@@ -20018,9 +20018,9 @@ ${extraStrip || ""}
   function usNbStage9(us, T, wn, g) { return usNbBattlePage(us, T, wn, g, "🌎 America in the World"); }
   var US_NB_STAGES = { 1: usNbStage1, 2: usNbStage2, 3: usNbStage3, 4: usNbStage4, 5: usNbStage5, 6: usNbStage6, 7: usNbStage7, 8: usNbStage8, 9: usNbStage9, 10: usNbStage10 };
   function usStagePages(ins, weekNum, theme) {
-    var us = ins && ins.us; if (!us || !us.stage || !US_NB_STAGES[us.stage]) return [];
-    var p = US_NB_STAGES[us.stage](us, theme || UNIT_INSERT_THEMES.lincoln, weekNum, usNbGrade(us.grade));
-    return p ? [p] : [];
+    var us = ins && ins.us; if (!us || !us.stage) return [];
+    var out = [us].concat(us.more || []).map(function (r) { return US_NB_STAGES[r.stage] ? US_NB_STAGES[r.stage](r, theme || UNIT_INSERT_THEMES.lincoln, weekNum, usNbGrade(r.grade)) : null; });   // us.more: a parent's-choice stage with a yes (USNBMORE), after the child's own stage page
+    return out.filter(Boolean);
   }
   // The Memory Work & Civics page (enPageMemoryCivics): President of the Week and one recite line, from the same record
   function usNbPres(us) {
@@ -20071,6 +20071,8 @@ ${extraStrip || ""}
     var ev = usDeepPick(us, "U.S. History", 6, 3).slice().sort(function (a, b) { return usDeepYear(a.def) - usDeepYear(b.def) || a.order - b.order; })
       .map(function (c, i) { return { deck: c.deck, name: c.name, def: c.def, status: "review", order: i }; });   // in order of the years, for the line
     var body = usNbTimeline({ cards: ev }, T, wn, little);
+    var twin = P[2] ? ev.map(function (c) { return usNbYear(c.def); }).filter(function (y, i, a) { return y && a.indexOf(y) !== i; })[0] : "";   // Stage 16: two events of one year, either box is right
+    if (twin && !little) body += usNbNote("Two of these happened in " + e(twin) + ". Either box is right for them.");
     if (little) return usNbPage(us, T, wn, P[0], body);
     var ppl = usDeepPick(us, "Famous Americans", 3, 2);
     if (ppl.length) body += '<div>' + usNbLead(T, "⭐ Who was it?") + usNbNote("Write what each one did, in your own words. Then check your cards.") +
@@ -21079,6 +21081,7 @@ ${extraStrip || ""}
     var mduLf = mduFmWeek(ctx, wn); if (mduLf) parts.push(nbTag(ctx, mduFmThemePage(wn, mduLf, LN_UNIT, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after it (factor, multiple and prime cards, else nothing)
     var bfnw = bfnWeek(ctx, wn); if (bfnw) parts.push(nbTag(ctx, bfnThemePage(wn, bfnw, LN_UNIT, false), "week", "Before algebra"));   // NB_BEFOREALG: the weekly Before algebra page (Before Algebra Path cards, else nothing)
     var g56ln = (typeof gmWeek === "function" && typeof g56ThemePage === "function") ? gmWeek(ctx, wn) : null; if (g56ln) parts.push(nbTag(ctx, g56ThemePage(wn, g56ln, LN_UNIT, false), "week", "Maps and my state"));   // NB_GEO56: the weekly maps page (Geography Path side-stage cards, else nothing)
+    var wrln = (typeof wrlWeek === "function") ? wrlWeek(ctx, wn) : null; if (wrln) parts.push(nbTag(ctx, wrlThemePage(wn, wrln, LN_UNIT, false), "week", "World religions"));   // NB_WORLDREL: the weekly World religions page (World Religions cards, a parent's choice, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
@@ -21108,6 +21111,7 @@ ${extraStrip || ""}
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages
     if (g56ln) cp2 += "\n\n\n" + g56ThemePage(wn, g56ln, LN_UNIT, true);   // NB_GEO56: this week's maps answers, on a grown-up page of their own
+    if (wrln) cp2 += "\n\n\n" + wrlThemePage(wn, wrln, LN_UNIT, true);   // NB_WORLDREL: its answers, on a grown-up page of their own
     if (gvlp.answers) cp2 += "\n\n\n" + gvlp.answers;   // NB_GEOVOL: those pages' answers, on a grown-up page of their own
     if (lauw) cp2 += "\n\n\n" + lauThemeParent(UNIT_INSERT_THEMES.lincoln, wn, lauw);   // NB_LAUPPER: the Upper grammar answers, only with an Upper grammar page
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
@@ -25100,6 +25104,125 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var g78GuideWas = gmLbGuide;
   gmLbGuide = function (w) { var g = g78GuideWas(w); if (w && Array.isArray(w.boxes) && w.boxes.some(function (bx) { return bx.g78; })) g = [g[0], g[1].replace("the 3rd–4th and 5th–6th side stages", "the 3rd–4th, 5th–6th and 7th–8th side stages")]; return g; };
   // NB_GEO78_END
+  // NB_WORLDREL_START — 🕊️ the weekly "World religions" page (Adrienne 2026-12-29, on the topics that wait for a parent's yes:
+  // "Let's include all the touchy topics in my notebooks so that way I'll be able to see them and decide like if they need to be
+  // out"; the check of every such topic found this one had no page). The cards are index.html GEO78's World Religions deck, a
+  // parent's choice: a child holds one only after a parent has read the marked cards and said yes (PCGATE), and this page reads
+  // nothing but the cards the child holds, so it prints only then, and stops when the topic is taken back out.
+  //   · The chart: a row for each religion, a column for where and when it began, its holy book and its house of worship. Up to
+  //     eight boxes a week are left for the child to write, the cards being learned first, then the learned ones in turn; a
+  //     learned card that is not asked this week is printed; a box with no card the child holds is gray.
+  //   · Oldest to newest: up to four of the religions to put in order (never Judaism and Hinduism in one week: both cards say
+  //     "more than 3,000 years ago").
+  //   · Who goes with which: the four people and their religions, a letter to write.
+  //   · In my own words: up to three of the child's question cards, turning with the week.
+  //   · Find it: the places on the child's cards, to find on a map or a globe.
+  //   · My question: lines for one question of the child's own, for a grown-up at home, and what the child found out. What a family believes is theirs to tell.
+  // Two cards or more (what the drill starts with), and at least one still being learned; when every card the child holds is learned, one week in four.
+  // Plain facts of who, where and when; a belief is worded as what its followers believe (the cards' own rule). Writes nothing.
+  // Same page in the 📚 library notebooks and the 6th-grade notebook, its answers with the grown-up's pages.
+  var WRL_RULED = "background:repeating-linear-gradient(#fff 0,#fff 28px,#9ca3af 28px,#9ca3af 29.5px)";
+  var WRL_DECK = "World Religions";
+  // [religion, its holy-book card, its house-of-worship card, how old the cards say it is, in years]
+  var WRL_ROWS = [["Judaism", "What is the holy book of Judaism?", "What is a Jewish house of worship called?", 3000], ["Hinduism", "What are the oldest holy writings of Hinduism called?", "What do Hindus and Buddhists call their house of worship?", 3000],
+    ["Buddhism", "", "What do Hindus and Buddhists call their house of worship?", 2500], ["Christianity", "What is the holy book of Christianity?", "What is a Christian house of worship called?", 2000],
+    ["Islam", "What is the holy book of Islam?", "What is a Muslim house of worship called?", 1400], ["Sikhism", "", "What is a Sikh house of worship called?", 500]];
+  var WRL_WHO = [["Whose life and teachings is Christianity founded on?", "Jesus", "Christianity"], ["Who do Muslims believe was the last prophet of God?", "Muhammad", "Islam"],
+    ["Whose teachings is Buddhism based on?", "Siddhartha Gautama", "Buddhism"], ["Who founded Sikhism?", "Guru Nanak", "Sikhism"]];
+  // [the place as its card says it, the cards that teach it, what is close to it (the grown-up's line)]
+  var WRL_FIND = [["the Middle East", ["Where and about when did Judaism begin?", "Where and about when did Christianity begin?"], "the Mediterranean Sea or the Red Sea"],
+    ["Arabia", ["Where and about when did Islam begin?"], "the Red Sea or the Persian Gulf"], ["India", ["Where and about when did Hinduism begin?", "Where and about when did Buddhism begin?", "In which country do most Hindus live?"], "the Indian Ocean, Nepal or Pakistan"],
+    ["the Punjab", ["Where and about when did Sikhism begin?"], "it is partly in India and partly in Pakistan"], ["Jerusalem", ["Which city is holy to Jews, Christians and Muslims?"], "the Mediterranean Sea or the Dead Sea"],
+    ["Mecca", ["Which city in Arabia do Muslims face when they pray?"], "the Red Sea"]];
+  var WRL_OWN = ["Which three religions trace their beginnings back to Abraham?", "Which religion has the most followers in the world?", "Which religion has the second most followers in the world?", "In which country do most Hindus live?",
+    "In which part of the world do most Buddhists live?", "Which city is holy to Jews, Christians and Muslims?", "Which city in Arabia do Muslims face when they pray?"].concat(WRL_WHO.map(function (p) { return p[0]; }));
+  function wrlHas(ctx) {   // the child's cards of the deck: { "front": "learn" | "known" }, and a card's back
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {}, cards = {}, backs = {};
+    ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).forEach(function (it) {
+      if (!it || !it.status || it.status === "parked" || String(it.subject || "").trim() !== WRL_DECK) return;
+      var nm = String(it.prompt == null ? "" : it.prompt).trim(); if (!nm) return;
+      cards[nm] = it.status === "introduction" ? "learn" : "known"; if (it.answer != null && String(it.answer).trim()) backs[nm] = String(it.answer).trim();
+    });
+    return { cards: cards, back: function (nm) { var d = defs[nm]; return (d != null && String(d).trim()) ? String(d).trim() : (backs[nm] || ""); } };
+  }
+  function wrlShort(s) { return String(s || "").split(";")[0].trim(); }   // "In India, more than 3,000 years ago; it has …" → the part that answers
+  // the cards being learned first, then the learned ones in turn
+  function wrlTurn(H, list, n, wk) {
+    var L = list.filter(function (x) { return H.cards[x] === "learn"; }), K = list.filter(function (x) { return H.cards[x] === "known"; }), r = K.length ? (wk * n) % K.length : 0;
+    return L.concat(K.slice(r)).concat(K.slice(0, r)).slice(0, n);
+  }
+  function wrlWeek(ctx, wn) {
+    var H = wrlHas(ctx), all = Object.keys(H.cards), wk = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, seed = wk * 97 + 41;
+    if (all.length < 2 || (!all.some(function (n) { return H.cards[n] === "learn"; }) && wk % 4)) return null;
+    var has = function (n) { return !!(n && H.cards[n]); }, w = { rows: [], cols: [false, false, false], order: null, who: null, own: [], find: [] };
+    var cellsOf = WRL_ROWS.map(function (r) { return ["Where and about when did " + r[0] + " begin?", r[1], r[2]]; }), names = [];
+    cellsOf.forEach(function (c) { c.forEach(function (n) { if (has(n) && names.indexOf(n) < 0) names.push(n); }); });
+    var asks = wrlTurn(H, names, 8, wk);
+    WRL_ROWS.forEach(function (r, i) { if (!cellsOf[i].some(has)) return;
+      w.rows.push([r[0], cellsOf[i].map(function (n, k) { if (!has(n)) return null; w.cols[k] = true; return { ask: asks.indexOf(n) >= 0, text: wrlShort(H.back(n)) }; })]); });
+    var old = WRL_ROWS.filter(function (r) { return has("Where and about when did " + r[0] + " begin?"); });
+    if (old.some(function (r) { return r[0] === "Judaism"; })) old = old.filter(function (r) { return r[0] !== (wk % 2 ? "Hinduism" : "Judaism") || !old.some(function (q) { return q[0] === "Hinduism"; }); });
+    if (old.length >= 3) { var four = gmMix(seed, old).slice(0, 4), right = four.slice().sort(function (a, b) { return b[3] - a[3]; });
+      if (four.every(function (r, i) { return r === right[i]; })) four = four.slice(1).concat([four[0]]);
+      w.order = { bank: four.map(function (r) { return r[0]; }), right: right.map(function (r) { return r[0]; }) }; }
+    var ppl = WRL_WHO.filter(function (p) { return has(p[0]); });
+    if (ppl.length >= 3) { var L = gmMix(seed + 3, ppl), R = gmMix(seed + 7, ppl); if (L.every(function (p, i) { return p === R[i]; })) R = R.slice(1).concat([R[0]]);
+      w.who = { left: L, right: R }; }
+    w.own = wrlTurn(H, WRL_OWN.filter(function (n) { return has(n) && !(w.who && ppl.some(function (p) { return p[0] === n; })); }), 3, wk).map(function (n) { return [n, H.back(n)]; });
+    w.find = WRL_FIND.filter(function (f) { return f[1].some(has); }); if (w.find.length > 4) { var r = wk % w.find.length; w.find = w.find.slice(r).concat(w.find.slice(0, r)).slice(0, 4); }
+    return w;
+  }
+  function wrlLines(n, h, col) { var s = ""; for (var i = 0; i < n; i++) s += '<div style="border-bottom:1.5px solid ' + col + ';height:' + h + 'px;"></div>'; return s; }
+  // the page: col = [a dark colour for headings, a light one for borders]
+  function wrlBody(w, col) {
+    var ink = "#1c1c1e", box = function (head, note, inner, grow) { return '  <div class="wrl-box" style="' + (grow ? 'flex:1;min-height:92px;display:flex;flex-direction:column;' : 'flex-shrink:0;') + 'border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 13px 10px;background:#fff;">\n' +
+      '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';">' + head + '</div>\n' + (note ? '    <div style="font-size:11.5px;line-height:1.4;color:#4b5563;margin:1px 0 6px;">' + note + '</div>\n' : '') + inner + '\n  </div>\n'; };
+    var heads = ["Where and when it began", "Holy book or writings", "House of worship"], wide = [44, 30, 26], tot = wide.reduce(function (a, x, k) { return a + (w.cols[k] ? x : 0); }, 0);
+    var gray = w.rows.some(function (r) { return r[1].some(function (c, k) { return w.cols[k] && !c; }); }), td = 'border:1.5px solid ' + col[1] + ';padding:3px 8px;height:29px;vertical-align:middle;';
+    var h = box("📖 Fill in the chart", "Write what you remember. Then check with your cards." + (gray ? " Skip the gray boxes." : ""),
+      '    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;color:' + ink + ';"><tr><th style="' + td + 'width:17%;height:22px;text-align:left;font-size:11px;color:' + col[0] + ';">Religion</th>' +
+      heads.map(function (t, k) { return w.cols[k] ? '<th style="' + td + 'width:' + (83 * wide[k] / tot).toFixed(1) + '%;height:22px;text-align:left;font-size:11px;color:' + col[0] + ';">' + t + '</th>' : ''; }).join("") + '</tr>' +
+      w.rows.map(function (r) { return '<tr><td style="' + td + 'font-weight:800;">' + r[0] + '</td>' + r[1].map(function (c, k) { return !w.cols[k] ? '' : !c ? '<td style="' + td + 'background:#e5e7eb;"></td>' : c.ask ? '<td style="' + td + '"></td>' : '<td style="' + td + 'color:#374151;">' + gmEsc(c.text) + '</td>'; }).join("") + '</tr>'; }).join("") + '</table>');
+    if (w.order) h += box("⏳ Oldest to newest", "Write these in order, the oldest one first: <b>" + w.order.bank.join(", ") + "</b>.",
+      '    <div style="display:flex;gap:14px;align-items:flex-end;font-size:13px;font-weight:700;color:' + ink + ';">' + w.order.bank.map(function (x, i) { return '<div style="flex:1;display:flex;gap:6px;align-items:flex-end;height:26px;">' + (i + 1) + '. <span style="flex:1;border-bottom:1.5px solid ' + ink + ';"></span></div>'; }).join("") + '</div>');
+    if (w.who) h += box("👤 Who goes with which?", "Write the letter of the religion next to each person.",
+      '    <div style="display:flex;gap:30px;font-size:13px;font-weight:700;color:' + ink + ';"><div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;">' + w.who.left.map(function (p) { return '<div style="height:24px;display:flex;align-items:flex-end;gap:7px;">' + gmBlank(28) + ' ' + p[1] + '</div>'; }).join("") + '</div>' +
+      '<div style="width:34%;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;">' + w.who.right.map(function (p, i) { return '<div style="height:24px;display:flex;align-items:flex-end;">' + "ABCD".charAt(i) + '. ' + p[2] + '</div>'; }).join("") + '</div></div>');
+    if (w.own.length) h += box("✏️ In my own words", "", w.own.map(function (q) { return '    <div style="margin-top:5px;font-size:12.5px;font-weight:700;line-height:1.35;color:' + ink + ';">' + gmEsc(q[0]) + '</div>' + wrlLines(1, 23, ink); }).join("\n"));
+    if (w.find.length) h += box("🗺️ Find it", "Find each place on a world map or a globe and check it off. Then write one sea, ocean or country that is close to it.",
+      '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12.5px;font-weight:700;color:' + ink + ';">' + w.find.map(function (f) { return '<div style="display:flex;align-items:flex-end;gap:7px;height:25px;"><span style="width:14px;height:14px;box-sizing:border-box;border:1.5px solid ' + ink + ';border-radius:3px;margin-bottom:2px;"></span>' + f[0].charAt(0).toUpperCase() + f[0].slice(1) + ' <span style="flex:1;border-bottom:1.5px solid ' + ink + ';"></span></div>'; }).join("") + '</div>');
+    return h + box("💬 My question", "Write one question you have about any of these. Ask a grown-up at home, and talk about what your own family believes.", '    <div style="flex:0 1 58px;' + WRL_RULED + '"></div>\n    <div style="font-size:11.5px;line-height:1.4;color:#4b5563;margin:10px 0 2px;">What I found out:</div>\n    <div style="flex:1;' + WRL_RULED + '"></div>', true);
+  }
+  // the grown-up's answers, one line for each part
+  function wrlAnswers(w) {
+    var out = [], heads = ["began", "book", "house of worship"];
+    out.push("<b>The chart:</b> " + w.rows.map(function (r) { var a = r[1].map(function (c, k) { return c && c.ask ? heads[k] + ": " + gmEsc(c.text) : ""; }).filter(Boolean); return a.length ? r[0] + " (" + a.join("; ") + ")" : ""; }).filter(Boolean).join(" · "));
+    if (w.order) out.push("<b>Oldest to newest:</b> " + w.order.right.join(", "));
+    if (w.who) out.push("<b>Who goes with which:</b> " + w.who.left.map(function (p) { return p[1] + " " + "ABCD".charAt(w.who.right.indexOf(p)); }).join(", "));
+    if (w.own.length) out.push("<b>In my own words:</b> " + w.own.map(function (q) { return gmEsc(q[0]) + " " + gmEsc(q[1]); }).join(" · "));
+    if (w.find.length) out.push("<b>Find it:</b> " + w.find.map(function (f) { return f[0] + " (" + f[2] + ")"; }).join(" · ") + ". Any place that is close by is right.");
+    out.push("<b>My question:</b> the child’s own. What your family believes is yours to tell.");
+    return out;
+  }
+  var WRL_HOW = "From the World Religions drill cards you said yes to (Units ▸ Geography Path). Plain facts of where, when and who.";
+  function wrlLbPage(o, w) {
+    return lbPage("World Religions — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "World Religions", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + wrlBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · World Religions", "Week " + o.wn]);
+  }
+  function wrlLbAnswers(o, w) {
+    return lbPage("Parent guide — World Religions", "Parent guide · for the grown-up", "World Religions — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + WRL_HOW + '</div>') + '\n' + lbCard(wrlAnswers(w).map(function (a) { return '<div style="font-size:12px;line-height:1.6;color:' + LB_INK + ';margin:3px 0;">' + a + '</div>'; }).join("")) +
+      '\n<div style="flex:1;min-height:0;"></div>\n</div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // a notebook with its own colours (the 6th-grade one): the page, and a grown-up page with the answers
+  function wrlThemePage(wn, w, T, answers) {
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🕊️ World Religions' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' + '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">World Religions' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr + '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + WRL_HOW + '</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;font-size:12.5px;line-height:1.7;">' + wrlAnswers(w).join("<br>") + '</div>\n' : wrlBody(w, [T.GD, T.GL])) + '</div>\n</div>';
+  }
+  // NB_WORLDREL_END
   // one page in the library look: label, header, body, footer
   function lbPage(label, eyebrow, title, right, sub, body, foot) {
     return '<div class="page-label">' + label + '</div>\n<div class="page">\n' + slHead(eyebrow, title, right, sub) +
@@ -25499,6 +25622,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var lauw = lauWeek(ctx, wn); if (lauw) { parts.push(nbTag(ctx, lauLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lauw), "week", "Upper grammar")); guide.push(lauLbGuide(lauw)); }   // NB_LAUPPER: right after the Grammar page, before End of week (Upper Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
+    var wrlw = (typeof wrlWeek === "function") ? wrlWeek(ctx, wn) : null; if (wrlw) { parts.push(nbTag(ctx, wrlLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, wrlw), "week", "World religions")); guide.push(["🕊️", "World religions — from the drill cards you said yes to (Units ▸ Geography Path), answers at the back."]); }   // NB_WORLDREL: right after the maps page (World Religions cards, a parent's choice, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : (v34Lib(band, ctx, wn) || v56Lib(band, ctx, wn) || v78Lib(band, ctx, wn)); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too · NB_VOCAB56: 5th–6th grade too · NB_VOCAB78: 7th–8th grade too
     var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
     var artw = artWeek(ctx, wn); if (artw) { parts.push(nbTag(ctx, artLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, artw), "week", "Art")); guide.push(artGuide(artw)); }   // NB_ARTPATH: before End of week (Art Words / Famous Pictures cards, else nothing)
@@ -25514,6 +25638,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     if (msen) parent.push(msLbAnswers({ wn: wn, weekDates: weekDates }, msen));   // NB_MONEYSENSE: this week's answers
     if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
+    if (wrlw) parent.push(wrlLbAnswers({ wn: wn, weekDates: weekDates }, wrlw));   // NB_WORLDREL: this week's answers
     if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
     if (artw) parent.push(artLbAnswers({ wn: wn, weekDates: weekDates }, artw));   // NB_ARTPATH: what to notice in the picture
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like

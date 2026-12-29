@@ -64,7 +64,8 @@ ok(/2026-12-28/.test(blk) && /NOTES_app_blocks\.md § PCGATE/.test(blk) && /neve
 ok(/## PCGATE/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const H_US = require("./test_fixtures/us_start_out.js").out(HTML);   // 🇺🇸 USSTART asks for this block's stay-in list by name and is taken out with it
 ok(H_US.slice(0, H_US.indexOf(A)) + H_US.slice(H_US.indexOf(B) + B.length) === OLDHTML && !/PCGATE|PCG_|\bpcg[A-Z]/.test(OLDHTML) && FIX.out(OLDHTML) === OLDHTML && typeof FIX.controlChain === "string", "the block is the only change to index.html; the fixture takes it out and opts in to the control chain");
-{ const code = blk.replace(/^\/\/.*$/gm, ""), refs = code.match(/db\.ref\([^)]*\)\.[a-z]+\(/g) || [];
+{ const own = blk.slice(0, blk.indexOf("// PCGOUT_START")) + blk.slice(blk.indexOf("// PCGOUT_END"));   // Take out / Put back writes its own way: test_pcgout.js
+  const code = own.replace(/^\/\/.*$/gm, ""), refs = code.match(/db\.ref\([^)]*\)\.[a-z]+\(/g) || [];
   ok(refs.length === 4 && refs.slice(0, 2).every(r => /unitStudies\/"\+unitId\+"\/pcgAns\/"\+kid\+"\/s"\+n\)\.(set|remove)\($/.test(r)) && refs.slice(2).every(r => /pcgOut\/"\+kid\+"\/"\+key\)\.(set|remove)\($/.test(r)) && (code.match(/db&&!_dryRun\(\)/g) || []).length === 3, "its own writes: a targeted set or remove of unitStudies/<unit>/pcgAns/<kid>/s<stage> and of unitStudies/<unit>/pcgOut/<kid>/<card>, each only when db && !_dryRun()", refs);
   ok(!/health_safety|science_starters|geography_path|united_states/.test(code), "no unit is named in the block: a stage is held by what its label says"); }
 
