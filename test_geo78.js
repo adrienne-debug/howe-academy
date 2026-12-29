@@ -16,7 +16,7 @@
  * Reads the index.html and notebooks.js beside it. Writes nothing; no network.
  */
 const fs = require("fs"), path = require("path");
-const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8"), nbSrc = fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8");
+const DIR = __dirname, src = require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(path.join(DIR, "index.html"), "utf8"), "out")   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */, nbSrc = fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8");
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "geo78_out.js"));
 const OLD = FIX.out(src), OLDNB = FIX.nb(nbSrc);
 let pass = 0, fail = 0;

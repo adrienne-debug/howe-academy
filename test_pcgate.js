@@ -12,7 +12,7 @@
 //   7. every start in the app goes through the gate; the notebooks print only cards a child holds
 //   8. the four regular history cards a family may leave out: in by default, a note, Leave out / Put back
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/algebra1_out.js").later(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), "out");   /* 🎓 every class written after Algebra 1 is taken out first (each has its own test; a history class holds twins of this unit’s cards by name) */
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/pcgate_out.js");
 const OLDHTML = FIX.out(HTML);
