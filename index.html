@@ -31217,6 +31217,55 @@ function _kitMvGet(iso,slot){
 // its own). ✗ Didn't happen frees the day, so a skipped day still holds only its dinner fixed.
 function _kitMvFixed(iso,slot){ const p=kitPlan[iso]; return (!!p&&!!p.eaten)||(slot==="d"&&!!p&&!!p.skipped)||(typeof kitOutIs==="function"&&kitOutIs(iso,slot)); }   // KITFLAG: an eating-out slot stays put — the slide hops it, nothing lands on it
 // MEAL_EATEN_HOP_END
+// KITMVKIND_START — a move only slides over days of the same kind (her words 2026-12-28: "they should shift over except if it is a special day,
+//   like a quick meal or a crock pot meal. It should only push over matching days and skip over the ones that are special"). What makes a day
+//   special is its label for THAT meal (DAYLABELS: hers, the event's or co-op's, or the calendar's guess), so nothing new is asked or saved:
+//     · an ordinary day's meal goes to the next ordinary day, and so does each one behind it. Labeled days keep the meal she picked for them.
+//     · a labeled day's meal goes to the next day with the same label (a crock pot dinner to the next crock pot dinner day), and only those
+//       move. With no such day left in KIT_MVK_FAR days, the last one lands on the first empty ordinary day: never lost, never on top of a meal.
+//     · away on a trip (TRIPMODE) is skipped by both, meal or no meal.
+//     · 📅 Move to a day… still lands on whatever day she picks. The meal that was there goes on to the next day like its own.
+//   "No label" tapped on a day makes it ordinary again. A guess that the meal is provided ("potluck") is skipped too.
+const KIT_MVK_FAR=60;
+function kitMvKind(iso,slot){   // "" ordinary · a label's key · "off" (looks fed) · "away"
+  if(typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away") return "away";
+  return (typeof dayLabel==="function"&&dayLabel(iso,slot).k)||"";
+}
+function kitMvWant(iso,slot){ const k=kitMvKind(iso,slot); return k==="off"||k==="away"?"":k; }   // the kind of day a meal leaving this day looks for
+function kitMvNext(from,slot,want){   // the next day it can land on, from `from` on
+  let cur=from; for(let i=0;i<(want?KIT_MVK_FAR:730);i++,cur=kitIsoPlus(cur,1)) if(!_kitMvFixed(cur,slot)&&kitMvKind(cur,slot)===want) return cur;
+  if(want){ cur=from; for(let i=0;i<730;i++,cur=kitIsoPlus(cur,1)) if(!_kitMvFixed(cur,slot)&&!_kitMvGet(cur,slot)&&kitMvKind(cur,slot)==="") return cur; }
+  return "";
+}
+function kitMvKindWord(k,slot){ return k==="away"?"away":(typeof dayLabelSay==="function"?dayLabelSay(k,slot):k); }
+function kitMvStays(slot,c){   // the special days a slide went past → [{iso,to,k,name}], days away as one
+  const out=[], on={}; c.forEach(d=>{ on[d.iso]=1; }); const end=c[c.length-1].iso, want=kitMvWant(c[1].iso,slot);
+  for(let d=kitIsoPlus(c.to||c[0].iso,1);d<end;d=kitIsoPlus(d,1)){
+    if(on[d]||_kitMvFixed(d,slot)) continue; const k=kitMvKind(d,slot), name=_kitMvGet(d,slot)?_kitMvName(d,slot):""; if(!k||k===want||(k!=="away"&&!name)) continue;
+    const l=out[out.length-1]; if(k==="away"&&l&&l.k==="away"&&kitIsoPlus(l.to,1)===d){ l.to=d; continue; } out.push({iso:d,to:d,k:k,name:k==="away"?"":name});
+  }
+  return out;
+}
+function kitMvStaysTxt(chains){   // for the move's own question
+  const sh=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}), L=[];
+  chains.forEach(x=>{ if(!kitMvWant(x[1][1].iso,x[0])) kitMvStays(x[0],x[1]).forEach(o=>{ const t=o.k==="away"?sh(o.iso)+(o.to!==o.iso?" to "+sh(o.to):"")+": away":sh(o.iso)+": "+o.name+" ("+kitMvKindWord(o.k,x[0]).toLowerCase()+")"; if(L.indexOf(t)<0) L.push(t); }); });
+  return L.length?"\n\nThese stay as they are:\n"+L.slice(0,5).map(t=>"\u2022 "+t).join("\n")+(L.length>5?"\n\u2022 and "+(L.length-5)+" more":""):"";
+}
+function kitMvGap(a,b){ return Math.round((gwParseDate(b)-gwParseDate(a))/864e5); }
+// A labeled day's own ➡: its next day like it can be weeks off (one co-op a month), so it says where, and a day of her choosing is right there.
+function kitMvSpecialAsk(iso,slot){   // → true when it asked
+  const k=kitMvWant(iso,slot); if(!k||typeof grPop!=="function"||typeof dayLabelMeta!=="function") return false; const c=kitMoveChain(iso,slot); if(!c) return false;
+  const to=c[1].iso, m=dayLabelMeta(k)||["","",""], n=c.length-2, same=kitMvKind(to,slot)===k, far=kitMvGap(iso,to), nm=_kitMvName(iso,slot)||_kitMvWord(slot), lg=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}), w=KIT_MOVE_NAMES[slot];
+  const ticks=far>2&&Object.keys(kitPrepDone[iso]||{}).some(q=>kitMvMids(c[0].val).some(id=>q.indexOf(id+"_")===0)), last=c[c.length-1].iso, sub='font-weight:600;font-size:12px;color:#64748b;display:block;margin-top:2px';
+  grPop('<div style="font-weight:800;font-size:15px">➡ Move '+esc(nm)+'</div><div style="font-size:12.5px;color:#475569;margin-top:2px">'+esc(gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long"}))+' is a '+esc(m[2].toLowerCase())+' day. The other days keep their '+esc(w[1])+'.</div>'
+    +(ticks?'<div style="font-size:12.5px;font-weight:700;color:#9a3412;margin-top:6px">You already started getting this one ready, so pick a day soon.</div>':'')
+    +'<button onclick="grPopClose();kitMoveForward(\''+iso+'\',\''+slot+'\',null,true)" style="'+GR_BTN+'text-align:left;padding:12px 14px;border:2.5px solid #1d4ed8;background:#fff;color:#1f2937">'+(same?m[1]+' Next '+esc(m[2].toLowerCase())+' day':'📅 First open day')+' · '+esc(lg(to))
+      +'<span style="'+sub+'">'+(far>1?far+' days later. ':'')+(!same?'No other '+esc(m[2].toLowerCase())+' day is coming up.':(n>0?n+' later '+esc(m[2].toLowerCase())+' '+esc(w[n===1?0:1])+' move'+(n===1?'s':'')+' on too, '+(n===1?'':'the last ')+'to '+esc(lg(last))+'.':'Nothing else moves.'))+'</span></button>'
+    +(kitMvOk(iso)?'<button onclick="kitMvToPick(\''+iso+'\',\''+slot+'\')" style="'+GR_BTN+'text-align:left;padding:12px 14px;border:2.5px solid #0f766e;background:#f0fdfa;color:#0f766e">📅 Pick the day…</button>':'')+_KIT_MV_CANCEL);
+  return true;
+}
+function kitMvMids(v){ return !v?[]:(v.parts&&typeof kitSlotsMids==="function")?kitSlotsMids(v):[v.mid].filter(Boolean); }
+// KITMVKIND_END
 // The slide for one category: [{iso,val}] in order — first = the day being moved, last = the
 // empty day that absorbs it. null when `iso` has nothing movable in that category.
 function kitMoveChain(iso,slot,to){   // MEAL_MOVE_TO: `to` = the day it lands on (the slide starts there; the days between stay put); none = the next day
@@ -31224,6 +31273,10 @@ function kitMoveChain(iso,slot,to){   // MEAL_MOVE_TO: `to` = the day it lands o
   const today=_todayStr();
   const chain=[{iso:iso,val:_kitMvGet(iso,slot)}];
   let cur=to||kitIsoPlus(iso,1); if(cur<today) cur=today;
+  if(typeof kitMvNext==="function"){   // KITMVKIND: each meal goes on to the next day like the one it is leaving; a day she picked takes it whatever its label
+    if(to) chain.to=to; for(let i=0,from=iso;i<730;i++){ const d=(!i&&to&&cur===to&&!_kitMvFixed(to,slot))?to:kitMvNext(cur,slot,kitMvWant(from,slot)); if(!d) return null; const v=_kitMvGet(d,slot); chain.push({iso:d,val:v}); if(!v) return chain; from=d; cur=kitIsoPlus(d,1); }
+    return null;
+  }
   for(let i=0;i<730;i++,cur=kitIsoPlus(cur,1)){
     if(_kitMvFixed(cur,slot)) continue;
     const v=_kitMvGet(cur,slot);
@@ -31246,8 +31299,29 @@ function kitMvNotes(chains){   // [[slot,chain]…] → [{iso,slot,txt}] typed b
 }
 function kitMvNoteTxt(chains){ const L=kitMvNotes(chains).slice(0,3); return L.length?"\n\n"+L.map(o=>gwParseDate(o.iso).toLocaleDateString("en-US",{weekday:"long"})+"\u2019s "+KIT_MOVE_NAMES[o.slot][0]+" says \u201C"+o.txt+"\u201D. It stays there, so change it if it no longer fits.").join("\n"):""; }
 // KITMVNOTE_END
-function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
+// KITMVUNDO_START — ↩ Undo on the strip after a move (2026-12-28). A move can slide
+//   weeks of meals, and nothing could take it back. The same strip every other Undo uses (toastUndo, 10 seconds): one tap puts every meal, side
+//   and prep tick the move touched back where it was, in ONE multi-path write of the very paths the move wrote. If any of them has been changed
+//   since, on any device, nothing is put back and it says so: it never writes over newer work. The Shopping List follows back too (GROSYNC).
+function kitMvFlat(v){ return v==null||v===""?null:(typeof v!=="object"?v:(o=>o.length?o:null)(Object.keys(v).sort().map(k=>[k,kitMvFlat(v[k])]).filter(x=>x[1]!==null))); }   // the same meal reads the same after a trip through the database
+function kitMvAt(tree,path){ const q=path.split("/"), d=(tree[q[0]]||{})[q[1]]||{}; return d[q[2]]==null?null:d[q[2]]; }   // "plan/{iso}/{what}" or "prepDone/{iso}/{tick}"
+function kitMvUndoer(up){   // called before the move changes anything on this device → what puts it back, once
+  const was=JSON.parse(JSON.stringify({plan:kitPlan,prepDone:kitPrepDone}));
+  return function(){
+    if(!kitEatGate()) return false; const now={plan:kitPlan,prepDone:kitPrepDone}, K=Object.keys(up);
+    if(K.some(k=>JSON.stringify(kitMvFlat(kitMvAt(now,k)))!==JSON.stringify(kitMvFlat(up[k])))||K.some(k=>k.indexOf("plan/")===0&&!!kitMvAt(now,k.replace(/[^/]+$/,"eaten"))!==!!kitMvAt(was,k.replace(/[^/]+$/,"eaten")))){ if(typeof mwToast==="function") mwToast("One of those days has changed since, so nothing was moved back"); return false; }
+    if(typeof grSyncWatch==="function") grSyncWatch(); const back={};
+    K.forEach(k=>{ const q=k.split("/"), v=kitMvAt(was,k), T=now[q[0]], d=Object.assign({},T[q[1]]); back[k]=v; if(v===null) delete d[q[2]]; else d[q[2]]=v; if(Object.keys(d).length) T[q[1]]=d; else delete T[q[1]]; });
+    try{ HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan)); HA_LS.setItem('ha_kit_prepdone',JSON.stringify(kitPrepDone)); }catch(e){}
+    if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())){ const pr=db.ref('kitchen').update(back); if(pr&&pr.catch) pr.catch(err=>{ if(typeof mwToast==='function') mwToast('\u26A0 Undo didn\u2019t save \u2014 '+err.message); }); }
+    if(typeof mwToast==="function") mwToast("\u21A9 Everything is back where it was"); _kitRefresh(); return true;
+  };
+}
+function kitMvSaid(chains,name){ const c=chains[0][1], n=chains.reduce((t,x)=>t+x[1].length-2,0), d=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); return (chains.length>1?"The day\u2019s meals moved":name+" moved to "+d(c[1].iso))+(n>0?", and "+n+" more slid on":""); }
+// KITMVUNDO_END
+function kitMoveForward(iso,slot,to,sure){   // MEAL_MOVE_TO: kitMoveTo passes `to` · sure = the sheet already asked (KITMVKIND)
   if(!kitEatGate()) return;
+  if(!to&&!sure&&slot!=="all"&&typeof kitMvSpecialAsk==="function"&&kitMvSpecialAsk(iso,slot)) return;
   if(typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: a move inside the window carries the list's srcs along; one that leaves it asks
   const chains=[];
   (slot==="all"?["d","b","l","s"]:[slot]).forEach(s=>{ const c=kitMoveChain(iso,s,to); if(c) chains.push([s,c]); });
@@ -31262,9 +31336,11 @@ function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
   } else {
     msg="Move ALL of "+lbl(iso)+"'s meals forward?\n\n"+chains.map(x=>{ const t=tail(x[0],x[1]); return "\u2022 "+KIT_MOVE_NAMES[x[0]][0]+" \u2192 "+lbl(x[1][1].iso)+(t?" ("+t+")":""); }).join("\n")+"\n\nThe order stays the same.";
   }
+  if(typeof kitMvStaysTxt==="function") msg+=kitMvStaysTxt(chains);   // KITMVKIND: the special days it goes past
   if(typeof kitMvNoteTxt==="function") msg+=kitMvNoteTxt(chains);   // KITMVNOTE: a lunch that names the dinner that is leaving
-  if(!confirm(msg)) return;
+  if(!sure&&!confirm(msg)) return;
   const up={};
+  const undo=typeof kitMvUndoer==="function"&&typeof toastUndo==="function"?kitMvUndoer(up):null, said=undo?kitMvSaid(chains,_kitMvName(iso,chains[0][0])||KIT_MOVE_NAMES[chains[0][0]][0]):"";   // KITMVUNDO
   const put=(dIso,s,val)=>{
     const cur=Object.assign({},kitPlan[dIso]);
     if(s==="d"){
@@ -31293,7 +31369,8 @@ function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
         if(Object.keys(m).length) kitPrepDone[d.iso]=m; else delete kitPrepDone[d.iso];
         up["prepDone/"+d.iso+"/"+k]=null;
       }); });
-      for(let i=0;i<c.length-1;i++){ Object.keys(lifted[i]).forEach(k=>{
+      for(let i=0;i<c.length-1;i++){ if(typeof kitMvGap==="function"&&kitMvGap(c[i].iso,c[i+1].iso)>3) continue;   // KITMVKIND: weeks later the thawing and chopping are to do again
+        Object.keys(lifted[i]).forEach(k=>{
         const to=c[i+1].iso;
         kitPrepDone[to]=Object.assign({},kitPrepDone[to]); kitPrepDone[to][k]=lifted[i][k];
         up["prepDone/"+to+"/"+k]=lifted[i][k];
@@ -31308,7 +31385,8 @@ function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
     const pr=db.ref('kitchen').update(up); // targeted multi-path — never the whole node
     if(pr&&pr.catch) pr.catch(err=>{ if(typeof mwToast==='function') mwToast('\u26A0 Move didn\u2019t save \u2014 '+err.message); });
   }
-  if(typeof mwToast==='function') mwToast('\u27A1 Moved \u2014 the plan slid forward');
+  if(undo) toastUndo("\u27A1 "+said,undo);   // KITMVUNDO
+  else if(typeof mwToast==='function') mwToast('\u27A1 Moved \u2014 the plan slid forward');
   _kitRefresh();
 }
 // Prompt-edit a day's b/l/s slot — so the whole day is manageable in-app,
@@ -33930,7 +34008,7 @@ function _kitMvSlotBtns(iso,on){
 const _KIT_MV_CANCEL='<button onclick="grPopClose()" style="'+(typeof GR_BTN==="string"?GR_BTN:"")+'border:none;background:#f1f5f9;color:#475569">Cancel</button>';   // typeof: a top-level read of GROCERY_LIST's GR_BTN kept that whole block in the Envirothon build (ENVBUILD 2026-11-08)
 function kitMvChoose(iso){
   if(!kitMvOk(iso)) return;
-  let h='<div style="font-weight:800;font-size:15px">➡ Didn’t eat it — push a day</div><div style="font-size:12px;color:#64748b;margin-top:2px">Which one? It moves to the next day and every later one slides a day too — the order stays the same.</div>';
+  let h='<div style="font-weight:800;font-size:15px">➡ Didn’t eat it — push a day</div><div style="font-size:12px;color:#64748b;margin-top:2px">Which one? It moves to the next day and every later one slides too, in the same order. Days labeled crock pot, quick and so on keep their own.</div>';
   h+=_kitMvSlotBtns(iso,s=>"grPopClose();kitMoveForward('"+iso+"','"+s+"')");
   h+='<button onclick="kitMvToPick(\''+iso+'\')" style="'+GR_BTN+'text-align:left;padding:12px 14px;border:2.5px solid #0f766e;background:#f0fdfa;color:#0f766e">📅 Move to a day…</button>';
   grPop(h+_KIT_MV_CANCEL);
@@ -33947,16 +34025,16 @@ function kitMvToPick(iso,slot){
     h='<div style="font-weight:800;font-size:15px">📅 Move which one?</div>'+_kitMvSlotBtns(iso,s=>"kitMvToPick('"+iso+"','"+s+"')");
   } else {
     const nm=slot==="all"?"the whole day":(_kitMvName(iso,slot)||_kitMvWord(slot).toLowerCase());
-    h='<div style="font-weight:800;font-size:15px">📅 Move '+esc(nm)+' to…</div><div style="font-size:12px;color:#64748b;margin:2px 0 4px">That day and everything after it slide a day; the days before it stay the same.</div>';
+    h='<div style="font-weight:800;font-size:15px">📅 Move '+esc(nm)+' to…</div><div style="font-size:12px;color:#64748b;margin:2px 0 4px">What was on that day and after slides on. The days before it stay the same, and so do labeled days.</div>';
     const today=_todayStr(); let d=kitIsoPlus(iso,1), n=0;
     for(let i=0;i<60&&n<14;i++,d=kitIsoPlus(d,1)){
       if(d<today) continue; n++;
       const dl=gwParseDate(d).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"});
       const fx=slot!=="all"&&_kitMvFixed(d,slot), p=kitPlan[d]||{};
-      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot))?'no meal needed — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
+      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':(typeof kitNoMeal==="function"&&kitNoMeal(d,slot))?'no meal needed — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
         :(slot==="all"?KIT_MV_SLOTS.filter(x=>_kitMvGet(d,x[0])).map(x=>x[1]+' '+esc(_kitMvName(d,x[0]))).join(' · '):esc(_kitMvName(d,slot)));
       h+='<button '+(fx?'disabled ':'onclick="grPopClose();kitMoveTo(\''+iso+'\',\''+d+'\',\''+slot+'\')" ')+'style="'+GR_BTN+'display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1.5px solid '+(fx?'#e5e7eb':'#0f766e')+';background:#fff;color:'+(fx?'#9ca3af':'#1f2937')+(fx?';cursor:default':'')+'">'
-        +'<span style="flex:0 0 74px">'+dl+'</span><span style="flex:1;font-weight:600;color:'+(what&&!fx?'#1f2937':'#9ca3af')+'">'+(what||'— empty')+'</span></button>';
+        +'<span style="flex:0 0 74px">'+dl+'</span><span style="flex:1;font-weight:600;color:'+(what&&!fx?'#1f2937':'#9ca3af')+'">'+(what||'— empty')+(!fx&&slot!=="all"&&typeof kitMvKind==="function"&&kitMvKind(d,slot)?'<span style="display:block;font-size:11px;font-weight:800;color:#92400e">'+esc(kitMvKindWord(kitMvKind(d,slot),slot))+'</span>':'')+'</span></button>';   // KITMVKIND: the day's label, before she picks it
     }
     if(sl.length>1) h+='<button onclick="kitMvToPick(\''+iso+'\')" style="'+GR_BTN+'border:none;background:#f1f5f9;color:#475569">‹ Pick a different one</button>';
   }
@@ -33968,7 +34046,7 @@ function kitMoveTo(iso,to,slot){ if(!to||to<=iso) return; return kitMoveForward(
 function _kitMvToMsg(iso,to,chains,lbl){
   const sh=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
   const nm=s=>_kitMvName(iso,s)||KIT_MOVE_NAMES[s][0];
-  const slide=(s,c)=>c.length>2?(sh(c[1].iso)+"'s "+KIT_MOVE_NAMES[s][0]+" and everything after slide a day."):"Nothing else moves.";
+  const slide=(s,c)=>c.length>2?(sh(c[1].iso)+"'s "+KIT_MOVE_NAMES[s][0]+(typeof kitMvKind==="function"?" goes to "+sh(c[2].iso)+(c.length>3?", and "+(c.length-3)+" more after it "+(c.length===4?"slides":"slide")+" on.":"."):" and everything after slide a day.")):"Nothing else moves.";
   const a=kitIsoPlus(iso,1), z=kitIsoPlus(to,-1);
   const stay=a<=z?("\n\n"+(a===z?sh(a)+" stays":sh(a)+" \u2013 "+sh(z)+" stay")+" the same."):"";
   if(chains.length===1){ const s=chains[0][0], c=chains[0][1]; return "Move "+nm(s)+" to "+lbl(c[1].iso)+"?\n\n"+slide(s,c)+stay; }
