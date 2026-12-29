@@ -4821,3 +4821,34 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## LITPERS · English: literature and persuasion, a high school class built the way Algebra 1 was
+
+- Asked: Adrienne 2026-12-29, "Yes, build all 17" (the other high school classes, the same way as Algebra 1). Her rules: for
+  high school the app is practice "Beside their courses", never called a credit; classes in any order; the drills hold only
+  what is memorized and a how-to or thinking question is taught on the notebook page ("Yes, move those 38"); no gaps on the
+  page; Mom's answers one to a line.
+- index.html `LITPERS` (right after ALGEBRA1_END), prefix lpc / LPC_. One unit `lit_persuasion_class`, title "English:
+  Literature and Persuasion", family stories, no gradeStart. course key `english_literature`, subject english,
+  bundle "english" (one of the four English classes; the picker does nothing with the word), usual 9 and 10, after nothing,
+  needs `[{own:0,stage:1}]` (the catch-up check asks four cards of its own stage 1). No stand-in row stood for it.
+- 12 stages: catch-up words, close reading and theme, characters, narrators and structure, figurative language, irony symbols
+  and style, poetry, drama, the three appeals, rhetorical devices, reasoning and fallacies, great speeches and documents.
+  One flip deck "Literature and Persuasion", 218 cards, terms and facts only. 57 twins (51 of the "Story Words" deck, 6 of
+  the "Word Skills" deck, which keep that deck's plain front such as `simile`), pushed to `HS_CLASS_REG.twins`. No parent's
+  choice stage. No shared line of index.html is changed.
+- notebooks.js `NB_LITPERS` (right after NB_ALGEBRA1_END), prefix lpn / LPN_. Same card list text (`LPCDATA`, held equal by
+  the test). Page "Literature and persuasion" through `HS_CLASS_PAGES`: box a = one short text with three asks (LPN_TEXTS,
+  25 texts: 15 pieces of works printed 1599 to 1923 with author and year, 10 written for the page), box b = five lines to
+  name with words to choose from (LPN_LINES), box c = two asks about the teen's own book or writing (LPN_OWN). Week: a from
+  the newest stage, then b or c week about, then b (every third turn c) from an earlier stage in its turn. Every box has a
+  💡 how-to line. Guide rows: one answer to a line; own-book asks say what to look for.
+- Sources: Dickens, Austen, Shakespeare, Poe, Dickinson and Shelley were compared word for word with the Project Gutenberg
+  texts (through its GitHub mirror) on 2026-12-29. Frost, Tennyson, the three Lincoln passages and the Douglass passage were
+  typed from memory and not compared with a printed copy: check them once before this ships.
+- The door for a missed ask (NOT built): `lpnBox(stage, kind, seed)` → `{concept:"english_literature.s7.b", cells, ans}`;
+  each printed box carries `data-lpn="<concept>"`.
+- Tests: `test_lit_persuasion.js` (89). Fixture `lit_persuasion_out.js` (hsClass: true, controlChain "2027-01-03e"), cuts
+  the two blocks and nothing else. test_hs_courses.js now takes later classes out with algebra1_out's `later`.
+- Limits: not seen on a device or on paper; two or three texts a stage, so a teen who stays long on one stage meets a text
+  again; asks about the teen's own book cannot be marked right or wrong by the guide.
