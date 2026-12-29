@@ -2151,8 +2151,16 @@ than the 2 options"; the examples should match what was picked. Tests `test_nb_t
 - **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
   svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
 - **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
-  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  card): five taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
   plain looks are put away; "Use a plain look" brings them back.
+- **How a look is drawn** (`nbDesign.art`): Pre-K to 2nd "" cartoon, `soft` watercolor, `line` color it yourself; 3rd to 6th "" full color, `poster`,
+  `line`; 7th and up "" clean, `travel`, `ink`, `doodle`. `TRL_ARTS` lists them, `trlArtOk` says which favorites have one. Travel and ink draw a
+  place, doodle a pattern: `nbDesign.where`, names from `trlPlaceNames(art)`. A look never goes to another age; the rest of the pick stays.
+- **Picture files** (`notebook-art/`): watercolor `<favorite>-band|cover|small.webp`, ink `ink-<place>-…`, doodle `doodle-<pattern>-…`. `trlArtFiles` names
+  the ones a child's design needs; the app loads them as data addresses before a build (`nbDesArtReady`, inside `nbLadReadReady`), so the page,
+  the print window and the PDF carry them. No picture to be had → the look's first way of drawing, and a plain note for Mom.
+- **Ink**: a title page made to look like a printed poster (poster, travel) may go over the title limit; a day never may (`test_nb_ink.js looks`).
+  `test_nb_ink.js words` finds words too pale to read.
 - "Same as another kid…" does not copy the design: it was made for one child.
 
 ## ONEGRADE
