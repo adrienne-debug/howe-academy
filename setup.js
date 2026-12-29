@@ -1545,5 +1545,54 @@ const WV_OPEN={
   chores:function(){ haLazyLoad("house").then(function(){ if(!_wv) return; if(wvChGate()&&!wvHas("chores")){ if(typeof rlHistReady==="function") rlHistReady(); wvGo("chores"); } else wvLeave("house"); },function(){ _wv.msg="The Household page did not load. Check the connection and tap again."; wvDraw(); }); },
   meals:function(){ if(wvHas("meals")) wvLeave("kitchen"); else wvGo("meals"); }
 };
+// WVASK_START — 💬 the notebook, one question at a time (Adrienne 2026-12-28, about a child who has a notebook already: "almost like a setup thing
+// just for the notebook that we have … it could ask the questions and I could decide if I would like to add it or not add it as well").
+// The same sheet as the rest of set-up. For a child who has a notebook it opens from the Notebooks page, with today's answers already picked; for a
+// new family it is offered on the last page after Notebooks. What is asked, the words and the pictures come from the one list on the Notebooks page
+// (nbpage.js nbcItems), so a page added there is asked about here by itself. A page usually for other ages is not asked about, unless it is on.
+//  • One question a screen: a picture of the real page, two answers. An answer moves on. Back, and "See my answers", are always there.
+//  • NOTHING IS WRITTEN until Save on the last screen, which lists only what is different. Save goes through each page's own writer
+//    (nbcApply), and "Put it back" on the Notebooks page undoes all of it in one tap.
+function wvAsk(kid){
+  if(!momHere()||ROSTER.indexOf(kid)<0) return false;
+  const go=function(){ const had=_wv&&_wv.ask, sheet=document.getElementById("wv-sheet"); if(!sheet){ if(!_wv) _wv=wvNew(); _wv.msg=""; }
+    if(!had||had.kid!==kid||had.saved) _wv.ask={kid:kid,i:0,qs:[],ans:{}}; _wv.ask.qs=wvAskList(kid); /* read again each time: she may have used a switch since */ _wv.scr="ask"; if(!sheet) wvShow(); wvGo("ask"); };
+  Promise.all([haLazyLoad("nbpage"),haLoadNotebooksLib(),(typeof nbLadderLoad==="function"&&nbLadderLib()?nbLadderLoad("number"):Promise.resolve()).catch(function(){})]).then(go).catch(function(){ try{ gwShowToast("The questions did not load. Check the connection and tap again."); }catch(e){} }); return true;
+}
+function wvAskList(kid){ const out=[], nm=cap(kid), g=(nbLevelGrade(kid)||{}).key, just=!!(_wv&&_wv.saved&&_wv.saved.part==="notebooks");   // just answered in set-up: pages a day and paper or tablet are not asked twice
+  if(!just) try{ const p=ptwOf(kid), c=svyPageChoices(g); if(p.on&&c.length&&!nbShortOf(kid)) out.push({id:"pages",kind:"pages",name:"Pages a day",ask:"How many pages a day?",say:"My week and the quick daily sheets don\u2019t count.",now:p.perDay,opts:(c.indexOf(p.perDay)<0?c.concat([p.perDay]).sort():c).slice(0,4)}); }catch(e){}
+  if(!just) out.push({id:"mode",kind:"mode",name:"Paper or tablet",ask:"How will "+nm+" do the pages?",say:"You can print from either one.",now:nbtMode(kid)==="tablet"?"tablet":"print"});
+  const me=nbcMe(kid);
+  nbcItems(kid).forEach(function(x){ const now=x.now(); if(x.id==="lad-number"&&!now&&nbLadderData("number")&&!nbcPic(kid,x)) return; /* some notebooks have no place for it: no use asking */ if(me&&x.id==="aboutme") return; if(me&&x.id==="xp-allAboutMe"){ const m=me.now(); out.push({id:"me",kind:"pick",name:"Name, address and phone",ask:"How should "+nm+" learn name, address and phone?",say:"The page has all of it each week. The steps teach one part at a time.",now:m,opts:[["page","The whole page"],["steps","One step at a time"]].concat(m==="both"?[["both","Both"]]:[],[["no","No"]])}); return; } if(x.usual||now) out.push({id:x.id,kind:"yn",name:x.name,ask:x.ask.replace(/^(Keep|Add) /,now?"Keep ":"Add "),say:x.say,ic:x.ic,now:now}); });
+  return out; }
+function wvAskQ(){ const a=_wv&&_wv.ask; return a?a.qs[a.i]:null; }
+function wvAskVal(q){ const a=_wv.ask; return a.ans[q.id]===undefined?q.now:a.ans[q.id]; }
+function wvAskSay(v){ const a=_wv.ask, q=wvAskQ(); if(!q) return; a.ans[q.id]=v; wvAskGo(a.i+1); }
+function wvAskGo(i){ const a=_wv.ask; a.i=Math.max(0,Math.min(a.qs.length,i)); wvGo("ask"); }
+function wvAskDiff(){ const a=_wv.ask; return a.qs.filter(function(q){ return wvAskVal(q)!==q.now; }); }
+function wvAskWords(q,v){ return q.kind==="pages"?v+" pages a day":q.kind==="mode"?(v==="tablet"?"on the tablet":"on paper"):q.kind==="pick"?({page:"the whole page",steps:"one step at a time",both:"both",no:"left out"}[v]):(v?"in":"out"); }
+function wvAskSave(){ const a=_wv&&_wv.ask; if(!a||!momHere()) return; const ch=wvAskDiff().map(function(q){ return {id:q.id,name:q.name,was:q.now,to:wvAskVal(q),set:nbcAskable(a.kid,q.id).set}; });
+  if(ch.length) nbcApply(a.kid,ch); a.saved=true; if(_wv.saved){ _wv.saved.lines.push("<b>"+esc(cap(a.kid))+":</b> "+(ch.length?ch.length+(ch.length===1?" change":" changes")+" to the pages":"the pages stay as they are")); _wv.saved.asked=(_wv.saved.asked||[]).concat([a.kid]); wvGo("done"); return; }
+  _wv.scr=""; _wv.ask=null; wvClose(); }
+function wvAskNo(){ const back=_wv&&_wv.saved; if(back&&_wv.ask&&!wvAskDiff().length) back.asked=(back.asked||[]).concat([_wv.ask.kid]); _wv.ask=null; if(back){ wvGo("done"); return; } _wv.scr=""; wvClose(); }
+function wvAskBtns(q,a){ const one=function(v,t){ const on=wvAskVal(q)===v; return '<button aria-pressed="'+on+'" onclick="wvAskSay('+(typeof v==="string"?"'"+v+"'":v)+')" style="flex:1 1 0;min-width:0;min-height:56px;padding:8px 6px;border-radius:14px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#17252A;'+WV_F+'font-size:15px;font-weight:800;cursor:pointer;line-height:1.2">'+t+(q.now===v?'<span style="display:block;font-size:11px;font-weight:600;color:#6b7280;margin-top:2px">now</span>':'')+'</button>'; };
+  return '<div style="display:flex;gap:8px">'+a.map(function(x){ return one(x[0],x[1]); }).join("")+'</div>'; }
+WV_VIEW.ask=function(){
+  const a=_wv.ask; if(!a) return {top:"Notebook",body:wvP("Close this and tap the questions again."),go:wvBtn("wvClose()","Close",true)}; const nm=esc(cap(a.kid)), n=a.qs.length, top=cap(a.kid)+"\u2019s notebook", q=a.qs[a.i];
+  const foot=function(x){ return '<div style="flex:1 1 100%;min-width:0">'+x+'</div>'; }, links='<div style="display:flex;justify-content:space-between;margin-top:4px">'+(a.i?wvLink("wvAskGo("+(a.i-1)+")","Back"):'<span></span>')+(q?wvLink("wvAskGo("+n+")","See my answers"):'<span></span>')+'</div>';
+  if(!q){ const D=wvAskDiff(), mk=function(q){ const v=wvAskVal(q), on=q.kind==="yn"; return '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #e5e7eb"><span style="flex:0 0 24px;font-size:17px;font-weight:800;color:'+(on&&!v?'#b45309':'#2B7A78')+'">'+(on?(v?"+":"\u2212"):"\u2713")+'</span><span style="flex:1;font-size:14px;color:#1f2937;line-height:1.45"><b>'+esc(q.name)+'</b><br><span style="color:#6b7280;font-size:12.5px">'+(on?(v?"Added":"Left out"):esc(wvAskWords(q,v)).replace(/^./,function(c){ return c.toUpperCase(); })+", was "+esc(wvAskWords(q,q.now)))+'</span></span>'+wvLink("wvAskGo("+a.qs.indexOf(q)+")","Change")+'</div>'; };
+    return {top:top,step:"",body:svyH(D.length?"Here is what changes":"Nothing changes",D.length?"From the next notebook on. Pages already printed stay as they are.":nm+"\u2019s notebook stays just the way it is.")+(D.length?'<div style="margin-top:12px">'+D.map(mk).join("")+'</div>':"")+'<div style="margin-top:6px">'+wvLink("wvAskGo(0)","Go through the questions again")+'</div>',
+      back:D.length?wvBtn("wvAskNo()","Don\u2019t save"):"",go:D.length?wvBtn("wvAskSave()","Save",true):wvBtn("wvAskNo()","Done",true)}; }
+  const bar='<div aria-hidden="true" style="height:6px;border-radius:4px;background:#e5e7eb;margin-bottom:14px"><div style="height:6px;border-radius:4px;background:#2B7A78;width:'+Math.round((a.i+1)/n*100)+'%"></div></div>';
+  let pic="", b="";
+  if(q.kind==="pages") b=wvAskBtns(q,q.opts.map(function(v){ return [v,String(v)]; }));
+  else if(q.kind==="mode") b=wvAskBtns(q,[["print","On paper"],["tablet","On a tablet"]]);
+  else if(q.kind==="pick"){ b=wvAskBtns(q,q.opts); const m=nbcMe(a.kid); if(m){ const one=function(id,t){ return '<div style="flex:1 1 0;min-width:0;text-align:center;font-size:12px;font-weight:700;color:#6b7280">'+nbcFrame(id,142,0,id==="wva-p1"?m.a.id:m.b.id)+'<div style="margin-top:6px">'+t+'</div></div>'; }; pic='<div style="display:flex;gap:10px;margin-top:14px">'+one("wva-p1","The whole page")+one("wva-p2","One step at a time")+'</div>'; nbcFill("wva-p1",a.kid,m.a); nbcFill("wva-p2",a.kid,m.b); } }
+  else { b=wvAskBtns(q,q.now?[[true,"Yes, keep it"],[false,"No, leave it out"]]:[[true,"Yes, add it"],[false,"No"]]); const h=(typeof innerHeight==="number"?innerHeight:800)-390, w=Math.max(150,Math.min(300,Math.round(h/1056*816))); pic='<div style="margin-top:14px">'+nbcFrame("wva-pic",w,0,q.id)+'</div>'; nbcFill("wva-pic",a.kid,nbcItem(a.kid,q.id)); }
+  return {top:top,step:(a.i+1)+" of "+n,body:bar+svyH(esc(q.ask),esc(q.say))+(a.i===0?wvP("Nothing changes until you save at the end."):"")+pic,back:foot(b+links),go:'<span style="display:none"></span>'};
+};
+const wvAskDone0=WV_VIEW.done;
+WV_VIEW.done=function(){ const v=wvAskDone0(), S=_wv.saved||{}; if(S.part!=="notebooks"||S.dry) return v; const L=wvKids().filter(function(k){ return nbowHas(k)&&(S.asked||[]).indexOf(k)<0; }); if(L.length) v.body+=wvBox(wvT("\u{1F4AC} Pick the extra pages")+wvP("One question at a time, with a picture of each page. Now, or any day from the Notebooks page.")+wvChips(L.map(function(k){ return wvChip(false,"wvAsk('"+k+"')",esc(cap(k))); }))); return v; };
+// WVASK_END
 function wvLeave(sub){ wvClose(); try{ showTab("moms-plan"); mpGoto(sub); }catch(e){} }
 try{ window._haLazy_setup=true; }catch(e){}

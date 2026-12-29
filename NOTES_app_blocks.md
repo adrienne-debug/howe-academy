@@ -4805,3 +4805,34 @@ Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history
 - Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
   feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
   the tap; grades below 7th still start the unit from the Units tab.
+
+## NBCALM · the Notebooks page in Mom's Day, made calm, and the questions for one child's notebook
+
+Her words 2026-12-28: "there is still a very mass amount of information there. And it's really confusing for me, and I built it …
+Is there a way we could organize all that information in a way that it's not so overwhelming, and also almost like a setup thing just
+for the notebook … where it could ask the questions and I could decide if I would like to add it or not add it as well?" Pictures
+approved 2026-12-29 ("Yes, finish both", with the Units page).
+- `index.html` NBCALM (right before NBMOMHOME) is only the door: `renderNotebook` makes the same thirteen pieces as before and one line
+  hands them to `nbcDraw`. The page is `nbpage.js` (lazy, offline copy in sw.js). Mom switch off, or the Notebook tab by itself → the
+  page is drawn as before. File can't load → the long page, for as long as the app stays open.
+- The page: child chips in each child's color, the week, one card (print or send, parent guide, look first), what waits this week, then
+  three doors: How it looks · What's in it · More settings. A door opens a list, a row opens ONE of the old cards, drawn by its own
+  function and saving through its own taps. A card a later change hangs on one of those functions gets a row by itself (`nbcPieces`).
+- `nbcItems(kid)` is the one list of what can be in a notebook: words, question, whether it is usual for the grade, `now()`, `set()`
+  (the page's own writer) and `put()` (a change to a COPY of the settings, for the picture). A new kind of page joins there and the
+  questions ask about it by themselves.
+- The picture of a page = the child's notebook built with it, less the one built without it (`nbcPic`, about 100 ms, kept in memory).
+  Nothing is saved. A page of its own is shown first; a page that only lists it is never its picture.
+- `setup.js` WVASK: `wvAsk(kid)`, one question a screen in the same set-up sheet. Opens from the page for any child, and from the end of
+  the Notebooks part of set-up for a new family (there it skips pages a day and paper or tablet, just answered). Nothing is written until
+  Save; Save goes through `nbcApply` (each page's own writer, only what is different) and "Put it back" undoes it in one tap.
+- Name, address and phone is ONE question (the whole page, one step at a time, or no). On the page each keeps its own switch.
+- Learning by heart prints nothing until a poem is picked or the memory practice is on, so a first yes turns the practice on too.
+- The words "Ladders card", "Customize ▸ 📏 Level ▸ …" and "Extra pages" in the parent guide follow the new names (`nbcWords`, on the way out of
+  notebooks.js: the grown-up's guide only, never the child's pages).
+- Found on the way, not changed here: on the two older built-in notebooks the Number thinking switch prints nothing; the
+  Safari print fit (`SAFARI_PRINT_FIT` in notebooks.js) has a broken line of code in every notebook (`\/` inside a quoted string loses its
+  backslash), so a page printed from Look first in Safari never gets its fit; `nbXpSave`, `nbDgSave`,
+  `nbBankSave`, `nbBindingToggle` and `nbSavePersonal` have no dry-run guard.
+- Tests: `test_nb_calm.js`; fixture `test_fixtures/nb_calm_out.js`. The demo sandbox (`demo_week_sandbox.js`) starts on the long page, which is
+  what a device without the file shows; pass `calmNotebooks:true` to leave it alone.
