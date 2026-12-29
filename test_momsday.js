@@ -974,7 +974,8 @@ const M = new Function(block + `; ckbKitchen=ckbShop=ckbPrep=ckbDinnerCard=ckbKi
   // apply: fresh meal + mid resolution + txt fallback
   domVals["kit-week-import"] = { value: SAMPLE };
   dbWrites.length = 0; toasts.length = 0;
-  M.kitImportWeekApply();
+  M.kitImportWeekApply(); ok("apply: a day that already has a meal → asked first, nothing written (KITSWAP)", dbWrites.length === 0 && (M.kitPlan["2026-08-12"] || {}).txt === "Leftovers", dbWrites);
+  M.kitImportWeekApply("replace");
   const shankW = dbWrites.find(w => /^kitchen\/meals\//.test(w[0]) && w[1].name === "Braised Shank");
   ok("apply: meal written with recipe + prep", shankW && shankW[1].ing.includes("beef shank") && shankW[1].prep.length === 2, shankW);
   const shankId = shankW ? shankW[0].split("/").pop() : "";

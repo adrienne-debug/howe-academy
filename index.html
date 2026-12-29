@@ -6859,6 +6859,7 @@ function initFb() {
       if(typeof kitRotSynced!=="undefined") kitRotSynced.plan=true;   // KITROT2: the live plan is here — a rotation's start may now write
       try{HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
+      else if(tab==="schedule"&&kid==="mom") renderAllSoon();   // KITPREPSAY: a meal changed on another device changes its prep rows here too
     });
     db.ref("kitchen/rotations").on("value",s=>{
       const v=s.val()||{};
@@ -26776,7 +26777,7 @@ const KIT_SLOT_AT={b:480,l:720};   // 8 AM and noon, minutes from midnight; the 
 function kitDayMeals(iso){   // → [{slot,mid,meal}] in the order they're eaten; a recipe used twice counts once (as dinner, if it is one)
   const got=[], seen={}, off=s=>typeof kitOutIs==="function"&&kitOutIs(iso,s), put=(slot,mid)=>{ const meal=mid&&kitMeals[mid]; if(!meal||seen[mid]) return; seen[mid]=1; got.push({slot:slot,mid:mid,meal:meal}); };
   const pl=kitPlanFor(iso), p=((typeof kitPlanRec==="function")?kitPlanRec(iso):kitPlan[iso])||{};
-  if(!off("d")){ if(pl) put("d",pl.mid); (Array.isArray(p.sideList)?p.sideList:[]).forEach(x=>{ if(x&&x.mid) put("d",x.mid); }); }
+  if(!off("d")&&!(kitPlan[iso]&&kitPlan[iso].skipped)){ if(pl) put("d",pl.mid); (Array.isArray(p.sideList)?p.sideList:[]).forEach(x=>{ if(x&&x.mid) put("d",x.mid); }); }
   ["b","l","s"].forEach(k=>{ const v=p[k]; if(!v||off(k)) return; if(v.parts&&typeof kitSlotsMids==="function") kitSlotsMids(v).forEach(m=>put(k,m)); else put(k,v.mid); });
   return ["b","l","s","d"].reduce((a,k)=>a.concat(got.filter(x=>x.slot===k)),[]);
 }
@@ -26819,15 +26820,27 @@ function kitPrepPast(s,m,nowMin){ const eat=KIT_SLOT_AT[s&&s.slot]; return !!eat
 function kitSlotWord(slot){ return ({b:"breakfast",l:"lunch",s:"snack"})[slot]||""; }
 function kitSlotTail(s){ const w=s&&s.slot?kitSlotWord(s.slot):""; return w?", "+w:""; }   // "Chicken Salad, lunch" — dinner says nothing, as before
 function kitDayPrepSteps(iso,only){
-  const done=kitPrepDone[iso]||{}, out=[];
+  const done=kitPrepDone[iso]||{}, out=[], ate=!!(kitPlan[iso]&&kitPlan[iso].eaten);
   kitDayMeals(iso).forEach(x=>{ if(only&&x.slot!==only) return;
     const cr=(typeof kitCrockPlan==="function"&&(x.slot==="b"||x.slot==="l"))?kitCrockPlan(x.meal,x.slot):null;   // CROCKNIGHT
     if(cr){ kitCrockSteps(x.meal,x.slot,cr).forEach(s=>{ const o={iso:iso,mid:x.mid,idx:s.idx,when:s.when,label:s.label,mins:kitPrepMins((x.meal.prep||[])[s.idx]),mealName:x.meal.name||"",done:!!done[x.mid+"_"+s.idx],slot:x.slot}; if(s.night){ o.night=true; o.nbAt=s.nbAt; o.note=s.note; } out.push(o); }); return; }
     if(!Array.isArray(x.meal.prep)) return; const by=kitPrepEarlier(x.meal,x.slot);
     x.meal.prep.forEach((s,i)=>{ if(!s) return; const m=by?kitWhenMin(s.when):null, w=m==null?s.when:String(Math.floor((m-by)/60)).padStart(2,"0")+":"+String((m-by)%60).padStart(2,"0");
       out.push({iso:iso,mid:x.mid,idx:i,when:w,label:s.label||"",mins:kitPrepMins(s),mealName:x.meal.name||"",done:!!done[x.mid+"_"+i],slot:x.slot}); }); });
-  return out;
+  return ate?out.filter(s=>s.slot!=="d"||s.done):out;   // KITPREPSAY: supper is over, so what was left of its steps is too
 }
+// KITPREPSAY_START — Prep follows the plan (her words 2026-12-28, after a dinner was swapped: "it didnt change in prep like it did on the
+//   schedule"). Two causes. A dinner marked ✗ Did not happen, or eaten, kept its steps in 🔴 Now, Prep, the schedule and Dad's Day: they go now
+//   (kitDayMeals, kitDayPrepSteps), and a new dinner put on a "did not happen" night is a fresh plan (kitAssign drops that mark). And a meal with
+//   no timed steps, or a typed one, was not on Prep at all, so a swap to it looked as if Prep had not heard: every day now names them on one line.
+function kitPrepQuiet(iso,steps,thaw){   // → {none:[words], off:word} the meals planned for the day that have nothing to do ahead
+  const p=(typeof kitPlanRec==="function"?kitPlanRec(iso):kitPlan[iso])||{}, own=kitPlan[iso]||{}, has={}, none=[]; (steps||[]).concat(thaw||[]).forEach(s=>{ has[s.mid]=1; });
+  const cut=n=>{ n=String(n||"").replace(/\s+/g," ").trim(); return n.length>60?n.slice(0,57).trim()+"…":n; }, off=s=>typeof kitOutIs==="function"&&kitOutIs(iso,s);
+  ["b","l","d"].forEach(k=>{ if(off(k)||(k==="d"&&(own.eaten||own.skipped))) return; const v=k==="d"?(p.mid||p.txt?{mid:p.mid,txt:p.txt}:null):p[k]; if(!v) return;
+    const mids=v.parts&&typeof kitSlotsMids==="function"?kitSlotsMids(v):[v.mid].filter(Boolean); if(mids.some(m=>has[m])) return; const n=cut(kitRotSlotName(v)); if(n) none.push(n+" ("+(k==="d"?(typeof kitDinnerWord==="function"?kitDinnerWord().toLowerCase():"dinner"):kitSlotWord(k))+")"); });
+  return {none:none,off:own.skipped&&!off("d")?cut(kitRotSlotName(own.mid?{mid:own.mid}:{txt:own.txt})):""};
+}
+// KITPREPSAY_END
 // KITDAYPREP_END
 function kitPrepSteps(iso,only){
   if(typeof kitDayPrepSteps==="function") return kitDayPrepSteps(iso,only);   // KITDAYPREP: every meal of the day; only="d" → dinner's own
@@ -26906,7 +26919,7 @@ function kitAssign(iso,val){ // val = {mid} | {txt} | null (clear the day)
   if(typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: the grocery list hears a dinner come off / go on the plan (her decisions 2026-10-23)
   if(val){
     const cur=Object.assign({},kitPlan[iso]);
-    delete cur.mid; delete cur.txt; delete cur.sides; delete cur.sideList;   // a different dinner doesn't inherit the old sides (KITSIDES: nor the list)
+    delete cur.mid; delete cur.txt; delete cur.sides; delete cur.sideList; delete cur.skipped;   // KITPREPSAY: a new dinner on a "did not happen" night is a fresh plan · a different dinner doesn't inherit the old sides (KITSIDES: nor the list)
     kitPlan[iso]=Object.assign(cur,val);
   } else if(!(typeof kitRotClearKeep==='function'&&kitRotClearKeep(iso))) delete kitPlan[iso];   // KITROT2: a day a rotation wrote keeps its stamp when cleared
   kitPickIso=null;
@@ -26923,9 +26936,10 @@ function kitPickDay(iso){
 }
 function kitPlanText(iso){
   const cur=kitPlanFor(iso);
-  const v=prompt((typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+" plan:",(cur&&cur.txt)||"");   // KITDINNEREDIT: the family's word
+  const v=prompt((typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+" plan:"+(typeof kitSwapBox==="function"?kitSwapBox(iso,"d"):""),(cur&&cur.txt)||"");   // KITDINNEREDIT: the family's word
   if(v===null) return;
   if(!v.trim()&&typeof kitWkClear==="function") return kitWkClear(iso);   // KITCLEARDAY: an emptied dinner takes only the dinner
+  if(v.trim()&&typeof kitSwapTyped==="function") return kitSwapTyped(iso,"d",{txt:v.trim()},()=>kitAssign(iso,{txt:v.trim()}));   // KITSWAP: with an Undo
   kitAssign(iso,v.trim()?{txt:v.trim()}:null);
 }
 // KITCLEARDAY_START — taking a dinner off never takes the day with it (meals walk 2026-12-27; her yes the same day: "go ahead and
@@ -30519,7 +30533,7 @@ function grSyncReconcile(){
   gone.forEach(g=>{ const i=came.findIndex(c=>c.slot===g.slot&&c.mid===g.mid); if(i>=0){ moves.push([g,came[i]]); came.splice(i,1); } else left.push(g); });   // the same meal on another day = a move
   if(moves.length) grSyncMove(moves);
   const pull=left.filter(g=>grSyncItemsFor(g.key).length);
-  const add=came.filter(c=>Object.keys(grSyncParse(c.lines)).length);
+  const add=came.filter(c=>Object.keys(grSyncParse(c.lines)).length&&!(typeof _kitSwapBack!=="undefined"&&_kitSwapBack&&grSyncItemsFor(c.key).length));   // KITSWAP: a meal an Undo put back, whose things never left the list, has nothing to add
   const then=()=>{ if(add.length&&grSyncListFed()) grSyncAddAsk(add); };
   if(pull.length) grSyncPullAsk(pull,then); else then();
 }
@@ -31246,20 +31260,91 @@ function kitMvNoteTxt(chains){ const L=kitMvNotes(chains).slice(0,3); return L.l
 //   since, on any device, nothing is put back and it says so: it never writes over newer work. The Shopping List follows back too (GROSYNC).
 function kitMvFlat(v){ return v==null||v===""?null:(typeof v!=="object"?v:(o=>o.length?o:null)(Object.keys(v).sort().map(k=>[k,kitMvFlat(v[k])]).filter(x=>x[1]!==null))); }   // the same meal reads the same after a trip through the database
 function kitMvAt(tree,path){ const q=path.split("/"), d=(tree[q[0]]||{})[q[1]]||{}; return d[q[2]]==null?null:d[q[2]]; }   // "plan/{iso}/{what}" or "prepDone/{iso}/{tick}"
-function kitMvUndoer(up){   // called before the move changes anything on this device → what puts it back, once
+function kitMvUndoer(up,say){   // KITSWAP: say = {ok, no}, a caller's own words · called before the move changes anything on this device → what puts it back, once
   const was=JSON.parse(JSON.stringify({plan:kitPlan,prepDone:kitPrepDone}));
   return function(){
     if(!kitEatGate()) return false; const now={plan:kitPlan,prepDone:kitPrepDone}, K=Object.keys(up);
-    if(K.some(k=>JSON.stringify(kitMvFlat(kitMvAt(now,k)))!==JSON.stringify(kitMvFlat(up[k])))||K.some(k=>k.indexOf("plan/")===0&&!!kitMvAt(now,k.replace(/[^/]+$/,"eaten"))!==!!kitMvAt(was,k.replace(/[^/]+$/,"eaten")))){ if(typeof mwToast==="function") mwToast("One of those days has changed since, so nothing was moved back"); return false; }
+    if(K.some(k=>JSON.stringify(kitMvFlat(kitMvAt(now,k)))!==JSON.stringify(kitMvFlat(up[k])))||K.some(k=>k.indexOf("plan/")===0&&!!kitMvAt(now,k.replace(/[^/]+$/,"eaten"))!==!!kitMvAt(was,k.replace(/[^/]+$/,"eaten")))){ if(typeof mwToast==="function") mwToast(say?say.no:"One of those days has changed since, so nothing was moved back"); return false; }
     if(typeof grSyncWatch==="function") grSyncWatch(); const back={};
     K.forEach(k=>{ const q=k.split("/"), v=kitMvAt(was,k), T=now[q[0]], d=Object.assign({},T[q[1]]); back[k]=v; if(v===null) delete d[q[2]]; else d[q[2]]=v; if(Object.keys(d).length) T[q[1]]=d; else delete T[q[1]]; });
     try{ HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan)); HA_LS.setItem('ha_kit_prepdone',JSON.stringify(kitPrepDone)); }catch(e){}
     if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())){ const pr=db.ref('kitchen').update(back); if(pr&&pr.catch) pr.catch(err=>{ if(typeof mwToast==='function') mwToast('\u26A0 Undo didn\u2019t save \u2014 '+err.message); }); }
-    if(typeof mwToast==="function") mwToast("\u21A9 Everything is back where it was"); _kitRefresh(); return true;
+    if(typeof mwToast==="function") mwToast(say?say.ok:"\u21A9 Everything is back where it was"); _kitRefresh(); return true;
   };
 }
 function kitMvSaid(chains,name){ const c=chains[0][1], n=chains.reduce((t,x)=>t+x[1].length-2,0), d=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); return (chains.length>1?"The day\u2019s meals moved":name+" moved to "+d(c[1].iso))+(n>0?", and "+n+" more slid on":""); }
 // KITMVUNDO_END
+// KITSWAP_START — a tap never swaps a planned meal by itself (her report 2026-12-28, on the menu's "Other dinners that suit today": "clicked another
+//   recipe that suit today and totally clicked over to that one without me being sure i think it will need to ask if u want me to replace it").
+//   Every tap that puts a meal on a day comes through here first: the menu's suggestions and its full list, ✎ Change on the calendar, Mom's Day and
+//   Dad's page, a breakfast / lunch part, the snack, a This month cell.
+//     · nothing planned there → it goes straight on, with no question.
+//     · the meal that is already there → nothing happens (it used to be written again, and its sides were lost).
+//     · another meal is there → a sheet names both: Replace · Keep what's planned · Look at the recipe. A tap outside the sheet keeps it too.
+//   After a replace, ↩ Undo on the strip (KITMVUNDO's own, 10 seconds) puts the old meal and its sides back, or nothing if the day changed since.
+//   ✎ Type it has no second question: its own box says what the typed words take the place of. A pasted week (Import a week) asks once for all
+//   the days it would change. A rotation's "coming" meal counts as planned: it is on her screen.
+let _kitSwapBack=false, _kitSwap=null;   // the open question: {iso, key, val, was, go, at}
+const KIT_SWAP_TAP=450;   // ms: the second half of a double tap can't land on Replace
+function kitSwapRec(iso){ return (typeof kitPlanRec==="function"?kitPlanRec(iso):kitPlan[iso])||{}; }
+function kitSwapAt(iso,key){   // key = d | b | l | s | b_veg… (b_all: every part of a breakfast) → {mid|txt, name} of what is planned there, or null (a removed recipe is nothing)
+  const q=String(key).split("_"), rec=kitSwapRec(iso); let v=q[0]==="d"?(rec.mid?{mid:rec.mid}:(rec.txt?{txt:rec.txt}:null)):rec[q[0]];
+  if(v&&q[1]!=="all"&&(v.parts||q[1])&&typeof kitSlotsParts==="function") v=(kitSlotsParts(v)||{})[q[1]||"main"]||null;
+  const n=v?String(kitRotSlotName(v)||"").trim():""; return n?{mid:v.mid||"",name:n}:null;
+}
+function kitSwapWhen(iso,key){   // "tonight's dinner" · "Thursday's lunch" · "dinner on Thu, Jan 14"
+  const m=kitRotTypeMeta(String(key).replace("_all",""))[2], w=String(m).toLowerCase().replace(" · "," "), t=_todayStr();
+  if(iso===t) return (key==="d"?"tonight":"today")+"\u2019s "+w; const d=gwParseDate(iso);
+  return iso>t&&iso<kitIsoPlus(t,7)?d.toLocaleDateString("en-US",{weekday:"long"})+"\u2019s "+w:w+" on "+d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+}
+function kitSwapSaid(iso,key,val){ return kitSwapWhen(iso,key).replace(/^./,c=>c.toUpperCase())+" is now "+kitRotSlotName(val); }
+function kitSwapSame(was,val){ return was.mid&&val.mid?was.mid===val.mid:was.name.toLowerCase()===String(kitRotSlotName(val)||"").trim().toLowerCase(); }
+function kitSwapAsk(iso,key,val,go){   // → "" nothing there, the caller puts it on · "same" already there · "ask" the sheet is up and go() waits for Replace
+  if(!val||typeof grPop!=="function") return ""; const was=kitSwapAt(iso,key); if(!was) return ""; if(kitSwapSame(was,val)) return "same";
+  _kitSwap={iso:iso,key:key,val:val,was:was.name,go:go,at:Date.now()};
+  const sd=key==="d"&&typeof kitPlanFor==="function"?kitSidesTxt(kitPlanFor(iso)):"", cap='font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#64748b;margin-top:12px', nm='font-size:16px;font-weight:700;line-height:1.3;color:#1f2937';
+  grPop('<div style="font-weight:800;font-size:17px">Replace '+esc(kitSwapWhen(iso,key))+'?</div>'
+    +'<div style="'+cap+'">Planned now</div><div style="'+nm+'">'+esc(was.name)+'</div>'+(sd?'<div style="font-size:12.5px;color:#475569">with '+esc(sd)+'</div>':'')
+    +'<div style="'+cap+'">New</div><div style="'+nm+'">'+esc(kitRotSlotName(val))+'</div>'
+    +'<button onclick="kitSwapGo()" style="'+GR_BTN+'min-height:46px;margin-top:16px;border:none;background:#0f766e;color:#fff">Replace</button>'
+    +'<button onclick="kitSwapKeep()" style="'+GR_BTN+'min-height:46px;border:1.5px solid #0f766e;background:#fff;color:#0f766e">Keep what\u2019s planned</button>'
+    +(val.mid?'<button onclick="kitSwapLook()" style="'+GR_BTN+'min-height:42px;border:none;background:none;color:#0f766e">Look at the recipe</button>':''));
+  return "ask";
+}
+function kitSwapKeep(){ _kitSwap=null; grPopClose(); }
+function kitSwapLook(){ const S=_kitSwap; _kitSwap=null; if(S&&typeof grMealPop==="function") grMealPop(S.val.mid); else grPopClose(); }   // looking plans nothing
+function kitSwapGo(){
+  const S=_kitSwap; if(!S) return grPopClose(); if(Date.now()-S.at<KIT_SWAP_TAP) return; _kitSwap=null; grPopClose(); if(!kitEatGate()) return;
+  const now=kitSwapAt(S.iso,S.key); if(now&&now.name!==S.was&&kitSwapAsk(S.iso,S.key,S.val,S.go)) return;   // changed on another device while she was deciding: ask about what is there now
+  kitSwapRun([[S.iso,S.key]],S.go,kitSwapSaid(S.iso,S.key,S.val),S.was);
+}
+function kitSwapRun(days,go,said,back){   // go() writes; then the Undo strip. days = [[iso, key]…]
+  const up={}, u=typeof kitMvUndoer==="function"&&typeof toastUndo==="function"?kitMvUndoer(up,{no:"That day has changed since, so nothing was put back",ok:"\u21A9 Back to "+back}):null; go(); if(!u) return;
+  days.forEach(x=>{ const s=String(x[1]).split("_")[0]; (s==="d"?["mid","txt","sides","sideList","skipped"]:[s]).forEach(k=>{ const p="plan/"+x[0]+"/"+k; up[p]=kitMvAt({plan:kitPlan},p); }); });
+  const list=()=>{ try{ return JSON.stringify(grData.items||{}); }catch(e){ return ""; } }, had=list();
+  toastUndo(said,function(){ if(typeof _grSyncAsk!=="undefined"&&_grSyncAsk&&_grSyncAsk.kind==="pull"){ _grSyncAsk=null; grPopClose(); } else if(typeof _grImp!=="undefined"&&_grImp){ _grImp=null; grPopClose(); }   // the Shopping List's question about the swap goes with it
+    const quiet=typeof _grSyncPend!=="undefined"&&!_grSyncPend&&list()===had; if(quiet) _grSyncPend={}; else _kitSwapBack=true; try{ return u(); }finally{ if(quiet) _grSyncPend=null; else Promise.resolve().then(function(){ _kitSwapBack=false; }); } });   // she never touched the list since: it already fits the old meal, so nothing to ask
+}
+function kitSwapBox(iso,key){   // for the ✎ Type it box, when a recipe is planned (typed words are already in the box): what the new words take the place of
+  const w=kitSwapAt(iso,key); return w&&w.mid?"\n\nThis takes the place of "+w.name+". Tap Cancel to keep it.":"";
+}
+function kitSwapTyped(iso,key,val,go){   // typed over a meal: written at once, with the Undo · the same words: nothing to do
+  const was=kitSwapAt(iso,key); if(!was||!val) return go(); if(kitSwapSame(was,val)) return; kitSwapRun([[iso,key]],go,kitSwapSaid(iso,key,val),was.name);
+}
+// Import a week: the days in the pasted text that already have a different meal → [{iso, slot, was, now}]
+function kitSwapWeek(parsed){
+  const at={}; (parsed.plan||[]).forEach(pl=>{ const iso=kitWkIso(pl.day,pl.next); if(iso) at[iso+"/"+pl.slot]={iso:iso,slot:pl.slot,now:pl.value}; });
+  return Object.keys(at).map(k=>{ const x=at[k], was=typeof kitPlan!=="undefined"&&kitRotHas(kitPlan[x.iso],x.slot)?kitRotRecName(kitPlan[x.iso],x.slot):""; return Object.assign(x,{was:was}); })
+    .filter(x=>x.was&&x.was.trim().toLowerCase()!==String(x.now).trim().toLowerCase()).sort((a,b)=>a.iso<b.iso?-1:(a.iso>b.iso?1:0));
+}
+function kitSwapWeekAsk(L){
+  const n=L.length, one=n===1; const row=x=>'<div style="padding:8px 0;border-top:1px solid #e2e8f0;font-size:13.5px;line-height:1.4"><div style="font-size:11px;font-weight:800;color:#64748b">'+esc(kitSwapWhen(x.iso,x.slot).replace(/^./,c=>c.toUpperCase()))+'</div><b>'+esc(x.was)+'</b><br>New: <b>'+esc(x.now)+'</b></div>';
+  grPop('<div style="font-weight:800;font-size:17px">Replace '+(one?"a meal":n+" meals")+' you already planned?</div><div style="font-size:12.5px;color:#475569;margin:4px 0 8px">Everything else in the week you pasted goes on either way.</div>'+L.map(row).join("")
+    +'<button onclick="grPopClose();kitImportWeekApply(\'replace\')" style="'+GR_BTN+'min-height:46px;margin-top:14px;border:none;background:#0f766e;color:#fff">Replace '+(one?"it":(n===2?"both":"all "+n))+'</button>'
+    +'<button onclick="grPopClose();kitImportWeekApply(\'keep\')" style="'+GR_BTN+'min-height:46px;border:1.5px solid #0f766e;background:#fff;color:#0f766e">Keep what\u2019s planned</button>'
+    +'<button onclick="grPopClose()" style="'+GR_BTN+'min-height:42px;border:none;background:none;color:#0f766e">Cancel</button>');
+}
+// KITSWAP_END
 function kitMoveForward(iso,slot,to,sure){   // MEAL_MOVE_TO: kitMoveTo passes `to` · sure = the sheet already asked (KITMVKIND)
   if(!kitEatGate()) return;
   if(!to&&!sure&&slot!=="all"&&typeof kitMvSpecialAsk==="function"&&kitMvSpecialAsk(iso,slot)) return;
@@ -31338,8 +31423,12 @@ function kitSlotText(iso,slot){
   if(typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: a typed slot change → the list may ask
   if(typeof kitSlotsPrompt==="function"&&kitSlotsPrompt(iso,slot)) return;   // KITSLOTS: a parts slot — the prompt edits the main only, the other parts stay
   const sv=kitPlanSlot(iso,slot);
-  const v=prompt(meta[1]+" "+meta[2]+":",(sv&&sv.txt)||"");
+  const v=prompt(meta[1]+" "+meta[2]+":"+(typeof kitSwapBox==="function"?kitSwapBox(iso,slot):""),(sv&&sv.txt)||"");
   if(v===null) return;
+  if(v.trim()&&typeof kitSwapTyped==="function") return kitSwapTyped(iso,slot,{txt:v.trim()},()=>kitSlotTextPut(iso,slot,v));   // KITSWAP: with an Undo
+  kitSlotTextPut(iso,slot,v);
+}
+function kitSlotTextPut(iso,slot,v){
   const cur=Object.assign({},kitPlan[iso]);
   if(v.trim()) cur[slot]={txt:v.trim()}; else delete cur[slot];
   if(Object.keys(cur).length){
@@ -31362,9 +31451,13 @@ function kitPlanSlot(iso,slot){
   return null;
 }
 function kitWkImportToggle(){ kitWkImportOpen=!kitWkImportOpen; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
-function kitImportWeekApply(){
+function kitImportWeekApply(how){   // KITSWAP: how = "replace" | "keep", her answer about days that already have a meal ("go" = replacing now)
   const raw=((document.getElementById('kit-week-import')||{}).value)||"";
   const parsed=kitParseWeek(raw);
+  const swaps=how!=="go"&&typeof kitSwapWeek==="function"?kitSwapWeek(parsed):[];
+  if(swaps.length&&how!=="keep"){ const n=swaps.length; if(how!=="replace") return kitSwapWeekAsk(swaps);
+    return kitSwapRun(swaps.map(x=>[x.iso,x.slot]),()=>kitImportWeekApply("go"),n+" planned meal"+(n===1?"":"s")+" replaced",n===1?"the meal you had":"the "+n+" meals you had"); }
+  if(swaps.length) parsed.plan=parsed.plan.filter(pl=>{ const iso=kitWkIso(pl.day,pl.next); return !swaps.some(x=>x.iso===iso&&x.slot===pl.slot); });
   let nm=0,np=0;
   parsed.meals.forEach(pm=>{
     const key=pm.name.toLowerCase();
@@ -31387,7 +31480,7 @@ function kitImportWeekApply(){
     const mid=Object.keys(kitMeals).find(k=>String((kitMeals[k]||{}).name||"").toLowerCase()===key);
     const v=mid?{mid:mid}:{txt:pl.value};
     const cur=Object.assign({},kitPlan[iso]);
-    if(pl.slot==="d"){ delete cur.mid; delete cur.txt; Object.assign(cur,v); }
+    if(pl.slot==="d"){ if(typeof kitSwapAt==="function"&&(cur.mid||cur.txt)&&!kitSwapSame({mid:cur.mid,name:kitRotRecName(cur,"d")},v)){ delete cur.sides; delete cur.sideList; } delete cur.mid; delete cur.txt; Object.assign(cur,v); }   // KITSWAP: the old dinner's sides go with it, as everywhere else
     else cur[pl.slot]=v;
     kitPlan[iso]=cur; np++;
     if(typeof db!=='undefined'&&db) db.ref('kitchen/plan/'+iso).set(cur);
@@ -31839,7 +31932,7 @@ function kitRotDaySet(iso,slot,val){   // val = {mid} | {txt} | null (clear that
   if(!kitEatGate()) return;
   if(typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: a This-month cell change → the list may ask
   const up={};
-  if(slot==="d"){ up.mid=(val&&val.mid)||null; up.txt=(val&&val.txt)||null; up.sides=null; up.sideList=null; }
+  if(slot==="d"){ up.mid=(val&&val.mid)||null; up.txt=(val&&val.txt)||null; up.sides=null; up.sideList=null; if(val&&(kitPlan[iso]||{}).skipped) up.skipped=null; }
   else up[slot]=val||null;
   const cur=kitRotApplyUp(kitPlan[iso],up);
   if(Object.keys(cur).length) kitPlan[iso]=cur; else delete kitPlan[iso];
@@ -31888,8 +31981,11 @@ function kitRotPickCur(){
   if(P.kind==="p"&&typeof kitSlotsPickCur==="function") return kitSlotsPickCur(P);   // KITSLOTS: one part of a day-sheet slot
   return kitRotRecName(kitPlan[P.iso],P.slot);
 }
-function kitRotPickGo(mid){ const P=kitRotPick; const m=kitMeals[mid]; if(!P||!m) return; if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,{mid:mid}); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,String(m.name||"")); else kitRotDaySet(P.iso,P.slot,{mid:mid}); }
-function kitRotPickTyped(){ const P=kitRotPick; if(!P) return; const v=prompt(kitRotTypeMeta(P.slot)[2]+":",kitRotPickCur()); if(v===null) return; if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,v.trim()?{txt:v.trim()}:null); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,v.trim()); else kitRotDaySet(P.iso,P.slot,v.trim()?{txt:v.trim()}:null); }
+function kitRotPickGo(mid,sure){ const P=sure||kitRotPick; const m=kitMeals[mid]; if(!P||!m) return; if(!sure&&P.kind!=="b"&&typeof kitSwapAsk==="function"){ const r=kitSwapAsk(P.iso,P.kind==="m"&&/^[bl]$/.test(P.slot)?P.slot+"_all":P.slot,{mid:mid},()=>kitRotPickGo(mid,P)); if(r==="ask") return; if(r==="same") return kitRotPickClose(); }   // KITSWAP: sure = the picker as it was when she said Replace
+  if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,{mid:mid}); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,String(m.name||"")); else kitRotDaySet(P.iso,P.slot,{mid:mid}); }
+function kitRotPickTyped(){ const P=kitRotPick; if(!P) return; const v=prompt(kitRotTypeMeta(P.slot)[2]+":"+(P.kind!=="b"&&typeof kitSwapBox==="function"?kitSwapBox(P.iso,P.slot):""),kitRotPickCur()); if(v===null) return;
+  if(P.kind!=="b"&&v.trim()&&typeof kitSwapTyped==="function"){ const val={txt:v.trim()}; kitSwapTyped(P.iso,P.kind==="m"&&/^[bl]$/.test(P.slot)?P.slot+"_all":P.slot,val,()=>{ if(P.kind==="p"&&typeof kitSlotsPickSet==="function") kitSlotsPickSet(P,val); else kitRotDaySet(P.iso,P.slot,val); }); if(kitRotPick===P) kitRotPickClose(); return; }   // KITSWAP
+  if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,v.trim()?{txt:v.trim()}:null); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,v.trim()); else kitRotDaySet(P.iso,P.slot,v.trim()?{txt:v.trim()}:null); }
 function kitRotPickClear(){ const P=kitRotPick; if(!P) return; if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,null); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,""); else kitRotDaySet(P.iso,P.slot,null); }
 function kitRotPickMatch(m,q){ return !q||(String(m.name||"")+" \n"+String(m.ing||"")).toLowerCase().includes(q); }
 function kitRotPickQ(v){ if(kitRotPick) kitRotPick.q=String(v||""); const q=String(v||"").trim().toLowerCase(); document.querySelectorAll('[data-rotpick]').forEach(r=>{ r.style.display=kitRotPickMatch(kitMeals[r.getAttribute('data-rotpick')]||{},q)&&(q||!r.getAttribute('data-off'))?"":"none"; }); }   // MEALLABELS: a search finds every recipe
@@ -32233,7 +32329,8 @@ function kitSlotsSet(iso,slot,part,val){
 function kitSlotsPrompt(iso,slot){
   const v=(kitPlan[iso]||{})[slot]; if(!kitSlotsIsParts(v)) return false;
   const parts=kitSlotsParts(v)||{}; const cur=parts.main?kitSlotsPartText(parts.main):"";
-  const t=prompt(kitSlotsLabel(slot)+" (main):",cur); if(t===null) return true;
+  const t=prompt(kitSlotsLabel(slot)+" (main):"+(typeof kitSwapBox==="function"?kitSwapBox(iso,slot):""),cur); if(t===null) return true;
+  if(t.trim()&&typeof kitSwapTyped==="function"){ const val=kitRotSlotVal(t.trim()); kitSwapTyped(iso,slot,val,()=>kitSlotsSet(iso,slot,"main",val)); return true; }   // KITSWAP: with an Undo
   kitSlotsSet(iso,slot,"main",t.trim()?kitRotSlotVal(t.trim()):null); return true;
 }
 // KITSLOTS_END
@@ -34362,7 +34459,8 @@ function ckbSwapList(iso){
 }
 function ckbSwapFind(iso,v){ ckbSwapQ=String(v||""); const e=document.getElementById("ckb-swl"); if(e) e.innerHTML=ckbSwapList(iso); }
 function ckbSwapMore(iso,v){ ckbTap("d"+iso,()=>{ ckbSwapAll=v; ckbSwapQ=""; }); }
-function ckbAssign(iso,mid){ if(!ckbCan()) return; ckbSwap=""; ckbSwapAll=""; ckbSwapQ=""; const day=ckbDayLbl(iso), was=kitPlan[iso]&&kitPlan[iso].mid===mid; ckbKeep("d"+iso,()=>{ kitAssign(iso,{mid:mid}); }); if(!was&&typeof mwToast==="function"&&!document.querySelector("#gr-pop .gr-pop-box")) mwToast((kitMeals[mid]||{}).name+(iso===_todayStr()?" is tonight":" is on "+gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long"}))); }
+function ckbAssign(iso,mid,sure){ if(!ckbCan()) return; if(!sure&&typeof kitSwapAsk==="function"){ const r=kitSwapAsk(iso,"d",{mid:mid},()=>ckbAssign(iso,mid,true)); if(r==="ask") return; if(r==="same"){ ckbSwap=""; ckbSwapAll=""; ckbSwapQ=""; return ckbKeep("d"+iso,ckbDraw); } }   // KITSWAP
+  ckbSwap=""; ckbSwapAll=""; ckbSwapQ=""; const day=ckbDayLbl(iso), was=kitPlan[iso]&&kitPlan[iso].mid===mid; ckbKeep("d"+iso,()=>{ kitAssign(iso,{mid:mid}); }); if(!was&&!sure&&typeof mwToast==="function"&&!document.querySelector("#gr-pop .gr-pop-box")) mwToast((kitMeals[mid]||{}).name+(iso===_todayStr()?" is tonight":" is on "+gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long"}))); }
 function ckbPick(iso){ ckbSwap=""; ckbSwapAll=""; ckbSwapQ=""; ckbLab=""; ckbKeep("d"+iso,()=>kitPickDay(iso)); }
 function ckbActs(iso,o,tonight){   // the smaller things a night can do
   const can=ckbCan(), L=[]; if(!can) return ""; const mv=typeof kitMvOk==="function"&&kitMvOk(iso);
@@ -34566,13 +34664,14 @@ function ckbShop(){
 // ── Prep ──
 function ckbPrep(){
   const t=_todayStr(); let h='<div class="ckb-top" style="margin-bottom:4px"><h1>This week\'s prep</h1></div>', any=false; const due=(()=>{ try{ return kitThawDue(); }catch(e){ return []; } })(), tick=(on,k,l,n)=>'<button class="ckb-row" onclick="'+k+'" aria-pressed="'+on+'"><span class="ckb-ck'+(on?' on':'')+'">'+(on?ckbI("check",17):"")+'</span><span class="p"'+(on?' style="text-decoration:line-through;color:#8A8377"':'')+'>'+l+'</span><span class="n">'+n+'</span></button>';
-  for(let i=0;i<7;i++){ const iso=kitIsoPlus(t,i); let S=[]; try{ S=kitPrepSteps(iso); }catch(e){} const th=due.filter(x=>x.iso===iso); if(!S.length&&!th.length) continue; any=true;
+  for(let i=0;i<7;i++){ const iso=kitIsoPlus(t,i); let S=[]; try{ S=kitPrepSteps(iso); }catch(e){} const th=due.filter(x=>x.iso===iso), Q=typeof kitPrepQuiet==="function"?kitPrepQuiet(iso,S,th):{none:[],off:""}; if(!S.length&&!th.length&&!Q.none.length&&!Q.off) continue; any=true;
     h+='<div style="padding-top:18px"><div class="ckb-eb" style="margin-bottom:2px">'+(i===0?"Today":(i===1?"Tomorrow":gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})))+'</div>';
     S.reduce((a,s)=>{ if(a.indexOf(s.mid)<0) a.push(s.mid); return a; },[]).concat(th.map(x=>x.mid).filter(m=>!S.some(s=>s.mid===m))).forEach(mid=>{ const L=S.filter(s=>s.mid===mid), T=th.filter(x=>x.mid===mid), a=L[0]||T[0], sl=a.slot&&a.slot!=="d"?ckbCap(kitSlotWord(a.slot)):ckbDin();
       h+='<div class="ckb-top" style="padding:8px 0 6px"><button class="ckb-lk" style="white-space:normal;min-height:36px;font-family:\'Fraunces\',serif;font-weight:500;font-size:18px;color:#23211E" onclick="kitOpenRecipe(\''+ckbQ(mid)+'\')">'+esc((kitMeals[mid]||{}).name||a.mealName||a.name)+'</button><span class="ckb-mut">'+esc(sl)+'</span></div>'
         +T.map(x=>tick(false,"kitMarkPrep('"+x.iso+"','"+ckbQ(x.mid)+"_thaw')","Move the "+esc(x.what)+" to the fridge","Now")).join("")+L.map(s=>tick(s.done,"kitMarkPrep('"+s.iso+"','"+ckbQ(s.mid)+"_"+s.idx+"')",esc(ckbNo(s.label))+(s.note&&!s.done?'<span class="ckb-mut" style="display:block">'+esc(s.note)+'</span>':''),esc(ckbWhen(s)))).join(""); });
+    if(Q.none.length) h+='<div class="ckb-mut" style="padding:8px 0 2px">Nothing to do ahead: '+esc(ckbNo(Q.none.join(", ")))+'.</div>'; if(Q.off) h+='<div class="ckb-mut" style="padding:8px 0 2px">Did not happen: '+esc(ckbNo(Q.off))+'.</div>';   // KITPREPSAY
     h+='</div>'; }
-  if(!any) h+='<div class="ckb-mut" style="padding:8px 0 4px">Nothing to do ahead this week. A recipe\'s reminders show here once it is on your menu.</div>';
+  if(!any) h+='<div class="ckb-mut" style="padding:8px 0 4px">Nothing is on your menu this week. Each meal you plan shows here, with its reminders.</div>';
   const B=Object.keys(kitMeals||{}).filter(id=>Array.isArray((kitMeals[id]||{}).tags)&&(kitMeals[id].tags.includes("batch")||kitMeals[id].tags.includes("juice"))).sort((a,b)=>String(kitMeals[a].name||"").localeCompare(String(kitMeals[b].name||""))), on=!!ckbFold.batch;
   h+='<div style="height:22px"></div><button class="ckb-row" data-ck="batch" aria-expanded="'+on+'" onclick="ckbTap(\'batch\',()=>{ ckbFold.batch=!ckbFold.batch; })"><span class="t b">Make ahead recipes</span><span class="n">'+B.length+'</span><span class="c">'+ckbI(on?"up":"down",18)+'</span></button>'+(on?(B.map(id=>'<button class="ckb-row s" onclick="kitOpenRecipe(\''+ckbQ(id)+'\')"><span class="p">'+esc(kitMeals[id].name)+'</span><span class="n">'+(kitMeals[id].yield?"Makes "+esc(kitMeals[id].yield):"")+'</span></button>').join("")||'<div class="ckb-mut" style="padding:4px 0 12px">Label a recipe Make ahead when you edit it, and it shows here.</div>'):'');
   if(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE&&typeof renderMPPrepLegacy==="function"){ const m=!!ckbFold.mine; let inner=""; if(m) try{ const b=document.createElement("div"); renderMPPrepLegacy(b,true); inner='<div class="ckb-old" style="margin:0 -12px">'+ckbDress(b.innerHTML)+'</div>'; }catch(e){} h+='<button class="ckb-row" data-ck="mine" aria-expanded="'+m+'" onclick="ckbTap(\'mine\',()=>{ ckbFold.mine=!ckbFold.mine; })"><span class="t b">My prep notes</span><span class="n"></span><span class="c">'+ckbI(m?"up":"down",18)+'</span></button>'+inner; }   // Adrienne's own page, Howe only
