@@ -75,7 +75,7 @@ function boot(src, o) {
 }
 const saved = (kid, res, mark) => { const p = {}; Object.keys(res).forEach((c) => { p[c] = Object.assign({ ts: 1, r: res[c] }, mark ? { x78: 1 } : {}); }); return { [kid]: { setup: { placement: p } } }; };
 const byId = (plan) => { const m = {}; plan.forEach((p) => { m[p.id] = p.stage; }); return m; };
-const TEENS = { ava: "7", ben: "7", cy: "7", dee: "7", eli: "8", fay: "8" };
+const TEENS = { ava: "7", ben: "7", cy: "7", dee: "7", eli: "8", fay: "8", gus: "5" };
 function teen(src, o) { const w = boot(src, o); Object.keys(TEENS).forEach((k) => { w.G.grade[k] = { key: TEENS[k], from: "family" }; }); return w; }
 const W = teen(HTML), O = teen(OLDHTML), P = W.P, X = W.X;
 const id = (n) => P.plcUnitId(n);
@@ -243,11 +243,28 @@ console.log("\n── 5. older results, and younger grades ──");
   // every younger grade: exactly as without the block, for results of every shape
   const firsts = {}, mids = {}; P.PLC_CHECKS.forEach((c) => { firsts[c.key] = {}; mids[c.key] = {}; c.lines.forEach((l) => { const l0 = lineOf(O.P, c.key + "/" + l.key); firsts[c.key][l.key] = l0.rungs[0][0]; mids[c.key][l.key] = l0.rungs[l0.rungs.length >> 1][0]; }); });
   const diff = [];
-  for (const kid of ["robin", "sam", "pat", "quinn", "big", "own"]) for (const res of [null, tops, firsts, mids]) {
+  // Money for a 5th or 6th grader who knows every coin step is the one thing that changes (her words 2026-12-28: "Yes, fix both"):
+  // taken out of both sides here, and checked by itself below
+  const noMoney = (w, kid) => { const m = w.P.plcStages(kid); delete m[id("money")]; return J([w.gruPlanAll(kid).filter((p) => p.id !== id("money")), w.ufAll(kid).filter((p) => p.id !== id("money")), m]); };
+  const whole = (w, kid) => J([w.gruPlanAll(kid), w.ufAll(kid), w.P.plcStages(kid)]);
+  for (const kid of ["robin", "sam", "pat", "quinn", "gus", "big", "own"]) for (const res of [null, tops, firsts, mids]) {
     const a = teen(HTML, { ns: res ? saved(kid, res) : {} }), b = teen(OLDHTML, { ns: res ? saved(kid, res) : {} });
-    if (J(a.gruPlanAll(kid)) !== J(b.gruPlanAll(kid)) || J(a.ufAll(kid)) !== J(b.ufAll(kid)) || J(a.P.plcStages(kid)) !== J(b.P.plcStages(kid))) diff.push([kid, res === tops ? "tops" : res === firsts ? "firsts" : res === mids ? "mids" : "none"]);
+    const moneyMay = res === tops && (kid === "gus" || kid === "big");
+    if ((moneyMay ? noMoney(a, kid) !== noMoney(b, kid) : whole(a, kid) !== whole(b, kid))) diff.push([kid, res === tops ? "tops" : res === firsts ? "firsts" : res === mids ? "mids" : "none"]);
   }
-  ok(!diff.length, "1st to 6th graders with a result saved before this (or none): the button's list, the weekly feed and every unit's answer are exactly as without the block (24 cases)", diff);
+  ok(!diff.length, "1st to 6th graders with a result saved before this (or none): the button's list, the weekly feed and every unit's answer are exactly as without the block, Money included, but for the two cases below (28 cases)", diff);
+  // 5th and 6th graders who know every coin step: Money at the grade's own stage, never the 3rd grade stage 8
+  for (const [kid, want, words] of [["gus", 10, /Money: start at Earning money\./], ["big", 13, /Money: start at Budgets\./]]) for (const mark of [false, true]) {
+    const base = byId(teen(HTML).gruPlanAll(kid)), a = teen(HTML, { ns: saved(kid, { life: { money: "top" } }, mark) }), b = teen(OLDHTML, { ns: saved(kid, { life: { money: "top" } }) });
+    ok(base[id("money")] === want && byId(b.gruPlanAll(kid))[id("money")] === 8 && byId(a.gruPlanAll(kid))[id("money")] === want && words.test(a.P.plcSays(kid, "life").map((x) => x.text).join(" | ")), kid + " (" + (TEENS[kid] || "6") + "th grade) knows every coin step" + (mark ? "" : ", result saved before this") + ": Money starts at the grade's own stage " + want + " (it used to drop to stage 8), and the result screen says so", [byId(b.gruPlanAll(kid))[id("money")], byId(a.gruPlanAll(kid))[id("money")]]);
+  }
+  { const a = teen(HTML, { ns: saved("big", { life: { money: "dollars" } }, true) });
+    ok(byId(a.gruPlanAll("big"))[id("money")] === 6, "a 6th grader who cannot make change yet still starts Money there (6): a child the check finds lower is placed lower");
+    const u = JSON.parse(JSON.stringify(W.STARTER_UNITS[id("money")]())); u.kidStage = { big: { stage: 8 } }; u.enrolled = { big: true };
+    const inU = teen(HTML, { ns: saved("big", { life: { money: "top" } }), units: { [id("money")]: u } });
+    ok(!(id("money") in byId(inU.gruPlanAll("big"))) && inU.units()[id("money")].kidStage.big.stage === 8 && inU.G.writes.length === 0, "a 6th grader already in Money at stage 8 is not moved and nothing is written");
+    for (const kid of ["pip", "kit", "robin", "sam", "pat", "quinn"]) { const x = teen(HTML, { ns: saved(kid, { life: { money: "top" } }) }), y = teen(OLDHTML, { ns: saved(kid, { life: { money: "top" } }) }); if (J(x.P.plcStage(kid, id("money"))) !== J(y.P.plcStage(kid, id("money")))) diff.push(["money", kid]); }
+    ok(!diff.length, "Pre-K to 4th graders who know every coin step: Money is exactly as before", diff); }
   const pk = { pk: { pip: { units: [{ key: "letters", name: "Letters", on: false }, { key: "numbers", name: "Numbers", on: false }] } } };
   ok(J(teen(HTML, Object.assign({ ns: saved("pip", { reading: { sounds: "sound" } }) }, pk)).pkuPlan("pip")) === J(teen(OLDHTML, Object.assign({ ns: saved("pip", { reading: { sounds: "sound" } }) }, pk)).pkuPlan("pip")), "the Pre-K / K button is as before");
   for (const kid of ["ava", "eli"]) ok(J(W.gruPlanAll(kid)) === J(O.gruPlanAll(kid)) && J(W.ufAll(kid)) === J(O.ufAll(kid)), kid + ": with no check given, the button's list and the weekly feed are exactly as before");
