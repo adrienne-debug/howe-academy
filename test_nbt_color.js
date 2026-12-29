@@ -19,6 +19,8 @@ ok(/onclick="nbtColorOpen\(\)"/.test(door) && /nbtWfLocked\(v,v\.page\)/.test(do
 ok(/kcdEngine\(\)\.create/.test(page) && /kcdRegionAt\(/.test(page), "it colors with the Draw page's own board and finds a shape with the Draw page's own fill");
 ok(!/"s\/"|\.strokes=|\.strokes\.push|nbtTodayInked/.test(page + door), "the writing and the page's ✓ are never touched");
 
+{ const F = require("./test_fixtures/nbt_color_out.js"), b = F.out(raw); ok(b.length < raw.length - 5000 && F.out(b) === b && !/NBTCOLOR/.test(b), "it comes out of the tree whole, for the tests that rebuild the app before it"); }
+
 console.log("\n── in a small world ──");
 function world(o) {
   o = o || {}; const writes = [], notes = [];
@@ -26,7 +28,7 @@ function world(o) {
     const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = 0; const X = x0 + x + .5, Y = y0 + y + .5; this.P.forEach(L => { for (let i = 0, j = L.length - 1; i < L.length; j = i++) if ((L[i][1] > Y) !== (L[j][1] > Y) && X < (L[j][0] - L[i][0]) * (Y - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) c ^= 1; }); if (c) d[(y * w + x) * 4 + 3] = 255; } return { data: d }; } });
   const c = { console, Promise, setTimeout: () => 0, clearTimeout() {}, performance: { now: () => 0 }, Math, Date, Object, Array, String, Number, Map, Uint8Array, Int32Array, parseInt, JSON, isNaN,
     document: { createElement: () => ({ getContext: g2, style: {} }), getElementById: () => null }, HA_LAZY_FILES: {}, HA_LAZY_NEEDS: {}, haLazyLoad: () => Promise.resolve(true),
-    nbtView: null, nbtTodayRender: () => {}, momHere: () => !!o.mom, notebookSettings: {}, tab: "x", HA_LS: { setItem() {} }, _todayDay: "monday", schoolOffToday: () => !!o.off, nbtBmDayDone: () => !!o.cards, nbtBmWhere: () => ({ wk: o.wk || "week1", day: "monday", done: false }), nbtTodayList: (m, d) => ({ mine: d === "monday" ? [4, 5] : [], week: [1] }), nbtTodayPeek() {}, nbtTodayDone: (v, L) => L.mine.every(p => v.inked[p]), gwShowToast: s => notes.push(["toast", s]), nbtWfLocked: () => false, nbtInkPath: (k, w, p) => "notebookWork/" + k + "/" + w + "/" + p, nbtKeepPage: v => v.keep || v.page, nbtObNote: (p, u) => notes.push(["note", p]), nbtObDone: (p, u) => notes.push(["done", p]),
+    nbtView: null, nbtSegHtml: () => "[seg]", nbtMode: () => o.mode || "tablet", nbtTodayRender: () => {}, momHere: () => !!o.mom, notebookSettings: {}, tab: "x", HA_LS: { setItem() {} }, _todayDay: "monday", schoolOffToday: () => !!o.off, nbtBmDayDone: () => !!o.cards, nbtBmWhere: () => ({ wk: o.wk || "week1", day: "monday", done: false }), nbtTodayList: (m, d) => ({ mine: d === "monday" ? [4, 5] : [], week: [1] }), nbtTodayPeek() {}, nbtTodayDone: (v, L) => L.mine.every(p => v.inked[p]), gwShowToast: s => notes.push(["toast", s]), nbtWfLocked: () => false, nbtInkPath: (k, w, p) => "notebookWork/" + k + "/" + w + "/" + p, nbtKeepPage: v => v.keep || v.page, nbtObNote: (p, u) => notes.push(["note", p]), nbtObDone: (p, u) => notes.push(["done", p]),
     db: { ref: p => ({ update: u => { writes.push([p, JSON.parse(JSON.stringify(u))]); return Promise.resolve(); } }) }, _dryRun: () => !!o.dry };
   vm.createContext(c); vm.runInContext(door + "\n" + page + "\nthis.W={ncoEnc,ncoDec,ncoTrace,ncoOutline,ncoUse,ncoDraw,ncoStrokeText,ncoPale,ncoName,ncoSave,ncoChanged,ncoStep,ncoUndo,ncoClear,nbtColorGot,ncoPuddle,nbtColorHeld,nbtColorHoldSet,nbtColorSegHtml,nbtColorBtn,nbtColorOpen,set S(x){ncoS=x;}}; ncoSync=()=>{}; ncoTools=()=>{};", c);
   return Object.assign(c.W, { c, writes, notes });
@@ -81,6 +83,7 @@ console.log("\n── when coloring is open: any time, or after the day's pages 
   ok(held({ cards: true }, true)[0] === false, "the notebook cards ticked: open"); ok(held({ off: true }, true)[0] === false && held({}, true, {}, 6)[0] === false && held({}, true, {}, 0)[0] === false, "no school, or a weekend: open");
   ok(held({ mom: true }, true)[0] === false, "Mom's device is never held"); ok(held({ wk: "week2" }, true, { 4: 1, 5: 1 })[0] === true, "an old finished week is not a way around it"); }
 { const x = world({ mom: true }), W = []; x.c.db = { ref: p => ({ set: v => W.push([p, v]) }) }; x.nbtColorHoldSet("kidA", true); x.nbtColorHoldSet("kidA", false); ok(JSON.stringify(W) === '[["notebookSettings/kidA/nbColorHold",true],["notebookSettings/kidA/nbColorHold",null]]', "the switch saves one field; off takes it away", W);
+  ok(/^\[seg\].*Coloring waits/.test(x.c.nbtSegHtml("kidA")) && world({ mom: true, mode: "print" }).c.nbtSegHtml("kidA") === "[seg]", "it stands beside Printed / On the tablet, for a tablet child only");
   ok(/Coloring waits for the day.s pages/.test(x.nbtColorSegHtml("kidA")) && world({}).nbtColorSegHtml("kidA") === "", "the switch shows for Mom only"); const y = world({}), V = []; y.c.db = { ref: p => ({ set: v => V.push(p) }) }; y.nbtColorHoldSet("kidA", true); const z = world({ mom: true, dry: true }); z.c.db = { ref: p => ({ set: v => V.push(p) }) }; z.nbtColorHoldSet("kidA", true); ok(!V.length, "a child can't change it, and a dry run writes nothing"); }
 
 console.log("\n── the Draw page's board ──");

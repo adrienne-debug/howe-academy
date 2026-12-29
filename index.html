@@ -62423,9 +62423,9 @@ async function nbtLoadInk(){
   nbtInkBack(v,pg); v.dirty=false;   // NBTINKSAFE: this page's writing from earlier in this open shows at once (no Wi-Fi needed)
   nbtFitCanvas(); nbtPaint();
   try{ if(db){ const s=await db.ref(nbtInkPath(v.kid,v.wk,pg)).once("value"); const d=s.val();
+    if(nbtView===v&&v.page===pg&&typeof nbtColorGot==="function") nbtColorGot(v,pg,d);   // 🎨 NBTCOLOR: the page's color, from the same read
     if(nbtView!==v||v.page!==pg) return;
     nbtInkMerge(v,nbtInkRead(d));   // NBTINKSAFE: the saved strokes + anything written here since that isn't saved yet
-    if(typeof nbtColorGot==="function") nbtColorGot(v,pg,d);   // 🎨 NBTCOLOR: the page's color, from the same read
     nbtTodayInked(v,pg,v.strokes.length>0); } }catch(e){}   // NBT_TODAY: this page's ✓ from what was just read
   nbtFitCanvas(); nbtPaint(); nbtBarRender();
 }
@@ -63007,7 +63007,7 @@ function nbtSegHtml(kid){
   if(!momHere()) return "";
   const mode=nbtMode(kid);
   const seg=(m,txt)=>'<button onclick="nbtSetMode(\''+kid+'\',\''+m+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(mode===m?'#1d4ed8':'var(--border)')+';background:'+(mode===m?'#dbeafe':'#fff')+';color:'+(mode===m?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
-  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"")+((mode==="tablet"&&typeof nbtColorSegHtml==="function")?nbtColorSegHtml(kid):"");   // 🔍 NBTFOCUS · 🎨 NBTCOLOR
+  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
 }
 // NBTABLET_END
 // NBTTODAYFOLD_START — 📋 on a short screen the tablet notebook opens with the Today list folded (her "Build all four", 2026-12-27,
@@ -63554,6 +63554,9 @@ function nbtColorHeld(v){
   }catch(e){ return false; }
 }
 function nbtColorBtn(v){ if(!v.ink||!v.ready||nbtWfLocked(v,v.page)) return ""; const no=nbtColorHeld(v); return '<button id="nbt-colorbtn" onclick="nbtColorOpen()" style="min-height:44px;padding:7px 14px;border-radius:11px;border:2px solid #f59e0b;background:#fffbeb;font-size:15px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'+(no?';opacity:.5':'')+'">\u{1F3A8} Color</button>'; }
+(function(){   // the switch goes after Printed / On the tablet and Big writing, a tablet child only
+  const s0=nbtSegHtml; nbtSegHtml=function(kid){ return s0(kid)+(nbtMode(kid)==="tablet"?nbtColorSegHtml(kid):""); };
+})();
 (function(){   // the last page's ✓ came in → the button wakes up
   const r0=nbtTodayRender; nbtTodayRender=function(){ r0(); const b=document.getElementById("nbt-colorbtn"); if(b&&nbtView) b.style.opacity=nbtColorHeld(nbtView)?".5":""; };
 })();
