@@ -97,7 +97,7 @@ ok(tab && typeof tab.student === "string", "builds for the tablet copy too");
 console.log("no LOE link = the notebook as it was");
 const cut = NBSRC.slice(0, NBSRC.indexOf("  // LU_TEAMPLAY_START")) + NBSRC.slice(NBSRC.indexOf("  // LU_TEAMPLAY_END") + "  // LU_TEAMPLAY_END\n".length);
 const OLD = cut.split("\n").filter(l => l.indexOf("LU_TEAMPLAY") < 0).join("\n").replace(/ ltpWeek: ltpWeek, ltpTeams: ltpTeams, ltpMarked: ltpMarked, LTP_SENT: LTP_SENT, LTP_CLUE: LTP_CLUE, LTP_YN: LTP_YN,/, "");
-ok(!/ltp|LTP_/.test(OLD) && OLD.length < NBSRC.length && NBSRC.split("\n").filter(l => l.indexOf("LU_TEAMPLAY") >= 0).length === 6, "the change is the marked block + three marked lines (and the test hook)");
+ok(!/ltp|LTP_/.test(OLD.replace(/  \/\/ NBOWNREADY_START[\s\S]*?\/\/ NBOWNREADY_END\n/, "")) && OLD.length < NBSRC.length && NBSRC.split("\n").filter(l => l.indexOf("LU_TEAMPLAY") >= 0).length === 6, "the change is the marked block + three marked lines (and the test hook)");
 const oldNB = (() => { const g = { window: {} }; new Function("window", OLD)(g.window); return g.window.HoweNotebooks; })();
 [base(), base({ loe: [] }), base({ loe: null })].forEach((c, i) => { const a = NB.generate("lucy", c), b = oldNB.generate("lucy", c); ok(a.student === b.student && a.parent === b.parent, "no link (" + ["missing", "empty", "null"][i] + "): student and parent byte for byte as before"); });
 const a2 = NB.generate("lucy", base({ loe: taughtTo(60) })), b2 = oldNB.generate("lucy", base({ loe: taughtTo(60) }));

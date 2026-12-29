@@ -32,6 +32,6 @@ console.log("Other pages stay as they were");
 { const w=world({tab:"moms-plan",mp:"hq"}); w.arrive(ev("a","Swim")); ok("the rest of Mom's Day doesn't",w.draws===0); }
 { const w=world({tab:"mastery"}); w.arrive(ev("a","Swim")); ok("nor does Mastery",w.draws===0); }
 ok("display only: no write, no listener, no timer in the block",!/\.set\(|\.update\(|\.remove\(|\.on\(|setTimeout|setInterval/.test(block));
-{ const F=require("./test_fixtures/kc_live_cal_out.js"), o=F.out(src); ok("taken out, nothing of it is left",!/KCLIVECAL|kcLiveCal/.test(o)&&o.length<src.length); }
+{ const F=require("./test_fixtures/kc_live_cal_out.js"), o=F.out(require("./test_fixtures/dad_five_out.js").out(src));   /* DAYLIVECAL (2026-12-28) uses it: out first */ ok("taken out, nothing of it is left",!/KCLIVECAL|kcLiveCal/.test(o)&&o.length<src.length); }
 ok("no 🔀",src.indexOf("🔀")<0);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

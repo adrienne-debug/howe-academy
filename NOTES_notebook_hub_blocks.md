@@ -1598,6 +1598,27 @@ rule 2026-12-18. The block sits right above NB_MONEYPATH_START; ARTDATA inside i
   Five hook-up lines, each names `artw`. In the Pre-K / K book the page goes just before First science, so Animal study stays last.
 - Writes nothing. A picture needs the internet when the notebook is opened or printed.
 
+## NB_ART78
+
+(New block, 2026-12-28, the last thing inside NB_ARTPATH.) The weekly Art page follows the Art Path's 7th–8th grade stages
+(index.html ART78; Adrienne 2026-12-28, piece 17 of the 7th–8th build list). Test `test_art78.js`; fixture
+`test_fixtures/art78_out.js` (`nb`). No hook-up line outside the block: it wraps `artAskText`, `artWeek`, `artBody`, `artKey`
+and `artGuide`, so all three notebooks that print the Art page take it.
+
+- **ART78DATA** pushes the new words and pictures onto the path's own lists, so they join the page the way the old ones do.
+- **One more ask** (kind "modern", pushed onto ART_KINDS): once the child's furthest card is at Stage 16 or past it, the asks
+  under the picture can include "What style is it? What in the picture tells you so?" or, on even weeks for a child with the
+  Mood card, "What mood does it give you? What in the picture makes that mood?".
+- **🔎 Look it up** (`w.look`, class `art78-look`): for a child with a Stage 21 Artists card. Those artists are still under
+  copyright, so no picture is printed; the child finds one in a library book or on a museum's website with a grown-up and
+  writes its name and what they noticed first. An artist still being learned is named; a learned one is asked for by the
+  card's own question (the name is on the grown-up's page only). Learned artists take turns by week. With the box on the page
+  the asks drop to two. A child whose only Art Path card is a Stage 21 card gets the page too.
+- The grown-up's page gains a "Look it up" row (says to look first: some modern art is not for every age) and two picture
+  kinds, a photograph and abstract art.
+- A child with no card from Stage 16 on gets every notebook byte for byte as before (the test holds it). Writes nothing.
+- For the older-kid look: the new part to match is the `art78-look` box; the page keeps its name, Art.
+
 ## NB_PATTERN
 🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
 some days"). notebooks.js only, block right above `juPageDaily`.
@@ -1676,6 +1697,29 @@ subjects" list): the weekly **Music** page, from the child's own Music Path card
 - One body (`muBody`) for all three notebooks; the colors come in as `--mu-dark/mid/light/pale`. `MU_EMOJI` must equal
   index.html `MUS_EMOJI` for the instruments it names (test). Ellis's and Lincoln's own notebooks do not print it yet.
 
+## NB_MUSIC78
+
+(New block, 2026-12-28, notebooks.js: the last thing inside NB_MUSIC, right before `// NB_MUSIC_END`; no hook line.) Adrienne
+2026-12-28 (7th–8th grade notebooks, piece 18): the weekly **Music** page follows the Music Path's stages 11–17 (index.html §
+MUSIC78). Test `test_music78.js`; fixture `test_fixtures/music78_out.js` (`nb`).
+
+- `M78_COMP` (a person card → short name, one piece to find, kind of music) is joined into `MUS_COMP`, so the page's own
+  picker takes turns through the new people. `M78_WORLD` (a world instrument → where from, how played), the two blues cards
+  (`M78_BARS`, `M78_VERSE`) and `M78_WORDS` (every other new card) together are exactly the 135 cards; the test holds them equal.
+- `muWeek`, `muBody` and `muKey` are wrapped. `m78Week(w0, ctx, wn)`: no card of stages 11–17 → `w0` itself, so a younger
+  child's page is byte for byte as before. Otherwise `w.m78`, and:
+  `comp.notes` (the kind) when the piece is one of the new people's → the box is **Listen and take notes** (three asks with
+  writing lines; the middle ask fits the kind) in place of circle-and-draw; `w.blues` { bars, verse } → **The blues** (twelve
+  empty bars for I, IV, V; three lines for a verse of the child's own); `w.world` (up to three) → **Instruments of the world**
+  (where from, circle how played, find it on a map). The world instruments and the two blues cards are kept out of "My music
+  words". A blues or world box comes when one of its cards is being learned (or was missed: MISSBACK marks it so), when the
+  page has fewer than three boxes, or one week in three; three boxes at most, plus one with room to write when none has it.
+- `muBody` puts the new boxes in front of "My music words" and drops the page's spare drawing box when a new box has room
+  to write. `muKey` adds the chord order, the verse rule and each instrument's place and way of playing for the grown-up.
+- New parts for the older-kid look to match: the Listen and take notes box, The blues box (bar grid + verse lines), the
+  Instruments of the world box. Classes `m78-listen`, `m78-blues`, `m78-world`; colors are the page's own `--mu-*` names.
+- Not in Ellis's or Lincoln's own notebooks (the Music page never was).
+
 ## NB_SPELL34
 
 (New block, 2026-12-24.) The paper side of the Spelling Path (index.html SPELLPATH; Andrew 2026-12-24, the 3rd–4th grade build
@@ -1714,6 +1758,21 @@ after `// NB_SPELL34_END`. Test `test_spell56.js`; fixture `test_fixtures/spell5
   naming `sp56ln`. Only in a week when the book's own Spelling page (SPELLPAGE, `ctx.spelling`) has nothing to print, so a
   child on a spelling book sees no change. The answers page (words to say + Word Play key) rides after the Companion's pages.
 - The child's Spell it page never shows a word. Not done: the other built-in notebooks; a Word Play box for contractions.
+
+## NB_SPELL78
+
+(New block, 2026-12-28.) The paper side of SPELL78 (index.html; Adrienne 2026-12-28, the 7th–8th grade build, piece 7). Right
+after `// NB_SPELL56_END`. Test `test_spell78.js`; fixture `test_fixtures/spell78_out.js` (`nb`).
+
+- Holds **SPELLWORDS78** (the same text as index.html) and teaches NB_SPELL34's page the new stages: `SP34_HINT` gets the
+  new groups (`SP78_HINT`), and `sp34KeyList` is wrapped so a 🔍 Look closely line ends with the word a Stage 19 word comes
+  from (`SPL78_FROM`), the family word that lets its vowel be heard (`SPL78_KIN`), or the word a Stage 23 word gets mixed
+  up with (`SPL78_PAIR`). Those helper words are only ever on the grown-up's page.
+- `sp78Week(ctx, band, wn)` opens NB_SPELL34's Spell it + Word Play to band "7-8" (three whole lines in generateLibrary
+  that name `s78`, after the `s56` ones). **No new page and no new part on a page**, so there is nothing new for the
+  older-kid look to match: the two pages are the ones the 3rd–4th and 5th–6th notebooks already print.
+- No Spelling card being learned or missed, or another band: every notebook byte for byte. A younger child who reaches
+  Stage 17 gets the same help on their own band's pages.
 
 ## NB_SCIPK
 
@@ -1761,6 +1820,18 @@ right after NB_HSPATH_END, plus two lines in the 6th-grade notebook (each names 
   of the weekly pages; its answers follow the Companion. The 4th-grade notebook does not take the page.
 
 
+## NB_HS78
+⛑️ The My healthy habits page follows the health unit's 7th–8th stages (Adrienne 2026-12-28; index.html HS78). notebooks.js,
+right after NB_HS56_END; no hook-up line anywhere. Test: test_hs78.js.
+- `HS78_NB` = the card names by stage (held equal to HS78_STAGES). The names of Stages 20 and 21 are pushed onto
+  `HSP_NB_SIDE`, so they are never on the child's page and go to the grown-up's "Talk it over".
+- Nine rows pushed onto `HSP_NB_HABITS` (named, selftalk, reach, bound, sleep8, meals, phoneout, feedbreak, checked). No
+  card below Stage 16 matches one, and no Stage 16–19 card matches an older row.
+- `hspWeek` and `hspBody` are wrapped once more: a child (not the Pre-K / K notebook) holding a Stage 16–19 card gets
+  `teen:true` and `older:true`, so the plan box prints, and "How was my week?" (class `hs78-check`, four `hs78-rate` lines:
+  Sleep, Mood, Friends, Screens, each 1 to 5) sits right above it.
+- The 📚 library notebooks (lib78 too) and the 6th-grade notebook print the page from any card of the deck already.
+
 ## SHAPESANG
 
 (New block, 2026-12-24.) The notebook half of index.html SHAPESANG (NOTES_app_blocks.md § SHAPESANG): the same `ANGDRAW` drawing
@@ -1780,6 +1851,15 @@ shape draws byte for byte as before. Test `test_shapes_ang.js`.
 - The new kinds of Word Skills question come from index.html `v56Ask` through `window.haVocab34.ask`; nothing here knows them.
 - Not done: the Word building page in the built-in notebooks (it is drawn with the library's page shell); a 5th–6th look of
   its own for the page (it still ends with a drawing); the tablet copy.
+
+## NB_VOCAB78
+
+- The weekly Word meanings page opens to the 7th–8th grade library notebook (Adrienne 2026-12-28, the 7th–8th build list,
+  piece 6). notebooks.js block right after `NB_VOCAB56_END`: `v78Lib(band, …)` is `v34Week` for band "7-8", and the library
+  hook-up line tries `v34Lib`, `v56Lib`, then `v78Lib`. Same page, same tag ("Word meanings"), same answers page.
+- The new Word Skills questions (a shared root, allusions, irony) come from index.html `v78Ask` through `window.haVocab34.ask`.
+- Not done: an older-kid look for the page (it still ends with a drawing; the look is drawn elsewhere), the 🔁 practice-again
+  list for band "7-8", the tablet copy.
 
 ## OLDERUNITS
 
@@ -1827,6 +1907,26 @@ comes from a unit that is on and feeds the drill). One block right under OLDERUN
 - `juSvgShape` is wrapped so the six new Shapes names draw in a Pre-K / K notebook instead of the NO DRAWING box.
 - `GVLDRAW` is the same text as in index.html (the test compares). Answers go to the parent guide line, box by box.
 - Left: no day picker; real paper and tablet not looked at (cloud browser pictures only).
+
+## NB_CHANCEDATA
+
+🎲 The paper side of CHANCEDATA (Adrienne 2026-12-28, the 7th–8th readiness list, piece 4; her rule 2026-12-18: everything on
+paper comes from a unit that is on and feeds the drill). One block right under FIRSTFILL_END; no line outside it.
+
+- **Measure and graphs page**: eight new kinds pushed on the end of `MEA_KINDS` (`chw bxp prb cmb smp grp sct twt`), through
+  wrappers of `meaNbKind` / `meaNbBox` / `meaWeek`, as NB_GEOVOL does. So every notebook that prints the page gets them,
+  Lincoln's own included (with its grown-up answers page).
+- Each kind has several forms and `chdScan` allows only the ones the child's cards have reached: a chance as a fraction only
+  after those cards, a box plot only after the box plot cards, the try-it-out tally only after the expected / experimental
+  cards, the sums table only after the two-number-cube cards, a line of best fit only after its cards, percents in a two-way
+  table only after the percent cards. This week's turn picks which form is page "a" and which is page "b".
+- What paper does that the drill cannot: colour a spinner to a chance, draw a box plot from seven numbers, flip a coin 20
+  times and tally it, finish a table of outcomes, plot a scatter plot from a table, fill in a two-way table.
+- The page's own numbers and stories (`CHD_NB_*`) are never a drill card's.
+- FIRSTFILL's table `FF_MEA` gets one row per new kind (a thin first-week page in the 1st–4th library notebooks).
+- The drawings are index.html CHANCEDATA's (`CHDDRAW`), kept the same by `test_chance_data.js`.
+- New parts for the older-kid look to match: the eight box kinds above (spinner, marble bag, box plot, two dot plots,
+  scatter plot grid, two-way table, the tally and outcome tables).
 
 ## YOUNGPAGE
 
@@ -1936,6 +2036,7 @@ doesn't have … all his subjects on the bottom at the subject thing. So either 
 - Art (`artLbPage`, `artGuide` wrapped): only when there is no picture card and no word with a drawing to hunt for (the
   stage 12 and later words). The child picks a real picture and writes what each art word means and how it shows there.
 - A filled page has a box that stretches, so PAGETURNS part 4 no longer counts it as nearly empty: it is a sheet of its own.
+- 2026-12-28: with the binder hole margin on, Pages a day still does nothing. The fix (the quiet build without the margin) was in for an hour and taken back out: on a full week there is no open place, so the same pages would wait every week and never print. Give each waiting page a turn first.
 - A new weekly page that is thin in week one joins by wrapping its library page function here the same way.
 - PART 2 (Adrienne 2026-12-27: "lets get the number up by doing those fixes in notebooks"), at the end of the same block,
   for the 1st–2nd and 3rd–4th bands only (`FF_LOW`). Test: `test_first_fill_low.js`. Fixture:
@@ -1950,6 +2051,24 @@ doesn't have … all his subjects on the bottom at the subject thing. So either 
   - The slot takes the room the page's own boxes leave, and container queries on the page hide Tell about it, then Draw
     it, then Find it when the real page is short of room, so no estimate of heights is needed and nothing can run off.
   - A new kind of box on one of those pages: add its row to the page's table. A new weekly page of boxes: one `ffWrap`.
+
+## NB_LAU78
+
+(New block, 2026-12-28; Adrienne's go that day for the 7th–8th grade build, piece 5, Grammar.) The Upper grammar page
+(NB_LAUPPER) reads the cards of Language Arts: Upper Steps stages 12–17 (index.html LAU78). The block sits right after
+FIRSTFILL_END because it adds to FIRSTFILL's `FF_LAU_OWN`; it is guarded by `typeof LAU_KINDS`, so a tree with NB_LAUPPER or
+FIRSTFILL taken out still loads. Test `test_la_upper78.js`; fixture `test_fixtures/la_upper78_out.js` (`nb`).
+
+- It pushes 15 kinds onto `LAU_KINDS` (kind3, phcl, phjob, cljob, advcl, four, join3, mood, moodshift, voiceshift, fixshift,
+  elli, ellipause, ellicut, coordadj), 16 words onto `LAU_WORDS`, and a ✍️ Now you line for each new kind. No new shape of job, no new
+  page, no new tag: the page is still "Upper grammar" in every notebook that prints it (library, every band; the 6th-grade
+  notebook with its answers page).
+- It wraps `lauWeek` for one case only: a child who has LEARNED a card of the new kinds. The learned cards' turn starts 5
+  cards further each week, which in a 36-week year reaches only about the 260th card, and the deck now has 362; the wrap hands
+  the learned practice cards over turned by 37 more a week so the turn goes round the whole list. Cards being learned, and
+  every child with only cards of stages 1–11, print byte for byte as before (the test pins it for eight notebooks).
+- Measured in Chromium 2026-12-28 with the real fonts: 948 pages (stages 12–17, weeks 1–36, learning and learned, each new
+  kind alone; library 7th–8th and the 6th-grade notebook), no box off the sheet and nothing past the right edge.
 
 ## LOOKBACK
 🔁 The daily "Look back" box (Adrienne 2026-12-27: "more of a spiral type review ... where that means things are still coming in fresh for kids as well?"; "Build this mix"). Block `LOOKBACK` in notebooks.js, right under MISSBACK. It wraps the four daily page builders, the parent guide pages and `generate`.
@@ -2032,8 +2151,16 @@ than the 2 options"; the examples should match what was picked. Tests `test_nb_t
 - **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
   svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
 - **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
-  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  card): five taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
   plain looks are put away; "Use a plain look" brings them back.
+- **How a look is drawn** (`nbDesign.art`): Pre-K to 2nd "" cartoon, `soft` watercolor, `line` color it yourself; 3rd to 6th "" full color, `poster`,
+  `line`; 7th and up "" clean, `travel`, `ink`, `doodle`. `TRL_ARTS` lists them, `trlArtOk` says which favorites have one. Travel and ink draw a
+  place, doodle a pattern: `nbDesign.where`, names from `trlPlaceNames(art)`. A look never goes to another age; the rest of the pick stays.
+- **Picture files** (`notebook-art/`): watercolor `<favorite>-band|cover|small.webp`, ink `ink-<place>-…`, doodle `doodle-<pattern>-…`. `trlArtFiles` names
+  the ones a child's design needs; the app loads them as data addresses before a build (`nbDesArtReady`, inside `nbLadReadReady`), so the page,
+  the print window and the PDF carry them. No picture to be had → the look's first way of drawing, and a plain note for Mom.
+- **Ink**: a title page made to look like a printed poster (poster, travel) may go over the title limit; a day never may (`test_nb_ink.js looks`).
+  `test_nb_ink.js words` finds words too pale to read.
 - "Same as another kid…" does not copy the design: it was made for one child.
 
 ## ONEGRADE
@@ -2070,3 +2197,94 @@ higher, go a little lower"; asked if a child should see just a level name, and o
 - **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
 - 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
 - Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).
+
+## NBOWNREADY — a child with their own notebook can move to the ready-made one (2026-12-28)
+
+Adrienne: "I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."
+
+- Notebooks page, Customize card, Look row: "Try <name>'s notebook in the new pages". Picking a design there starts it from the NEXT week; this week's notebook is not touched.
+- Saved as one field, `notebookSettings/<kid>/readyMade = {from, at, add}`: the first week, the day of the tap, and the ladders the move switched on. "Go back to <name>'s own notebook" removes it and switches those ladders off again; the own notebook is then byte for byte what it was.
+- notebooks.js asks `window.haNbReady(kid, week)`. True: the ready-made notebook for the grade answers, the family's activity-book pictures print on the Brain Break pages, and paper dolls print last with an empty back. A Pre-K child keeps his own notebook and only wears the design.
+- The word and language ladders go on after the last item the child's own list printed. The CogAT and number questions go on in the child's own list, with the ladder's own questions after it.
+- Letter Team Play (the letter teams the child's phonics book has taught, ctx.loe) comes along, with its answers in the parent guide.
+- Test: `node test_nb_own_ready.js`.
+
+## NB_GEOM78
+
+📐 The paper side of GEOM78 (Adrienne 2026-12-28, the 7th–8th readiness list, piece 3; her rule 2026-12-18: everything on paper
+comes from a unit that is on and feeds the drill). One block right under FIRSTFILL_END; no line outside it.
+
+- **Lines and angles page**: ten new kinds of box (`cir` parts of a circle, `mis` missing angles, `apr` angle pairs, `pic`
+  circles and pi, `slc` slices of solids, `mov` flips / turns / slides, `sim` similar shapes, `ptl` parallel lines, `pyt` the
+  Pythagorean theorem, `v3` cylinder / cone / sphere volume). They are pushed on the end of NB_GEOVOL's `GVL_LNA` and answered
+  through wrappers of `gvlLnaKind` and `gvlLnaBox`, so NB_GEOVOL's picker (`gvlLnaBoxes`), the page's three-box rule, Lincoln's
+  own pages (`gvlThemePages`) and the missed-card rule (MISSBACK reads `GVL_LNA` and `gvlLnaKind`) all see them with no other
+  change. Page "a" of a kind is worked out from a picture; page "b" is done with the hands (trace a cup, slice a banana, measure
+  a can). Inside a kind `gy8Box` asks only what the child's cards have reached (`has` = the kind's own prompts, lower-case).
+- `gy8Rnd` is this block's own steady number (whole-number hashing); `ouRnd` gave the same pick for seeds a fixed step apart.
+- **Formula card page** (📚 library notebooks, name "Formula card", tagged "week" so it takes turns under pages a day):
+  `gy8Formulas` lists the formula cards held (`GY8_FORMULAS`: six from the Shape Families deck, three of Ellis's rule cards from
+  Measurements). No formula card of stages 14–20 → no page. Three "which formula would you use?" questions a week; a Make your
+  own box while four formulas or fewer are held. Answers go to the parent guide only. Not printed in Lincoln's own notebook yet.
+- **Find it around you / Draw it yourself**: ten lines added to FIRSTFILL's `FF_LNA` (typeof-guarded).
+- The nineteen drawings (`GY8DRAW_START` … `GY8DRAW_END`) are the same text as index.html's; `juSvgShape` is wrapped so any
+  notebook asked to draw one of the names draws it.
+- For the older-kid look (branch claude/trail): new parts are the ten kinds of box above and the Formula card page (class
+  names `gy8-formula`, `gy8-ask`, `gy8-own`; everything else is the page's own `ou-box` / `ou-cell`).
+
+## MATHFILL
+
+✍️ A first-week math page is worth a 7th or 8th grader's time (Adrienne 2026-12-28: "Yes, fix those three", the second being
+"fuller math pages in week one"; the 7th–8th new-family walk: the Before algebra and Ratios pages were mostly empty in week
+one, two cards each). notebooks.js only, one block right after `NB_GEOM78_END`; index.html has no line of it.
+
+- **Where it reaches**: the ⚖️ Ratios and percents and 🧩 Before algebra pages of the 📚 7th–8th library notebook only
+  (`MF_BANDS`). Every other band, the four children's own notebooks (Lincoln's own copies of the two pages too) print byte
+  for byte as before. To reach 5th–6th later, add `"5-6": 1` to `MF_BANDS` (the rows for every kind are already there) and
+  update the "left alone" part of the test.
+- **When**: only while the page has one or two boxes (a child with cards of one or two kinds). Three boxes: untouched.
+- **What it adds** (never a new card or a new kind of question):
+  - 🔁 *Once more, with new numbers*: a page with ONE box gets the same kind of box again from the page's own box maker
+    (`mfAgain`, a seed made from the first box's answers, so the same week builds the same page). It never asks one of the
+    first box's questions again: it takes the first try that repeats nothing, and with a small pool of numbers trades a
+    repeated cell for the same-place cell of another try (checked: every kind, 40 weeks, 3,040 boxes, no repeat). Its answers go on the
+    parent guide line ("Once more box: …"), never on the child's page.
+  - ✍️ *Now you*: two cells, each a line and a dashed box to work in. One kind on the page: that kind's two lines (a problem
+    of the child's own, then a real thing to find and work out). Two kinds: the first kind's own line and the second kind's
+    find line. Rows: `MF_RPN` (19 kinds), `MF_BFN` (28 kinds), `kind: [own, find]`.
+  - 📝 *Show how you know*: the hardest one on the page, each step in words, on lines that fill the sheet, and a check list.
+- **Fit**: the added boxes sit in `.mf-slot`, a size container in the room the page's own boxes leave. One `@container` rule
+  on the page leaves out Show how you know under `MF_SHOW_MIN` px of room and Now you under `MF_NOW_MIN`. Swept in a
+  browser: every kind alone and in twos, 304 pages, none off the sheet.
+- **Pages a day**: a filled page has a stretching box, so `ptFrame` does not count it as thin and it keeps its own sheet.
+  For the made-up 7th and 8th graders the sheets, days and waiting list did not change.
+- **A new kind of box on either page needs its row** in `MF_RPN` / `MF_BFN`, or `test_math_fill.js` (d) fails. A row is plain
+  words with no `<`, `>`, `&` or double quote, under 175 letters, and asks only for what that kind's cards teach.
+- **Hook-up**: wraps `rpnLbPage` / `rpnLbGuide` and `bfnLbPage` / `bfnLbGuide` (typeof-guarded); uses FIRSTFILL's `ffBand`,
+  `ffBox`, `ffHead`, `ffLines`, `ffPut`, so with FIRSTFILL (or its part 2) cut out it does nothing.
+- Test: `test_math_fill.js`. Fixture: `test_fixtures/math_fill_out.js` (cuts the block; a test whose baseline is those two
+  pages as their builders wrote them takes it out first).
+- Not seen on real paper or a real tablet. Class names for the older-kid look: `mf-again`, `mf-now`, `mf-cell`, `mf-ask`,
+  `mf-show`, `mf-check`, `mf-slot`.
+
+## MATHLEAD
+
+📈 A math page shows in the first week of a stage (Adrienne 2026-12-28: "Yes, fix both"; the 8th grade Lines and functions
+page "doesn't show until week two"). notebooks.js only, one block right after `MATHFILL_END`; index.html has no line of it.
+
+- **Why there was no page**: `lfnKind` / `alnKind` give a kind only to a worked card. Every stage opens with three to six
+  cards that ask about the idea in words, so a child who STARTS at a stage (every new 8th grader on Lines and functions
+  stage 1; a child the placement check starts at Before algebra 12, 13, 14 or 16) held no card the page could read.
+- **What it does**: `lfnWeek` and `bfnWeek` are wrapped (`mlWeek`). Only when the page's own builder returns nothing, and
+  only in the 📚 7th–8th library notebook (`mfOn`), it tries once more with `mlLead` on, and then the kind readers also
+  read the opening cards (`ML_LEAD`: deck → [kind, pattern]) as that stage's own first kind. A page that prints today
+  never takes the second try, so it is built exactly as before. Her four children's notebooks and the other bands never
+  take it either.
+- **Lines and functions gets MATHFILL's fill**: `ML_LFN` (ten kinds, `[own, find]`) through `mfWrap`, so the page is a full
+  sheet while it has one or two boxes.
+- **A new stage on either unit** needs its opening cards in `ML_LEAD`, or `test_math_lead.js` (c) fails: it boots the real
+  units from index.html and starts a made-up child at every stage with the first two cards. A new Lines and functions kind
+  needs its `ML_LFN` row.
+- Not done: the 5th–6th notebook (a child started at Before algebra stage 3, 6 or 9 has the same first-week gap there).
+- Test: `test_math_lead.js`. Fixture: `test_fixtures/math_lead_out.js`; `math_fill_out.nb` and `lines_functions_out.nb`
+  call it first.

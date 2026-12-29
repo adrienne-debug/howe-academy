@@ -18,7 +18,7 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // ✏️ WRITEPATH (2026-12-24, test_writing_path.js): the Writing path card hangs itself under this card from its own block — taken out of index.html first
 // 🎤 MEMPATH (2026-12-24, test_mem_path.js): the Memory Path wraps amAppend and the card, so it is taken out of both files first
 const MEMFX = require("./test_fixtures/mem_path_out.js");
-const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(MEMFX.nb(rd("notebooks.js"))), IX = require("./test_fixtures/writing_path_out.js").out(MEMFX.out(rd("index.html")));
+const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(MEMFX.nb(rd("notebooks.js"))), IX = require("./test_fixtures/plan_path_out.js").out(require("./test_fixtures/writing_path_out.js").out(MEMFX.out(rd("index.html"))));   // 🗓️ PLANPATH (2026-12-28) hangs its card under this one too: taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);

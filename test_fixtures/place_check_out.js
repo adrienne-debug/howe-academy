@@ -8,6 +8,7 @@
 "use strict";
 const A = "// PLACECHECK_START", B = "// PLACECHECK_END\n";
 function out(s) {
+  s = require("./place78_out.js").out(s);   // 🧭 PLACE78 (2026-12-28) adds steps to these checks: taken out first
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);
