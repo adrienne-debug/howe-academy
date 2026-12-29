@@ -28745,6 +28745,225 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   var PSK_PATH = { steps: PSK_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, grade: s.grade }; }) };
   // PLANPATH_END
+  // NB_HSPLAN_START — 🎓 Planning, a high school class with no drill cards (Adrienne 2026-12-29, asked whether the other 17 high
+  // school classes should be built the same way as Algebra 1: "Yes, build all 17"; this is the planning and study skills one,
+  // piece 12 of the 9th–10th plan, "Planning path high school steps"). Her rules that shape it: drills hold only what is
+  // memorized, and how-to is practiced in the notebook (so this class is all notebook: nothing here is a card); no gaps on the
+  // page; earlier steps are not changed for a child already on them, and no second system is built. So the class is six more
+  // steps on the 🗓️ Planning path, 7 to 12, kept in the same saved place (notebookSettings/<kid>/planPath = { on, step }). Steps
+  // 1 to 6 print exactly as before: this block only takes over a week whose step is 7 or more, and hands every other week to the
+  // path's own code untouched. Each week a teen gets two pages: the week plan (classes, due dates, a box for each day and the
+  // weekend) and the page of the step:
+  //  7 ⏰ My week by the hour — what is fixed, then study blocks in what is left, then planned hours against real ones;
+  //  8 🔭 Six weeks ahead — tests, papers and everything else by week, to find the crowded week early;
+  //  9 🧠 Study for a test — sessions counted back from test day, questions to answer with the book closed, a look back;
+  // 10 🗒️ Notes I can study from — a skim first, two-column notes, a summary, what is still not clear, and saying it back;
+  // 11 📄 A long paper or project — milestones counted back from the due date, a list of sources, two check-ins;
+  // 12 🎯 Weekly review and goals — each class, the plan against the week, what helped, one goal that can be counted.
+  // A skill learned stays on the week plan: the long job keeps its strip, and from step 10 the next test has one too. The page
+  // gives the frame and one short how-to, never the plan, the notes or the numbers (house rule: the app never supplies what a
+  // child must produce). The study habits taught are the two best supported ones (quizzing yourself, and spreading sessions over
+  // days). The parent guide gets one page. Nothing here writes anything. Test: test_hs_planning.js.
+  var HSK_FIRST = 7;
+  var HSK_STEPS = [
+    { key: "hours", emoji: "⏰", label: "My week by the hour" },
+    { key: "ahead", emoji: "🔭", label: "Six weeks ahead" },
+    { key: "test", emoji: "🧠", label: "Study for a test" },
+    { key: "notes", emoji: "🗒️", label: "Notes I can study from" },
+    { key: "paper", emoji: "📄", label: "A long paper or project" },
+    { key: "review", emoji: "🎯", label: "Weekly review and goals" }
+  ];
+  // one habit to try each week, turning with the week number
+  var HSK_TIPS = ["Put your phone in another room while you study. Out of sight works better than face down.", "Start an assignment the day it is given, even for ten minutes.",
+    "Quiz yourself before you look at your notes, not after.", "Two short sessions on two days beat one long session.", "Study your hardest class first, when you are most awake.",
+    "Write down what will be on the test in the exact words you were given.", "Stuck for fifteen minutes? Write the exact question down and ask someone.",
+    "Explain the idea out loud as if you were teaching it. Where you stumble is what to study.", "Sleep is part of studying. A tired mind keeps less.",
+    "Mix the kinds of problems when you practice, instead of one kind in a row.", "Set out your books and your plan the night before.", "End a session by writing the first step of the next one."];
+  // the one short how-to at the top of each step's page (the how-to lives in the notebook, never in a drill)
+  var HSK_HOW = {
+    hours: "<b>How:</b> first block out what is fixed (classes, practice, work, meals, sleep). Then put study blocks in what is left, the hardest class when you are most awake. Leave one block a day empty for what runs over.",
+    ahead: "<b>How:</b> write every test, paper, project, game, trip and family date in the week it falls. Find the crowded week now, and start that work a week early.",
+    test: "<b>How:</b> reading your notes again feels like studying, but it sticks the least. Two things work best: quiz yourself with the book closed, and spread short sessions over several days.",
+    notes: "<b>How:</b> skim first, so you know what to listen for. Write short notes in your own words on the right. Afterwards, turn each part into a question on the left.",
+    paper: "<b>How:</b> a paper usually goes topic, sources, notes, outline, first draft, a day of rest, fixing it up, final copy. A project has its own steps. Write yours, then count back from the due date.",
+    review: "<b>How:</b> ten minutes at the end of the week. Write what happened, not what you wish had happened. Then set one goal you can count."
+  };
+  // the parent page: what the step teaches, what to look for, when to move on
+  var HSK_GUIDE = {
+    hours: { teach: "Seeing where the hours of a week really go: what is fixed, what is left for study, and how the plan compares with what happened.",
+      look: ["Fixed things are blocked out before any study block is written.", "Study blocks name a class, not only the word study.", "There is an empty block on most days.", "The real hours are added up at the end of the week, even when they are low."],
+      move: "the grid is filled on the first day and the real study hours land within about two hours of the plan, two weeks in a row" },
+    ahead: { teach: "Looking past this week. Tests, papers and family dates are written by week for six weeks, so a crowded week is seen while there is still time to start early.",
+      look: ["Every class has been checked for dates, not only the favorite one.", "Things outside school are written in too.", "The most crowded week is named.", "Something has been started early because of it.", "This week's row is copied onto the Plan my week page."],
+      move: "nothing due in the next six weeks comes as a surprise, two weeks in a row" },
+    test: { teach: "Getting ready for a test over several days instead of the night before: short sessions counted back from test day, most of them spent answering questions with the book closed.",
+      look: ["What will be on the test is written down from the teacher or the book.", "There are at least three sessions on different days.", "Most sessions are quizzing or practice problems, not reading again.", "The questions are answered with the book closed, then checked.", "After the test, the guess and the real score are both written."],
+      move: "one test has been planned on this page and studied for on at least three days (from the next step on, the next test keeps a strip on the Plan my week page)" },
+    notes: { teach: "Notes worth studying from: a two-minute skim first, short notes in the teen's own words, a question for each part, a summary, and one honest line about what is still not clear.",
+      look: ["The skim is done before reading, and two questions are written.", "Notes are a few words each, not copied sentences.", "The left side has questions the notes answer.", "The not clear line names something real, and someone to ask.", "The Test yourself boxes get ticked on different days."],
+      move: "a page of notes is taken, summed up and said back from memory on a later day, two weeks in a row" },
+    paper: { teach: "Carrying a paper or project that takes weeks: milestones counted back from the due date, sources written down the day they are used, and two check-ins with someone else.",
+      look: ["Each milestone has a finish-by date before the due date.", "There is a day of rest between the first draft and fixing it up.", "Sources are written down as they are used, not hunted for at the end.", "Both check-ins have a date and a person.", "This week's milestone also shows on the Plan my week page."],
+      move: "one long paper or project has been planned on this page and handed in on time" },
+    review: { teach: "Running their own week: a short review of each class, the plan against what happened, what helped, and one goal that can be counted.",
+      look: ["Every class has a line, the hard ones too.", "Where I stand is a score or a plain word, not a guess left blank.", "What helped is ticked honestly.", "The goal can be counted, and it shows up on next week's plan.", "The further ahead line changes over the term as things are reached."],
+      move: "This is the last step. Keep it on as long as you like. The same two pages work every week of high school, with new classes, new dates and a new goal" }
+  };
+  // the class's place: ctx.planPath, else the app's window.haPlanPathOf(kid). Only a step from 7 up is this class's.
+  function hskState(kid, ctx) {
+    var st = ctx && ctx.planPath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haPlanPathOf === "function") st = window.haPlanPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return n >= HSK_FIRST && n < HSK_FIRST + HSK_STEPS.length ? { on: true, step: n, n: n - HSK_FIRST + 1 } : null;
+  }
+  function hskWord(o) { return "Step " + o.n + " of " + HSK_STEPS.length; }
+  function hskSheet(o, kind, label, title, body) {
+    return '<div class="page-label">Planning class — ' + label + ' — Week ' + o.wn + '</div>\n<div class="page" data-psk="hs-' + kind + '" data-hsk="' + kind + '" style="display:flex;flex-direction:column;">\n' +
+      pskHead(title, hskWord(o), "Week " + o.wn + (o.dates ? " · " + pskEsc(o.dates) : "")).replace("🗓️ Planning path · notebook only", "🎓 Planning · high school class · notebook only") + '\n<div class="psk-p">\n' + body + '</div>\n' +
+      pskFoot(pskEsc(o.name), "Planning · " + hskWord(o)) + '\n</div>';
+  }
+  function hskHow(key) { return '<div class="psk-card" data-hsk-how="' + key + '" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:12px;line-height:1.5;">💡 ' + HSK_HOW[key] + '</div></div>\n'; }
+  // the school days and the weekend, a box each with n lines; it takes the room that is left on the page
+  function hskDayGrid(o, n, lab) {
+    var D = pskDays(o).map(function (d) { return d.short; }).concat(["Weekend"]);
+    return '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">' + lab + '</div><div style="flex:1;min-height:0;display:flex;gap:6px;">' +
+      D.map(function (d) {
+        var rows = ""; for (var i = 0; i < n; i++) rows += '<div style="flex:1;min-height:20px;display:flex;align-items:flex-end;border-bottom:1.5px solid #94a3b8;padding-bottom:3px;"><span class="psk-box" style="margin-right:0;"></span></div>';
+        return '<div data-hsk-day="1" style="flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 6px 8px;display:flex;flex-direction:column;"><div style="font-size:11px;font-weight:700;color:#0f766e;white-space:nowrap;">' + pskEsc(d) + '</div>' + rows + '</div>';
+      }).join("") + '</div></div>\n';
+  }
+  // every step, page 1: the week plan
+  function hskPagePlan(o) {
+    var test = o.n >= 4;
+    var body = '<div class="psk-card" data-psk-tip="1" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:12px;line-height:1.45;"><b>💡 Try this week:</b> ' + pskEsc(HSK_TIPS[(o.wn - 1) % HSK_TIPS.length]) + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">📅 What is due — every class, written down the day you hear about it</div>' + pskTable([["Class", 17], ["What I have to do", 37], ["Due", 13], ["I will work on it", 21], ["Done", 12, 1]], test ? 6 : 7, 25) + '</div>\n' +
+      '<div class="psk-card" data-hsk-strip="job"><div class="psk-lab">🧩 My long job — one step of it this week</div><div style="display:flex;gap:14px;">' + pskAsk("The job:") + pskAsk("Due:", "150px") + pskAsk("This week's step:") + '</div></div>\n' +
+      (test ? '<div class="psk-card" data-hsk-strip="test"><div class="psk-lab">🧠 My next test — short sessions on different days</div><div style="display:flex;gap:14px;">' + pskAsk("Test:") + pskAsk("Day:", "150px") + pskAsk("I will quiz myself on:") + '</div></div>\n' : '') +
+      hskDayGrid(o, 10, "🗓️ My days — put each job on a day before it is due, and tick it when it is done") +
+      '<div class="psk-card"><div class="psk-lab">🔎 Look back, at the end of the week</div><div style="font-size:12px;line-height:1.6;">Everything was done on time &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div>' + pskAsk("One thing I will change next week:") + '</div>\n';
+    return hskSheet(o, "plan", "Plan my week", "📅 Plan my week", body);
+  }
+  // step 7: the week on an hour grid
+  function hskPageHours(o) {
+    var D = pskDays(o).map(function (d) { return d.short; }).concat(["Sat", "Sun"]), H = ["7 AM", "8 AM", "9 AM", "10 AM", "11 AM", "Noon", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM", "8 PM", "9 PM"];
+    var g = '<div style="border-right:1.5px solid #94a3b8;border-bottom:1.5px solid #94a3b8;background:#f0fdfa;"></div>' + D.map(function (d) { return '<div data-hsk-col="1" style="border-right:1.5px solid #94a3b8;border-bottom:1.5px solid #94a3b8;background:#f0fdfa;font-size:10.5px;font-weight:700;text-align:center;padding:3px 0;">' + pskEsc(d) + '</div>'; }).join("");
+    H.forEach(function (h) {
+      g += '<div data-hsk-hour="1" style="border-right:1.5px solid #94a3b8;border-bottom:1px solid #cbd5e1;font-size:9.5px;font-weight:700;color:#0f766e;padding:2px 4px;white-space:nowrap;">' + h + '</div>';
+      for (var i = 0; i < D.length; i++) g += '<div style="border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;"></div>';
+    });
+    var body = hskHow("hours") +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">⏰ My week — shade what is fixed, then write a class name in each study block</div>' +
+      '<div data-hsk-grid="1" style="flex:1;min-height:0;display:grid;grid-template-columns:50px repeat(' + D.length + ',1fr);grid-template-rows:auto repeat(' + H.length + ',1fr);border-top:1.5px solid #94a3b8;border-left:1.5px solid #94a3b8;">' + g + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">➕ Add it up, at the end of the week</div><div style="display:flex;gap:14px;">' + pskAsk("Study hours I planned:") + pskAsk("Study hours I really did:") + '</div>' +
+      '<div style="display:flex;gap:14px;">' + pskAsk("The block I kept best:") + pskAsk("The block I lost, and why:") + '</div></div>\n';
+    return hskSheet(o, "hours", "My week by the hour", "⏰ My week by the hour", body);
+  }
+  // step 8: six weeks at a glance
+  function hskPageAhead(o) {
+    var WK = ["This week", "Next week", "In 2 weeks", "In 3 weeks", "In 4 weeks", "In 5 weeks"], cols = [["Week", 16], ["Tests and quizzes", 26], ["Papers and projects due", 30], ["Everything else: games, trips, work, family", 28]];
+    var t = '<div style="display:flex;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;line-height:1.25;">' + c[0] + '</div>'; }).join("") + '</div>' +
+      WK.map(function (w) {
+        return '<div data-hsk-week="1" style="flex:1;min-height:40px;display:flex;margin-top:-1.5px;">' + cols.map(function (c, i) {
+          return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;padding:4px 6px;">' + (i ? '' : '<div style="font-size:11.5px;font-weight:700;color:#0f766e;">' + w + '</div><div style="font-size:9.5px;color:#475569;margin-top:2px;">starts</div>') + '</div>';
+        }).join("") + '</div>';
+      }).join("");
+    var body = hskHow("ahead") +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">🔭 The next six weeks — write the date each week starts, then fill it in from every class</div><div style="flex:1;min-height:0;display:flex;flex-direction:column;padding-left:1.5px;">' + t + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🚩 Read it</div><div style="display:flex;gap:14px;">' + pskAsk("My most crowded week:") + pskAsk("What I will start early:") + '</div>' +
+      '<div style="font-size:12px;line-height:1.6;margin-top:6px;">' + pskTick("I checked every class for dates.") + ' &nbsp;&nbsp;' + pskTick("This week's row is on my Plan my week page.") + '</div></div>\n';
+    return hskSheet(o, "ahead", "Six weeks ahead", "🔭 Six weeks ahead", body);
+  }
+  // step 9: a test, planned backward
+  function hskPageTest(o) {
+    var q = ""; for (var i = 0; i < 12; i++) q += '<div data-hsk-q="1" class="psk-ln" style="flex:1;min-height:22px;"></div>';
+    var body = hskHow("test") +
+      '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("Test:") + pskAsk("Class:", "26%") + pskAsk("Day:", "22%") + '</div><div class="psk-q" style="padding-top:8px;">What will be on it (chapters, kinds of questions):</div>' + pskLines(2, 26) + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">📆 My study sessions — count back from test day; the last one is the day before</div>' + pskTable([["Day", 14], ["What I will study", 34], ["How: quiz myself · practice problems · explain it out loud", 40], ["Done", 12, 1]], 5, 27) + '</div>\n' +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">❓ Questions I think will be asked — write them here, answer them with the book closed, then check</div><div style="flex:1;min-height:0;display:flex;flex-direction:column;">' + q + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🔎 After the test</div><div style="display:flex;gap:14px;">' + pskAsk("My guess before I got it back:") + pskAsk("What I got:") + '</div>' + pskAsk("What worked, and what I will do differently next time:") + '</div>\n';
+    return hskSheet(o, "test", "Study for a test", "🧠 Study for a test", body);
+  }
+  // step 10: notes from a class or a chapter
+  function hskPageNotes(o) {
+    var rows = ""; for (var i = 0; i < 16; i++) rows += '<div data-hsk-note="1" style="flex:1;min-height:18px;display:flex;"><div style="width:32%;border-bottom:1.5px solid #94a3b8;border-right:1.5px solid #0f766e;"></div><div style="flex:1;border-bottom:1.5px solid #94a3b8;"></div></div>';
+    var body = hskHow("notes") +
+      '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("Class:", "28%") + pskAsk("Chapter or lesson:") + pskAsk("Date:", "20%") + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">👀 Before I read or listen — two minutes with the headings, pictures and bold words</div>' + pskAsk("What I think this is about:") + pskAsk("Two questions I expect it to answer:") + pskLines(1, 26) + '</div>\n' +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div style="display:flex;"><div class="psk-lab" style="width:32%;">❓ Questions</div><div class="psk-lab" style="flex:1;padding-left:8px;">🗒️ Notes — short, in my own words</div></div>' +
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;">' + rows + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">📌 Summary — the main idea and the key points, in my own sentences</div>' + pskLines(3, 26) + pskAsk("🤔 Still not clear, and who I will ask:") + '</div>\n' +
+      '<div class="psk-card" data-psk-test="1"><div style="font-size:11.5px;line-height:1.6;"><b>🧠 Test yourself:</b> cover the notes side and answer each question out loud. &nbsp;' + pskTick("the same day") + ' &nbsp;' + pskTick("two days later") + ' &nbsp;' + pskTick("before the test") + '</div></div>\n';
+    return hskSheet(o, "notes", "Notes I can study from", "🗒️ Notes I can study from", body);
+  }
+  // step 11: a paper or project that takes weeks
+  function hskPagePaper(o) {
+    var src = ""; for (var i = 0; i < 9; i++) src += '<div data-hsk-src="1" style="flex:1;min-height:22px;display:flex;">' + [34, 22, 22, 22].map(function (w, j) { return '<div style="width:' + w + '%;border-bottom:1.5px solid #94a3b8;' + (j < 3 ? 'border-right:1.5px solid #cbd5e1;' : '') + '"></div>'; }).join("") + '</div>';
+    var body = hskHow("paper") +
+      '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("The paper or project:") + pskAsk("Class:", "24%") + pskAsk("Due:", "20%") + '</div>' + pskAsk("What a finished one needs (length, sources, form):") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🪜 Milestones — fill the table from the bottom up: the last row is the due date</div>' + pskTable([["#", 6], ["Milestone", 56], ["Finish by", 26], ["Done", 12, 1]], 8, 27) + '</div>\n' +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">📚 Where I looked — write each source down the day you use it</div>' +
+      '<div style="display:flex;font-size:10.5px;font-weight:700;color:#334155;">' + [["Title or site", 34], ["Author", 22], ["Page or link", 22], ["I used it for", 22]].map(function (c) { return '<div style="width:' + c[1] + '%;padding:0 4px;box-sizing:border-box;">' + c[0] + '</div>'; }).join("") + '</div>' +
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;">' + src + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🤝 Check-ins — show someone where you are</div><div style="display:flex;gap:14px;">' + pskAsk("Halfway, on:") + pskAsk("with:") + pskAsk("Two days before it is due, with:") + '</div>' +
+      '<div style="font-size:12px;line-height:1.6;margin-top:6px;"><b>🔎 Look back:</b> &nbsp;I handed it in on time &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div>' + pskAsk("The milestone that slipped, and why:") + '</div>\n';
+    return hskSheet(o, "paper", "A long paper or project", "📄 A long paper or project", body);
+  }
+  // step 12: the week in review, and one goal
+  function hskPageReview(o) {
+    var cols = [["Class", 18], ["What I finished this week", 30], ["Where I stand", 20], ["Next week I will", 32]], rows = "";
+    for (var i = 0; i < 7; i++) rows += '<div data-hsk-class="1" style="flex:1;min-height:24px;display:flex;margin-top:-1.5px;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;"></div>'; }).join("") + '</div>';
+    var body = hskHow("review") +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">📋 Each class — where I stand can be a score, a grade, or on track / behind</div><div style="flex:1;min-height:0;display:flex;flex-direction:column;padding-left:1.5px;">' +
+      '<div style="display:flex;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;">' + c[0] + '</div>'; }).join("") + '</div>' + rows + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">📊 My plan against my week</div><div style="display:flex;gap:14px;">' + pskAsk("Jobs planned:") + pskAsk("Jobs done:") + pskAsk("Study hours planned:") + pskAsk("Study hours done:") + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">💡 What helped me learn this week</div><div style="display:flex;gap:4px 16px;flex-wrap:wrap;font-size:12px;line-height:1.6;">' +
+      ["quizzing myself", "spreading it over days", "explaining it out loud", "starting early", "asking for help", "a quiet place"].map(function (t) { return '<span data-hsk-help="1">' + pskTick(t) + '</span>'; }).join("") + '</div>' + pskAsk("What got in the way:") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🎯 One goal for next week — something I can count</div>' + pskAsk("My goal:") + pskAsk("How I will know I reached it:") + pskAsk("🔭 Further ahead, by the end of this term I want to:") + '</div>\n';
+    return hskSheet(o, "review", "Weekly review and goals", "🎯 Weekly review and goals", body);
+  }
+  // this week's two student pages: [{ name (the tablet's name for the page), html }]
+  function hskPages(o) {
+    var st = HSK_STEPS[o.n - 1], make = { hours: hskPageHours, ahead: hskPageAhead, test: hskPageTest, notes: hskPageNotes, paper: hskPagePaper, review: hskPageReview };
+    return [{ name: "🗓️ Plan my week", html: hskPagePlan(o) }, { name: st.emoji + " " + st.label, html: make[st.key](o) }];
+  }
+  // the parent page: the step, what to look for, when to move on
+  function hskKeyPage(o) {
+    var st = HSK_STEPS[o.n - 1], G = HSK_GUIDE[st.key], last = o.n === HSK_STEPS.length, nm = pskEsc(o.name);
+    var rows = HSK_STEPS.map(function (s, i) {
+      var tag = i + 1 === o.n ? "this week" : i + 1 < o.n ? "done" : "later";
+      return '<div data-hsk-row="1" style="display:flex;gap:10px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:12px;' + (i + 1 === o.n ? 'font-weight:700;' : '') + '"><span style="width:24px;flex-shrink:0;">' + (i + 1) + '</span><span style="flex:1;">' + s.emoji + ' ' + pskEsc(s.label) + '</span><span style="flex-shrink:0;width:70px;text-align:right;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="psk-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + nm + ' is on <b>step ' + o.n + ' of ' + HSK_STEPS.length + ' of Planning: ' + st.emoji + ' ' + pskEsc(st.label) + '</b>. ' + pskEsc(G.teach) + ' This class has no drill cards: planning is a how-to, so all of it is practiced on two notebook pages a week.</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">What to look for</div>' + G.look.map(function (t) { return '<div style="font-size:12px;line-height:1.55;">• ' + pskEsc(t) + '</div>'; }).join("") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">How to help</div><div style="font-size:12px;line-height:1.55;">' +
+      '• <b>It goes beside your own courses.</b> The pages are for whatever classes ' + nm + ' is taking, from any book or program. Nothing on them comes from the app.<br>' +
+      '• <b>Ask, do not tell.</b> "What is your plan for the test?" teaches more than a plan handed over.<br>' +
+      '• <b>Ten minutes on the first day,</b> while the week plan is written. Then step back until the look back.<br>' +
+      '• <b>Let a thin plan show.</b> A week that went badly is the lesson. Talk about it at the look back and let next week\'s plan be the fix.</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">When to move on</div><div style="font-size:12px;line-height:1.55;">' + (last ? pskEsc(G.move) + '.' : 'When ' + pskEsc(G.move) + ', tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ 🗓️ Planning path). Stay on a step as long as it takes, and take the steps in another order if a test or a paper is coming: tap the step you need.') + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">The whole class</div>' + rows + '<div style="font-size:10.5px;color:#475569;line-height:1.4;margin-top:5px;">New to planning? Steps 4 to 6 of the Planning path come before these: big jobs in small steps, notes and a summary, a progress graph. Tap one on the same card to go back to it for a few weeks.</div></div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — Planning class</div>\n<div class="page" data-psk="hs-guide" data-hsk="guide" style="display:flex;flex-direction:column;">\n' +
+      pskHead("Planning — for the grown-up", hskWord(o), "Week " + o.wn).replace("🗓️ Planning path · notebook only", "🎓 Planning · high school class · notebook only") + '\n<div class="psk-p">\n' + body + '</div>\n' +
+      pskFoot("Parent guide · Not for the teen", "Week " + o.wn) + '\n</div>';
+  }
+  // generate() hands every notebook's built pages to the path; a week on step 7 or more is this class's, any other week is the path's own.
+  var hskAppend0 = pskAppend;
+  pskAppend = function (kid, ctx, out) {
+    var st = hskState(kid, ctx);
+    if (!st) return hskAppend0(kid, ctx, out);
+    if (!out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var o = { step: st.step, n: st.n, name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""), dmap: dates,
+      wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    var res = Object.assign({}, out, { student: pskInsert(out.student, hskPages(o).map(function (p) { return nbTag(ctx, p.html, "week", p.name); }).join("\n\n")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = pskInsert(out.parent, hskKeyPage(o));
+    return res;
+  };
+  PSK_PATH.hs = HSK_STEPS.map(function (s, i) { return { n: HSK_FIRST + i, key: s.key, emoji: s.emoji, label: s.label }; });
+  // NB_HSPLAN_END
   // WRITEPATH_START — ✏️ the Writing path, a notebook-only pathway like the About Me path (Andrew 2026-12-24: the 3rd–4th build
   // list's choice 4, "writing path yes (notebook-only)", with lower steps from 1st grade; his "send out tons of sessions and get
   // all the things built and done"; his rule the same day: "we use the handwritting without tears currciulum for all writing just

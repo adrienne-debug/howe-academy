@@ -12,7 +12,7 @@
 //   7. every start in the app goes through the gate; the notebooks print only cards a child holds
 //   8. the four regular history cards a family may leave out: in by default, a note, Leave out / Put back
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/hs_planning_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🎓 HSPLANNING (2026-12-29) sits between the Planning path’s block and this one (it wraps that path’s functions): taken out first
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/pcgate_out.js");
 const OLDHTML = FIX.out(HTML);

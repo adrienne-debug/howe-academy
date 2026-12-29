@@ -10,6 +10,7 @@
 "use strict";
 const S = "// PLANPATH_START", E = "// PLANPATH_END\n";
 function out(s) {
+  s = require("./hs_planning_out.js").out(s);   // 🎓 HSPLANNING (2026-12-29) is newer and wraps this block’s functions: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);

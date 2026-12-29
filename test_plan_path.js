@@ -18,7 +18,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html");
+const HSPFX = require("./test_fixtures/hs_planning_out.js"), SRC = HSPFX.nb(rd("notebooks.js")), IX = HSPFX.out(rd("index.html"));   // 🎓 HSPLANNING (2026-12-29) adds steps 7 to 12 from its own two blocks, which wrap this path’s functions: taken out first (test_hs_planning.js holds that steps 1 to 6 print the same with it in)
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);
