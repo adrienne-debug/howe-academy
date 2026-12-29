@@ -13,7 +13,7 @@
 //      check-in above the plan box for a teen; the 7th–8th library notebook; nothing changes for a child without them
 //   5. the fixture: test_fixtures/hs78_out.js takes it out of both files (control_chain.js finds it; hs56_out.js calls it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/health_class_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))   /* 🩺 HLTHCLASS 2026-12-29: the high school Health class names this unit's deck for its twin cards; this test reads the tree without it */;
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/hs78_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
