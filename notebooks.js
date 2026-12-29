@@ -615,8 +615,7 @@
   // generate() asks before the build: one quiet build to see the week's pages, then the plan rides on ctx
   function ptPre(kid, ctx) {
     var perDay = ptOn(ctx); if (!perDay || ctx._ptPlan || ctx._wpdSeen || typeof nbTagDays !== "function") return ctx;
-    var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, bindingMargin: null, _ptOwn: own }));   // no binder margin in the quiet build: it marks every page a front or a back, and then no page was found, so none ever took turns (2026-12-28)
-      } catch (e) { return ctx; }
+    var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
     if (!probe || typeof probe.student !== "string") return ctx;
     var gk = null; try { gk = nbGen(kid, ctx); } catch (e) {}
     var plan = ptPlan(ctx, probe.student, perDay, own, gk && gk.lib, !!(gk && gk.lib)); if (!plan) return ctx;

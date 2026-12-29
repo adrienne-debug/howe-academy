@@ -1936,7 +1936,7 @@ doesn't have … all his subjects on the bottom at the subject thing. So either 
 - Art (`artLbPage`, `artGuide` wrapped): only when there is no picture card and no word with a drawing to hunt for (the
   stage 12 and later words). The child picks a real picture and writes what each art word means and how it shows there.
 - A filled page has a box that stretches, so PAGETURNS part 4 no longer counts it as nearly empty: it is a sheet of its own.
-- 2026-12-28: Pages a day also works with the binder hole margin on. The quiet build that plans the week is made without the margin (it marks each page a front or a back, and the plan then found no page). Test: `node test_page_turns.js`.
+- 2026-12-28: with the binder hole margin on, Pages a day still does nothing. The fix (the quiet build without the margin) was in for an hour and taken back out: on a full week there is no open place, so the same pages would wait every week and never print. Give each waiting page a turn first.
 - A new weekly page that is thin in week one joins by wrapping its library page function here the same way.
 - PART 2 (Adrienne 2026-12-27: "lets get the number up by doing those fixes in notebooks"), at the end of the same block,
   for the 1st–2nd and 3rd–4th bands only (`FF_LOW`). Test: `test_first_fill_low.js`. Fixture:
