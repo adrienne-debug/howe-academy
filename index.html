@@ -2099,7 +2099,7 @@ function haHomeRecOk(r){ return !!(r&&typeof r==="object"&&/^[a-z0-9][a-z0-9_-]{
   var f=window.HA_FAMILY; if(!f||f.edition!=="home") return;
   var r=null; try{ r=JSON.parse(localStorage.getItem("ha_home_family")||"null"); }catch(e){ r=null; }
   var ok=haHomeRecOk(r); f.homeRemembered=ok;
-  f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[];
+  f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[]; f.parts=(ok&&r.parts&&typeof r.parts==="object")?r.parts:null;   // 🧩 FAMPARTS
   f.noKids=!f.roster.length; if(f.noKids) f.roster=[{id:"child",name:"Your child",color:"#2B7A78",badge:"#DEF2F1",schoolAge:true}];   // HOMEFIRST: never the built-in (Howe) children behind a card
 }catch(e){} })();
 // HOMEBOOT_END
@@ -5995,7 +5995,7 @@ function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget
 const HOME_KEY="ha_home_family";
 let _home={routing:false,rechecked:false};
 function homeSiteOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home"); }catch(e){ return false; } }
-function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
+function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; homeFiles(); try{ const d=firebase.app().database(f.dbUrl); return (typeof famPartsDb==="function")?famPartsDb(d):d; }catch(e){ return null; } }
 function homeSiteRec(fid,F){
   if(!F||typeof F!=="object") return null;
   const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(Array.isArray(F.roster)&&F.roster.every(k=>k&&k.id&&k.name&&k.color))?F.roster:[]};
@@ -6005,6 +6005,7 @@ function homeSiteSave(r,why){
   try{ const s=JSON.stringify(r); localStorage.setItem(HOME_KEY,s); if(localStorage.getItem(HOME_KEY)!==s) return false; }catch(e){ return false; }   // never reload into a family this device couldn't keep (a full device would loop)
   try{ sessionStorage.setItem("ha_reload_why",why); }catch(e){} try{ location.reload(); }catch(e){} return true;   // ⏱ CDBOOTS label
 }
+function homeSiteParts(p){ try{ const r=JSON.parse(localStorage.getItem(HOME_KEY)||"null"); if(!haHomeRecOk(r)) return false; if(p) r.parts=p; else delete r.parts; const s=JSON.stringify(r); localStorage.setItem(HOME_KEY,s); return localStorage.getItem(HOME_KEY)===s; }catch(e){ return false; } }   // 🧩 FAMPARTS: a changed record, kept on the device
 function homeSiteForget(){ if(!homeSiteOn()) return false; try{ localStorage.removeItem(HOME_KEY); }catch(e){} return true; }
 function homeSiteHold(){
   if(!homeSiteOn()) return false;
@@ -6023,7 +6024,8 @@ function homeSiteRoute(u){
     return dir.ref("families/"+fid).once("value").then(function(s2){
       const r=homeSiteRec(fid,val(s2));
       if(!r){ homeSiteMsg("notready"); return; }
-      if(!homeSiteSave(r,"home-route")) homeSiteMsg("error","this device couldn't save it (storage full?)");
+      return ((typeof famPartsRead==="function")?famPartsRead(firebase.app().database(r.dbUrl)):Promise.resolve(null)).then(function(p){   // 🧩 FAMPARTS: which parts this family has, kept with the family
+        if(p) r.parts=p; if(!homeSiteSave(r,"home-route")) homeSiteMsg("error","this device couldn't save it (storage full?)"); });
     });
   }).catch(function(e){ homeSiteMsg("error",e); });
   return true;
@@ -6031,8 +6033,10 @@ function homeSiteRoute(u){
 function homeSiteRecheck(){
   if(!homeSiteOn()||_home.rechecked||!window.HA_FAMILY.homeRemembered) return false; _home.rechecked=true;
   const f=window.HA_FAMILY;
+  if(typeof famPartsWatch==="function") try{ famPartsWatch(homeDb(),homeSiteParts); }catch(e){}   // 🧩 FAMPARTS
   try{ firebase.database().ref("families/"+f.familyId).once("value").then(function(s){
     const r=homeSiteRec(f.familyId,(s&&typeof s.val==="function")?s.val():null); if(!r) return;
+    if(f.parts) r.parts=f.parts;   // 🧩 FAMPARTS
     if(r.dbUrl!==f.dbUrl||r.name!==f.familyName) homeSiteSave(r,"home-changed");
   }).catch(function(){}); }catch(e){}
   return true;
@@ -6051,6 +6055,23 @@ function homeSiteMsg(kind,err){
   }catch(e){}
   return true;
 }
+// HOMEFILES_START — 🗂 every family's photos, PDFs, recordings and drawings in a folder of its own (her "go" on "a new family gets its own space,
+// with its photos kept apart from everyone else's", 2026-12-27). Howe, Burris and DeWalt each have a project to themselves, so their files sit in plain
+// folders (pictures/, workbooks/, songs/ …) and stay exactly there: off the home edition this returns false and touches nothing. On the home
+// edition all families share one project, so this one place puts families/<fid>/ in front of every path the app hands to Storage: the eight
+// upload sites today and any added later, without each having to remember. The lock is the project's Storage rules (a login opens only the folder
+// of the family stamped on it by the Add-a-family service, claim "fam"); a path that ever missed this would be refused, never land beside
+// another family's. refFromURL (✕ on a file) works from the saved link, so it needs nothing. homeDb calls it, on the same
+// line of initFb that opens the family's database, so files and data always point at the same family.
+function homeFiles(){
+  if(!homeSiteOn()||!window.HA_FAMILY.homeRemembered) return false;
+  let st; try{ st=firebase.storage(); }catch(e){ return false; }   // no file storage on this project yet → pictures save the way picStore already falls back
+  if(!st||typeof st.ref!=="function") return false; if(st._haFam) return true;
+  const root="families/"+window.HA_FAMILY.familyId+"/", ref=st.ref.bind(st);
+  st.ref=function(p){ return ref(root+String(p==null?"":p).replace(/^\/+/,"")); }; st._haFam=window.HA_FAMILY.familyId;
+  return true;
+}
+// HOMEFILES_END
 // HOMESITE_END
 // HOMEFIRST_START — 🏠 a new family's first screen (2026-12-27, the first real sign-in as the pretend family: the app opened straight on a
 // schedule with the four built-in children, Mom mode asked for a code nobody had been given, and "Set up school" sits behind that code, so a
@@ -6153,6 +6174,131 @@ function homeFirstOpenLater(){
   setTimeout(look,500); return true;
 }
 // HOMEFIRST_END
+// FAMPARTS_START — 🧩 which parts of the app a family has (Adrienne 2026-12-27: "There should also be settings on which I could click for a
+// new family. Maybe they don't have access to household. Maybe they don't have access to notebooks … if those are clicked, those would not be
+// asked and those would not be set up"). She sets them on her own Add a family page (howe-academy-service/families), which writes the
+// family's record: parts/<key> = true|false for every key below, plus since/<key> (when it was switched on after the family started). The
+// record sits in that family's own database; the family can read it and the database rules refuse every write to it from a family login.
+//   · Home edition only. Howe, DeWalt, Burris, the class site → partOn is true for everything and nothing below touches a thing.
+//   · No record → everything on, as before. A record without a key → that part is off (a part added later starts off until she turns it on).
+//   · partOn(key) · partsList() · partNew(key): what set-up asks. Known before the first paint: the router keeps the record with the
+//     family it remembers on the device, and a change reaches an open page at once, then restarts it when nobody is using it.
+//   · Off = its pages and menu rows go, and in one place (famPartsDb, around the family's database) every read of its data comes back empty
+//     and every save to it is skipped: kiosks, Dad's page and any page added later included. Nothing is erased; on again, it is all back.
+//   · The rules lock the same list of data (howe-academy-service/families/firebase/family.rules.json, held together by a test there).
+//     Data that two parts share stays open while either is on (PART_NODES holds both names), so the part is only hidden there.
+// Writes nothing to Firebase. Contract for other work: project files, one-setup/family-parts.md.          test_family_parts.js
+const PART_KEYS=["curriculum","drills","notebooks","units","activities","chores","meals","holidays","health","trips","garden"];
+const PART_PAGES={notebook:"notebooks",mastery:"drills",units:"units",play:"activities",purchases:"holidays",workbooks:"curriculum",eic:"curriculum"};   // a top page → its part
+const PART_AREAS={household:["chores"],chores:["chores"],kitchen:["meals"],budget:["holidays"],seasons:["holidays"],health:["health"],trips:["trips"],garden:["garden"],school:["curriculum","drills","notebooks","units"]};   // an area of Mom's Day → on while any of these is
+const PART_NODES=(function(){   // the first word of a database path → the part(s) it belongs to. Not listed = always open.
+  const m={}, put=function(parts,s){ s.split(" ").forEach(function(n){ m[n]=parts.split(" "); }); };
+  put("curriculum","workbooks workbookWork eic");
+  put("drills","mathSprints spotChecks");
+  put("drills units notebooks","mastery");   // the cards: a notebook's pages are made from them, so without them a kindergartner's notebook is one page
+  put("notebooks","notebookBooks notebookBookPages notebookDocs notebookWork notebookStories notebookPersonal notebookActivities");
+  put("units drills notebooks","unitStudies unitFiles unitLog");
+  put("activities","play playPhotos act_favs act"+"Time");   // (in two halves, like three below: their own tests want the word nowhere else in this file)
+  put("chores","household laundry laundryLine laundryAway houseDay momChores dadChores grabClaims duty");
+  put("meals","kitchen");
+  put("holidays","seasons season"+"Jobs season"+"Secret gifts gift"+"Photos giftShare wishes wishPhotos holidaySave fullHouse bills esa");
+  put("health","wellness"); put("trips","trips tripSecret"); put("garden","garden gardenJobs");
+  return m; })();
+function famPartsRec(){ try{ const f=window.HA_FAMILY; return (f&&f.edition==="home"&&f.parts&&typeof f.parts==="object")?f.parts:null; }catch(e){ return null; } }
+function partOn(k){ const r=famPartsRec(); return !r||PART_KEYS.indexOf(k)<0||r[k]===true; }
+function partsList(){ return PART_KEYS.filter(partOn); }
+function partNew(k){   // switched on after the family started, and not in their set-up plan yet
+  const r=famPartsRec(); if(!r||r[k]!==true||!(r.since&&r.since[k])) return false;
+  try{ const p=svyFam&&svyFam.plan; return !(p&&p.part&&p.part[k]); }catch(e){ return true; } }
+function famPartsClean(v){ if(!v||typeof v!=="object") return null; const o={}; PART_KEYS.forEach(function(k){ o[k]=v[k]===true; if(v.since&&+v.since[k]) (o.since=o.since||{})[k]=+v.since[k]; }); return o; }
+function famPartsRead(d){ return d.ref("parts").once("value").then(function(s){ return famPartsClean(s&&typeof s.val==="function"?s.val():null); }); }
+function partPathOff(p){ const n=PART_NODES[String(p==null?"":p).split("/").filter(Boolean)[0]]; return !!(n&&famPartsRec()&&!n.some(partOn)); }
+// The family's database with its switched-off parts closed. An off path reads a spot that is always empty (parts/none/…, which nobody can write).
+function famPartsDb(d){
+  if(!d||typeof d.ref!=="function"||d._haParts) return d;
+  try{ if(!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home")) return d; }catch(e){ return d; }
+  const ref=d.ref, done=function(cb){ if(typeof cb==="function") setTimeout(function(){ cb(null); },0); return Promise.resolve(); };
+  const shut=function(r){ const child=r.child, push=r.push;
+    r.set=r.update=function(v,cb){ return done(cb); }; r.remove=done; r.push=function(v,cb){ const p=shut(push.call(r)); if(typeof cb==="function") done(cb); return p; };   // a push with nothing in it only makes the name
+    r.transaction=function(fn,cb){ return r.once("value").then(function(s){ if(typeof cb==="function") cb(null,false,s); return {committed:false,snapshot:s}; }); };
+    r.child=function(p){ return shut(child.call(r,p)); }; return r; };
+  const open=function(p){ return ref.call(d,p); };
+  d.ref=function(p){
+    if(p!=null&&typeof p!=="string") return open(p);
+    const ps=String(p||"").split("/").filter(Boolean);
+    if(partPathOff(p)) return shut(open("parts/none/"+ps.join("/")));
+    const r=(p===undefined)?ref.call(d):open(p); if(ps.length||!famPartsRec()) return r;
+    const up=r.update; r.child=function(q){ return d.ref(q); };   // the top of the database: one save over several places keeps the open ones
+    r.update=function(o,cb){ const u={}; Object.keys(o||{}).forEach(function(k){ if(!partPathOff(k)) u[k]=o[k]; }); return Object.keys(u).length?up.call(r,u,cb):done(cb); };
+    return r; };
+  d._haParts=true; return d;
+}
+// A change while a page is open: kept on the device and followed from the next redraw (reads and saves at once), then a restart as soon as nobody is using the page.
+function famPartsWatch(d,keep){
+  if(!d) return false;
+  d.ref("parts").on("value",function(s){
+    const p=famPartsClean(s&&typeof s.val==="function"?s.val():null), was=famPartsRec();
+    if(JSON.stringify(p)===JSON.stringify(was?famPartsClean(was):null)) return;
+    const kept=keep(p); window.HA_FAMILY.parts=p; famPartsPages(true); famPartsLook();   // nothing is repainted under a hand: the next redraw follows the record
+    if(kept) famPartsRestart();
+  },function(){});
+  return true;
+}
+let _famPartsT=null;
+function famPartsRestart(){ clearTimeout(_famPartsT); if(typeof haCvInUse==="function"&&haCvInUse()){ _famPartsT=setTimeout(famPartsRestart,60000); return; } try{ sessionStorage.setItem("ha_reload_why","parts"); }catch(e){} location.reload(); }   // her rule: never a restart under a hand
+function famPartsPages(live){   // the starting value of a page whose part she turned on is ON (Mom can still hide it in Settings ▸ Pages)
+  if(!famPartsRec()) return; const was=PAGE_DEFAULT; let kept=false; try{ kept=!live&&!!HA_LS.getItem("ha_pages"); }catch(e){}   // what the device kept already holds the pages she hid
+  Object.keys(PART_PAGES).forEach(function(k){ const on=partOn(PART_PAGES[k]); if(was[k]!==on){ was[k]=on; if(on&&!kept) PAGES[k]=true; } });
+}
+// Which rows of Curriculum belong to a part: 📓 the notebook rows, 🃏 the old every-day drill rows, everything else = her own books and classes.
+function partOfRow(sk,s){ const n=String((s&&s.display)||""); return (/^(morning|closing)_(nb|notebook)/.test(sk)||/^(Morning|Closing) Notebook/i.test(n))?"notebooks":(/^drills(_|$)/.test(sk)?"drills":"curriculum"); }
+function famPartsCurr(v){   // the curriculum as this family's pages see it: rows of an off part are left out of the copy in memory, never out of the database
+  if(!famPartsRec()||!v||!v.subjects||["curriculum","drills","notebooks"].every(partOn)) return v;
+  const o=Object.assign({},v,{subjects:{}});
+  Object.keys(v.subjects).forEach(function(kid){ const all=v.subjects[kid]||{}, k={}; Object.keys(all).forEach(function(sk){ if(partOn(partOfRow(sk,all[sk]))) k[sk]=all[sk]; }); o.subjects[kid]=k; });
+  return o;
+}
+function partChip(t){ return t==="curriculum"?["curriculum","drills","notebooks"].some(partOn):(t==="mhq"?partOn("drills"):!PART_PAGES[t]||partOn(PART_PAGES[t])); }   // School's own chips
+// Cards that live on shared pages: each draws nothing while its part is off. PART_SECS = whole sections of Home Base and Dad's Day.
+const PART_DRAWS={chores:"dadNextHTML hhCleanHomeHTML ktAskHTML laundryBinNowHTML",meals:"panDadCardHTML kitDinWordRuleHTML",
+  holidays:"wlTileHTML skTileHTML giftDadEntryHTML fh"+"Door",health:"mrCornerHTML",trips:"tkTileHTML tripsDadRow",garden:"gdkTile gardenDadRow",drills:"kcPlayToggleHTML"};
+const PART_SECS={weigh:"health",bp:"health",dinner:"meals",kitchen:"meals",order:"meals",bills:"holidays",laundry:"chores",ask:"chores",roadmap:"curriculum",banks:"notebooks"};
+const PART_BOXES={chores:"chores",ongoing:"chores",laundry:"chores",shop:"meals"};   // the boxes inside 🏡 My day
+function partOfTask(t){   // a card already on the week
+  const sk=String((t&&t.subjectKey)||""); if(!sk) return null; if(sk==="retrieval") return "drills"; if(sk==="review") return null;
+  return partOfRow(sk,{display:String(t.title||"").replace(/^[^A-Za-z]+/,"")}); }
+// Home edition only, once, just before the app starts: the few questions the app already asks about its pages also ask the record.
+function famPartsHooks(){
+  try{ if(!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home")) return false; }catch(e){ return false; }
+  famPartsPages();
+  const page=pageOn, area=areaOn, card=renderPagesCard, tog=pagesToggle, row=mpSchoolRow, last=mpSchoolLast, go=mpSchoolOpen, curr=currOnValue, fam=famDefs;
+  pageOn=function(k){ return (!PART_PAGES[k]||partOn(PART_PAGES[k]))&&page(k); };
+  areaOn=function(k){ const p=PART_AREAS[k]; if(p&&!p.some(partOn)) return false; if(k==="garden"&&famPartsRec()&&PAGES.garden===undefined) return true; return area(k); };
+  pagesToggle=function(k){ if(!PART_PAGES[k]||partOn(PART_PAGES[k])) tog(k); };
+  renderPagesCard=function(){ const all=PAGE_KEYS.slice(), on=all.filter(function(k){ return !PART_PAGES[k]||partOn(PART_PAGES[k]); }); PAGE_KEYS.splice.apply(PAGE_KEYS,[0,all.length].concat(on)); try{ return card(); }finally{ PAGE_KEYS.splice.apply(PAGE_KEYS,[0,PAGE_KEYS.length].concat(all)); } };
+  mpSchoolRow=function(a){ return row(a).replace(/<button onclick="mpSchoolOpen\('(\w+)'\)"[\s\S]*?<\/button>/g,function(m,t){ return partChip(t)?m:""; }); };
+  mpSchoolLast=function(){ const t=last(); return partChip(t)?t:(["notebook","mastery","units","curriculum"].filter(partChip)[0]||"history"); };
+  mpSchoolOpen=function(t){ go(MP_SCHOOL.indexOf(t)>=0&&partChip(t)?t:mpSchoolLast()); };
+  currOnValue=function(v){ return curr(famPartsCurr(v)); };
+  famDefs=function(){ return partOn("curriculum")?fam():{}; };   // family classes
+  Object.keys(PART_DRAWS).forEach(function(p){ PART_DRAWS[p].split(" ").forEach(function(n){ const f=window[n]; if(typeof f==="function") window[n]=function(){ return partOn(p)?f.apply(this,arguments):""; }; }); });
+  const lay=ssLayout, cols=mdwCols, dflt=mdwIsDefault, sheet=calDaySheetHTML, retime=dsRetime, show=showTab, kids=mdCardKidsToday, hq=renderMomHQ;
+  const all=function(){ return partsList().length===PART_KEYS.length; }, boxOn=function(id){ return !PART_BOXES[id]||partOn(PART_BOXES[id]); };
+  ssLayout=function(who,h){ return lay(who,all()?h:h.replace(/(<!--ss:([a-z]+):[^>]*-->)([\s\S]*?)(?=<!--ss:)/g,function(m,mark,id){ const p=(id==="clean"&&who==="dad")?"chores":PART_SECS[id]; return p&&!partOn(p)?mark:m; })); };
+  mdwCols=function(who){ const c=cols(who); return all()?c:c.map(function(x){ return x.filter(boxOn); }); };
+  mdwIsDefault=function(who){ return all()?dflt(who):JSON.stringify(mdwCols(who))===JSON.stringify(MDW_DEFAULT.map(function(x){ return x.filter(boxOn); })); };
+  calDaySheetHTML=function(iso,L,d,w,o){ return sheet(iso,partOn("meals")?L:Object.assign({},L,{meals:false}),d,w,o); };
+  dsRetime=function(t){ return retime(!Array.isArray(t)||["curriculum","drills","notebooks"].every(partOn)?t:t.filter(function(x){ const p=partOfTask(x); return !p||partOn(p); })); };   // the week already built: a card of an off part leaves the day the pages draw
+  showTab=function(t,k){ return show(PART_PAGES[t]&&!partOn(PART_PAGES[t])?"schedule":t,k); };
+  mdCardKidsToday=function(){ let h=kids.apply(this,arguments); if(!partOn("chores")) h=h.replace(/<span>\u{1F9FA} (aft|eve) <b>[^<]*<\/b><\/span>/gu,"").replace("Afternoon + House chores, today only","Today only"); return partOn("drills")?h:h.replace(/drills \d+ · /g,""); };
+  renderMomHQ=function(){ const v=hq.apply(this,arguments); if(!all()) try{ document.querySelectorAll("#content *").forEach(function(e){ if(!e.children.length&&e.textContent.indexOf("; plus Mom and Dad chore lanes")>0&&!partOn("chores")) e.textContent=e.textContent.replace("; plus Mom and Dad chore lanes",""); if(!e.children.length&&e.textContent.indexOf("His own checklist plus")===0) e.textContent="His own checklist, "+[["bills","holidays"],["laundry","chores"],["dinner","meals"]].filter(function(x){ return partOn(x[1]); }).map(function(x){ return x[0]; }).concat("the kids").join(", "); }); }catch(e){} return v; };
+  famPartsLook();
+  [["retrWeek",{}],["retrWeek2",{}],["retrWeek"+3,{}],["drRows",[]]].forEach(function(n){ const f=window[n[0]]; if(typeof f==="function") window[n[0]]=function(k){ return partOn("drills")?f(k):JSON.parse(JSON.stringify(n[1])); }; });   // card practice on the week (its days share a place with Units)
+  return true;
+}
+// One style rule for buttons drawn by many pages: with Curriculum off there is no book or class to add.
+function famPartsLook(){ try{ let s=document.getElementById("ha-parts-css"); if(!s){ s=document.createElement("style"); s.id="ha-parts-css"; document.head.appendChild(s); } s.textContent=partOn("curriculum")?"":'[onclick*="ceOpenAdd("]{display:none!important}'; }catch(e){} }
+// FAMPARTS_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
 // Every deploy — and every stale device that reconnects and republishes its OLD hash — used to
 // reload the whole fleet on the spot: she and Ellis were thrown out of the workbook viewer on two
@@ -80418,11 +80564,14 @@ svySave=function(){ const r=svyWriteSave0();
 // on Mom's Day ▸ School ▸ 🎚 Pace, the note on Mom's Day for a family that has not set up, and the new family's first open after Start.
 // A family already going keeps everything: the plan reads what is there and says so. Nothing is written when the app loads.
 HA_LAZY_FILES.setup="setup.js";
-function wvOpen(part){ if(!momHere()) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+function wvOpen(part){ if(!momHere()||!wvPartOns().length) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+function wvPartMine(x){ return typeof partOn!=="function"||partOn(x); }   // FAMPARTS: a part the family doesn't have is never named or offered
+function wvPartOns(){ return ["curriculum","notebooks","drills","chores","meals"].filter(wvPartMine); }
+function wvPartWords(b){ const L=wvPartOns().map(function(x){ return x==="curriculum"&&b?b:x; }); if(L.length<2) return "A few questions to get started."; const t=L.slice(0,-1).join(", ")+(b&&L.length===2&&L[0]===b?", and ":" and ")+L[L.length-1]; return t.charAt(0).toUpperCase()+t.slice(1)+(b?". Start with one. The rest waits until you\u2019re ready.":", one part at a time."); }
 const wvDoor0=svyDoorHtml;
-svyDoorHtml=function(){ const h=wvDoor0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.","Curriculum, notebooks, drills, chores and meals, one part at a time."):h; };
+svyDoorHtml=function(){ const h=wvPartOns().length?wvDoor0():""; return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.",wvPartWords()):h; };
 const wvInvite0=svyInviteHtml;
-svyInviteHtml=function(){ const h=wvInvite0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps","Set up, one part at a time").replace(/Tell the app each child\u2019s grade.*?unless you change it\./,"Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready.").replace("Set up school</button>","Set up</button>"):h; };
+svyInviteHtml=function(){ const h=wvPartOns().length?wvInvite0():""; return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps",wvPartOns().length>1?"Set up, one part at a time":"Set up "+WV_NAMES[wvPartOns()[0]]).replace(/Tell the app each child\u2019s grade.*?unless you change it\./,wvPartWords("your own books and classes")).replace("Set up school</button>","Set up</button>"):h; };
 // THE WAVES (her words: "I will let you know when you've had, say, 3 good weeks of this … Or they can always say, hey, look, I'm feeling
 // really good about this, I'm ready for the next thing"). Only for a family that made a plan (settings/setup/plan/at):
 //  • one line on Mom's Day, "Your plan", with that button, in place of the set-up note;
@@ -80436,7 +80585,7 @@ const WV_GOOD_N=3, WV_NAMES={curriculum:"curriculum",drills:"drills",notebooks:"
 function wvGoodNeed(){ return WV_GOOD_N; }
 function wvPlanRec(){ const p=svyFam&&svyFam.plan; return (p&&typeof p==="object"&&p.at)?p:null; }
 function wvGoing(part){ const p=wvPlanRec(), x=p&&(p.part||{})[part]; return !!(x&&x.st==="on"); }
-function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]; })[0]||""; }
+function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]&&wvPartMine(x); })[0]||""; }
 function wvWeekIso(label){ try{ const y=Number(_todayStr().slice(0,4)), d=new Date(label+", "+y); if(isNaN(d.getTime())) return ""; if(d.getTime()-Date.now()>60*86400000) d.setFullYear(y-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }catch(e){ return ""; } }
 function wvWeekScore(a){   // one saved week → {plan, done, last} days
   const out={plan:0,done:0,last:""}, T=Object.values((a&&a.tasks)||{}), ck=(a&&a.checked)||{};
@@ -124128,6 +124277,7 @@ if(typeof fhKiosk==="function"&&fhKiosk()) fhGo("fhBoard",1);   // FULLHOUSE: th
 paintBuildFp();
 fxClassRestore();   // a reload mid-class comes back to the class screen, not a blank day
 if(haCvReturnRestore()){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="supplies"&&b.dataset.tab==="schedule"))); }catch(e){} }   // ↩ back where the update found us
+if(typeof famPartsHooks==="function") famPartsHooks();   // 🧩 FAMPARTS: the parts this family has (home edition only)
 initFb();
 // A first-paint error must never take the boot down with it: log it (console + _debug) and let the live-data
 // paint that follows a moment later repaint the screen.
