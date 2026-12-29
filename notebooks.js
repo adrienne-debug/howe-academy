@@ -33472,12 +33472,24 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // drawing that feels too young": "Yes, fix those two"). The page is the one a 7th or 8th grader gets; only its last box changes, and
     // only in this notebook: the same word, used in a few sentences of the teen's own, on lines. The grown-up's line changes with it.
     var hsnWrite = function (html) {
+      var more = [], thin = !/class="vc-(?:match|which)"/.test(html);   // a full page keeps to what the drawing box had room for: the writing only
+      // a week with few asks (no matching, no which-word): each of the week's other words gets its own sentence lines, up to three more
+      // (Adrienne 2026-12-29, of the second picture: "Yes to both", the last part cut to about four lines and the room given to the words)
+      if (thin) html = html.replace(/(<div class="vc-stems"[\s\S]*?)(\n  <\/div>\n  <div class="vc-draw")/, function (m, box, end) {
+        var chips = [], have = {}, last = 0, one = /<div class="vc-stem"[\s\S]*?<\/div><\/div>(?=\n)/.exec(box), r1 = /<span class="vc-chip"[^>]*>([^<]*)<\/span>/g, r2 = /<b style="color:var\(--vc-dark\);">([^<]*)<\/b>/g, r3 = /font-weight:800;color:var\(--vc-mid\);">(\d+)\.<\/span>/g, x;
+        while ((x = r1.exec(html))) chips.push(x[1]); while ((x = r2.exec(box))) have[x[1]] = 1; while ((x = r3.exec(html))) last = Math.max(last, +x[1]);
+        if (!one || !last || !/>\d+\.<\/span>[\s\S]*<b style="color:var\(--vc-dark\);">[^<]*<\/b>/.test(one[0])) return m;
+        var add = chips.filter(function (w) { return !have[w]; }).slice(0, 3).map(function (w) { last++; more.push(last);
+          return "\n    " + one[0].replace(/(font-weight:800;color:var\(--vc-mid\);">)\d+\./, "$1" + last + ".").replace(/(<b style="color:var\(--vc-dark\);">)[^<]*(<\/b>)/, "$1" + w + "$2"); }).join("");
+        return box + add + end;
+      });
+      if (HSN_CUR && HSN_CUR.S) HSN_CUR.S.more = more;
       return html.replace(/(<div class="vc-draw"[^>]*>\s*<div style="[^"]*">)[\s\S]*?(<b[^>]*>[^<]*<\/b>)[\s\S]*?<\/div>\s*<div style="flex:1 1 auto;min-height:0;border:2px dashed[^"]*"><\/div>/, function (m, open, word) {
         var ln = function (n) { var o = ""; for (var i = 0; i < n; i++) o += '<div style="flex:0 0 31px;border-bottom:1.5px solid #9aa3b2;box-sizing:border-box;"></div>'; return o; }, head = (/^[\s\S]*<div style="([^"]*)">$/.exec(open) || ["", ""])[1];
         return open + "✍️ Write three or four sentences about something real (a class, the news, your own week) that use " + word + " the way a writer would. Then read them to someone.</div>\n" +
-          '    <div class="hsn-lines" style="flex:0 0 auto;display:flex;flex-direction:column;">' + ln(8) + "</div>\n" +
-          '    <div style="' + head + 'margin-top:10px;">🔎 Which other word from this week is closest to ' + word + "? Write how the two are different.</div>\n" +
-          '    <div class="hsn-lines" style="flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ln(26) + "</div>";
+          '    <div class="hsn-lines" style="flex:1 1 auto;min-height:0;max-height:279px;overflow:hidden;display:flex;flex-direction:column;">' + ln(9) + "</div>" + (!thin ? "" : "\n" +
+          '    <div style="' + head + 'flex-shrink:0;margin-top:8px;">🔎 Which other word from this week is closest to ' + word + "? Write how the two are different.</div>\n" +
+          '    <div class="hsn-lines" style="flex:0 0 auto;display:flex;flex-direction:column;">' + ln(4) + "</div>");
       });
     };
     // 📐 no look picked: a class page keeps its boxes together and the rest of the sheet becomes room to work (Adrienne 2026-12-29, same
@@ -33558,7 +33570,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     generate = function (kid, ctx) {
       if (!ctx || ctx._hsn || !hsnIs(kid, ctx)) return hsnGenerate0(kid, ctx);
       var c = hsnCtx(ctx), courses = hsnCourses(c), M = hsnMap(Object.assign({}, c, { nbKid: kid }), courses);
-      var out = hsnGenerate0(kid, Object.assign({}, c, { _hsn: { courses: courses, by: M.by, per: M.per } }));
+      var S = { courses: courses, by: M.by, per: M.per }, out = hsnGenerate0(kid, Object.assign({}, c, { _hsn: S }));
+      if (out && typeof out.parent === "string" && S.more && S.more.length) out.parent = out.parent.replace(/(">Sentences \()([\d, ]+)(\)<\/span>)/, function (m, a, n, z) { return a + n + ", " + S.more.join(", ") + z; });   // the sentence lines added above
       if (out && typeof out.parent === "string") out.parent = out.parent.split('">Drawing</span><span>Ask your child to tell you about it, and listen for the word (').join('">Writing</span><span>No one right answer. Ask to hear it read aloud, and listen for the word used the way a writer would (');   // ✍️ the word page's last box, above
       return out;
     };
