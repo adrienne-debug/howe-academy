@@ -11,7 +11,8 @@
 // Names in here are made up.
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// the class record (COURSEREC) sits right after this block and reads its readers, so it comes out first
+const HTML = require("./test_fixtures/course_record_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 const FX = require("./test_fixtures/hs_courses_out.js"), OLDHTML = FX.out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 1200) : "")); } }

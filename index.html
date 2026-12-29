@@ -85670,6 +85670,256 @@ function hscRowHtml(kid){
 const hscSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return hscSetupRow0(kid)+hscRowHtml(kid); };
 // HSCOURSES_END
+// COURSEREC_START — 🎓 Class record: for each teen, every class with its hours, credit and grade, and a list Mom can print
+// (Adrienne 2026-12-28, the day she settled high school as classes a mom picks: "start" to the shared high school pieces, of which
+// this is the third, the course record for Mom. Her choices it keeps: classes "in any order", the app is practice "Beside their
+// courses", so the record must also hold a class the family does somewhere else, and a printed transcript is planned before
+// launch, so what is saved here is what a transcript needs).
+// WHAT THE APP KEEPS TOWARD HOURS (checked before this was written): every card practice sitting saves its seconds and the cards
+// that were in it (mastery/history/<kid>/<day> for the drill, mastery/studyLog/<kid>/<session>/<day> for card practice). It keeps
+// no time for a notebook page done on paper and knows nothing of the family's own book or class. So hours here are two numbers:
+//   • practice in the app — counted, never typed: a sitting's seconds are shared among the classes whose cards were in it (a
+//     sitting of 20 cards with 5 from this class gives the class a quarter of its time), from the day the class was picked to
+//     the day it was finished; a sitting left open over two hours is left out, as on 📊 Scores;
+//   • hours Mom adds — her own book, class, labs, paper pages.
+// The grade and the credit are Mom's to give; the app shows how often the cards were right the first time and gives no grade.
+// WHERE: Mom's Day ▸ 🎓 School gets a "🎓 Class record" chip, only when a child is in 9th to 12th grade with classes to pick
+// (hscTeen). A family with no teen sees no chip and nothing else changes. One card per teen: each picked class (taking or
+// finished), each class done somewhere else that she added, the boxes, the totals, and 🖨 Print.
+// WHAT IS SAVED, Mom only, one class at a time, behind db && !_dryRun():
+//   notebookSettings/<kid>/courseRecord/<key> = { hrs, grade, credit, yr, ts }            a picked class (key = the class's key)
+//   notebookSettings/<kid>/courseRecord/own_<id> = { own:true, name, subject, fin, hrs, grade, credit, yr, ts }   one done elsewhere
+// A box changed is one targeted update of that class's record; Remove is a remove of that one key. The class list's own keys
+// (courses/<key>) are only read. The readers a transcript can use: crecRows(kid), crecPrintHtml(kid).
+const CREC_VIEW="crec";
+const CREC_GRADES=["A","A-","B+","B","B-","C+","C","C-","D","F","Pass"];
+const CREC_CREDITS=[[0.5,"\u00BD"],[1,"1"]];
+let crecKid="";       // the teen picked on the page (kept in memory only)
+let _crecOwn=null;    // the open "done somewhere else" form: {kid,name,subject,msg}
+let _crecGone="";     // a Remove tapped once: "kid|key"
+function crecTeens(){ try{ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[]).filter(function(k){ return !!hscTeen(k); }); }catch(e){ return []; } }
+function crecPageOn(){ try{ return tab==="moms-plan"&&mpSubView===CREC_VIEW; }catch(e){ return false; } }
+function crecRepaint(){ try{ if(crecPageOn()&&typeof renderAll==="function") renderAll(); }catch(e){} }
+function crecQ(s){ return esc(s).replace(/'/g,"\\'"); }
+// PURE: "2026–27" for a moment in time (a school year turns over on July 1)
+function crecYear(ts){ const d=new Date(Number(ts)||Date.now()), y=d.getFullYear()-(d.getMonth()>=6?0:1); return y+"\u2013"+String(y+1).slice(2); }
+// PURE: hours as words — "0", "12.5"
+function crecH(x){ const v=Math.round((Number(x)||0)*10)/10; return String(v); }
+// PURE: seconds as "3 h 20 min" / "45 min"
+function crecHM(secs){ const m=Math.round((Number(secs)||0)/60), h=Math.floor(m/60); return h?(h+" h"+(m%60?" "+(m%60)+" min":"")):(m+" min"); }
+// PURE: one box's value made safe → the value to save, null to clear it, undefined when it is not a box of this record
+function crecClean(field,v){
+  if(field==="hrs"){ const n=parseFloat(String(v).replace(",",".")); if(!isFinite(n)||n<=0) return null; return Math.min(3000,Math.round(n*4)/4); }
+  if(field==="grade"){ return CREC_GRADES.indexOf(String(v))>=0?String(v):null; }
+  if(field==="credit"){ const n=Number(v); return CREC_CREDITS.some(function(c){ return c[0]===n; })?n:null; }
+  if(field==="yr"){ const s=String(v==null?"":v).replace(/[^0-9\u2013\- \/]/g,"").trim().slice(0,12); return s||null; }
+  if(field==="fin"){ return (v===true||v==="1")?true:null; }
+  if(field==="name"){ const s=String(v==null?"":v).replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,60); return s||null; }
+  if(field==="subject"){ return HSC_SUBJECTS.some(function(s){ return s[0]===v; })?String(v):null; }
+  return undefined;
+}
+// What is saved for this child: {key:{hrs,grade,credit,yr,ts,own,name,subject,fin}} — only well-formed keys, every box cleaned.
+function crecSaved(kid){
+  const out={}; try{ const c=(((notebookSettings||{})[kid])||{}).courseRecord; if(c&&typeof c==="object") Object.keys(c).forEach(function(k){ const v=c[k]; if(!/^[a-z0-9_]+$/.test(k)||!v||typeof v!=="object") return;
+    const r={ts:Number(v.ts)||0,own:v.own===true}; ["hrs","grade","credit","yr","fin","name","subject"].forEach(function(f){ const x=crecClean(f,v[f]); if(x!=null) r[f]=x; });
+    if(r.own&&!r.name) return; out[k]=r; }); }catch(e){}
+  return out;
+}
+// One class's record: a targeted update of that one key (val = the boxes that changed), or its removal (val = null).
+function crecSet(kid,key,val){
+  if(!momHere()||!kid||!/^[a-z0-9_]+$/.test(String(key))) return false;
+  if(typeof notebookSettings==="undefined"||!notebookSettings) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const N=notebookSettings[kid]; if(!N.courseRecord||typeof N.courseRecord!=="object") N.courseRecord={};
+  if(val){ const cur=(N.courseRecord[key]&&typeof N.courseRecord[key]==="object")?N.courseRecord[key]:(N.courseRecord[key]={});
+    Object.keys(val).forEach(function(f){ if(val[f]==null) delete cur[f]; else cur[f]=val[f]; }); }
+  else delete N.courseRecord[key];
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/courseRecord/"+key); if(val) r.update(val); else r.remove(); } }catch(e){}
+  return true;
+}
+// The cards that belong to each of this child's classes: {classKey:{"deck\u0001card name":1}}. A class owns its unit's stages from
+// the stage it starts on up to where the next class on that same unit starts.
+function crecCardSets(kid){
+  const starts={}, out={};
+  hscAll().forEach(function(c){ c.parts.forEach(function(p){ (starts[p.id]=starts[p.id]||[]).push(p.stage); }); });
+  hscOf(kid).forEach(function(c){ const set={};
+    c.parts.forEach(function(p){ try{
+      let u=(typeof unitStudies!=="undefined"&&unitStudies&&unitStudies[p.id])||null; if(!u||!u.decks){ const mk=STARTER_UNITS[p.id]; u=mk?mk():null; } if(!u||!u.decks) return;
+      const up=Math.min.apply(null,(starts[p.id]||[]).filter(function(s){ return s>p.stage; }).concat([Infinity])), seen={};
+      (u.decks||[]).forEach(function(d){ ((d&&d.cards)||[]).forEach(function(cd){ const n=Number(cd&&cd.stage); if(n>=p.stage&&n<up) seen[n]=1; }); });
+      Object.keys(seen).forEach(function(n){ _ustCards(u,Number(n)).forEach(function(cd){ set[cd._dk+"\u0001"+cd.name]=1; }); });
+    }catch(e){} });
+    out[c.key]=set; });
+  return out;
+}
+// PURE once the class list is read: practice counted for each class → {classKey:{secs, graded, right}}.
+//   D = {history: the child's drill days, studyLog: the child's card practice by session, items: the child's cards}
+function crecCount(kid,D){
+  D=D||{}; const mine=hscOf(kid), sets=crecCardSets(kid), out={}, byId={}, win={};
+  const cap=(typeof SC_LEFT_OPEN_SECS==="number")?SC_LEFT_OPEN_SECS:7200;
+  mine.forEach(function(c){ out[c.key]={secs:0,graded:0,right:0}; win[c.key]={from:c.ts?scpKeyOf(new Date(c.ts)):"0",to:(c.state==="done"&&c.done)?scpKeyOf(new Date(c.done)):"99999999"}; });
+  scpV(D.items).forEach(function(it){ if(it&&it.id!=null) byId[it.id]=it.subject+"\u0001"+it.prompt; });
+  const sit=function(day,times,items,keyOf){
+    let secs=0; times.forEach(function(s){ if(typeof s==="number"&&s>0&&s<=cap) secs+=s; });
+    const keys=items.map(keyOf), n=keys.length; if(!n) return;
+    mine.forEach(function(c){ const w=win[c.key]; if(day<w.from||day>w.to) return; const set=sets[c.key]||{}, o=out[c.key]; let m=0;
+      items.forEach(function(it,i){ if(!keys[i]||!set[keys[i]]) return; m++; const r=it.result; if(r==="c"||r==="m"||r==="~"){ o.graded++; if(r==="c") o.right++; } });
+      if(m) o.secs+=secs*m/n; });
+  };
+  const dh=D.history||{};
+  Object.keys(dh).forEach(function(k){ const e=dh[k]; if(!/^\d{8}$/.test(k)||!e||typeof e!=="object") return; const t=scpV(e.sessTimes);
+    sit(k,t.length?t:[e.secs],scpV(e.items),function(it){ return byId[it.id]||""; }); });
+  const sl=D.studyLog||{};
+  Object.keys(sl).forEach(function(sid){ const days=sl[sid]; if(!days||typeof days!=="object") return;
+    Object.keys(days).forEach(function(k){ const e=days[k]; if(!/^\d{8}$/.test(k)||!e||typeof e!=="object") return; const t=scpV(e.sits).map(function(x){ return x&&x.secs; });
+      sit(k,t.length?t:[e.secs],scpV(e.items),function(it){ return (it.deck&&it.name)?(it.deck+"\u0001"+it.name):(byId[it.id]||""); }); }); });
+  return out;
+}
+function crecCountNow(kid){ try{ const md=(typeof masteryData!=="undefined"&&masteryData)||{}; return crecCount(kid,{history:(md.history||{})[kid],studyLog:(md.studyLog||{})[kid],items:md[kid]}); }catch(e){ return {}; } }
+// Every line of this child's record, the picked classes first (in list order), then the ones done somewhere else (oldest first):
+//   [{key,name,subject,own,state:"on"|"done"|"off",ts,done,secs,graded,right,hrs,grade,credit,yr,total}]   total = hours, both kinds
+function crecRows(kid){
+  const s=crecSaved(kid), cnt=crecCountNow(kid), rows=[], seen={};
+  const row=function(o,r){ r=r||{}; o.hrs=r.hrs||0; o.grade=r.grade||""; o.credit=r.credit||0; o.yr=r.yr||crecYear(o.ts||r.ts); o.total=(o.secs||0)/3600+o.hrs; return o; };
+  hscOf(kid).forEach(function(c){ seen[c.key]=true; const n=cnt[c.key]||{};
+    rows.push(row({key:c.key,name:c.name,subject:c.subject,own:false,state:c.state,ts:c.ts,done:c.done,secs:n.secs||0,graded:n.graded||0,right:n.right||0},s[c.key])); });
+  // a class taken off the class list that still has something typed here stays on the record until she removes it
+  Object.keys(s).forEach(function(k){ const r=s[k]; if(r.own||seen[k]||!(r.hrs||r.grade||r.credit)) return; const c=hscAll().find(function(x){ return x.key===k; }); if(!c) return;
+    rows.push(row({key:k,name:c.name,subject:c.subject,own:false,state:"off",ts:r.ts,done:0,secs:0,graded:0,right:0},r)); });
+  Object.keys(s).filter(function(k){ return s[k].own; }).sort(function(a,b){ return (s[a].ts-s[b].ts)||(a<b?-1:1); }).forEach(function(k){ const r=s[k];
+    rows.push(row({key:k,name:r.name,subject:r.subject||"",own:true,state:r.fin?"done":"on",ts:r.ts,done:0,secs:0,graded:0,right:0},r)); });
+  return rows;
+}
+function crecTotals(rows){ let h=0, c=0; rows.forEach(function(r){ h+=r.total; c+=r.credit; }); return {hours:h,credits:c}; }
+function crecSubjectName(k){ const s=HSC_SUBJECTS.find(function(x){ return x[0]===k; }); return s?s[2]:""; }
+function crecDay(ts){ try{ return ts?new Date(ts).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):""; }catch(e){ return ""; } }
+function crecStateWords(r){ return r.own?(r.state==="done"?"Finished, done somewhere else":"Taking now, somewhere else"):(r.state==="done"?"Finished "+crecDay(r.done):(r.state==="off"?"Taken off the class list":"Taking it since "+crecDay(r.ts))); }
+function crecTotalWords(r){ return crecH(r.total)+(crecH(r.total)==="1"?" hour":" hours"); }
+function crecSumWords(rows){ const t=crecTotals(rows); return "All classes: "+crecH(t.hours)+(crecH(t.hours)==="1"?" hour":" hours")+" so far"+(t.credits?", "+crecH(t.credits)+(t.credits===1?" credit":" credits")+" given":""); }
+// A box changed: save that one box, then freshen the two totals in place (the page is not redrawn, so the next box keeps her tap).
+function crecField(kid,key,field,value){
+  if(!momHere()||!hscTeen(kid)||["hrs","grade","credit","yr","fin"].indexOf(field)<0) return false;
+  const v=crecClean(field,value), up={ts:Date.now()}; up[field]=v;
+  if(!crecSet(kid,key,up)) return false;
+  try{ const rows=crecRows(kid), r=rows.find(function(x){ return x.key===key; });
+    const a=document.getElementById("crec-tot-"+kid+"-"+key); if(a&&r) a.textContent=crecTotalWords(r);
+    const b=document.getElementById("crec-sum-"+kid); if(b) b.textContent=crecSumWords(rows);
+    if(field==="fin"){ const c=document.getElementById("crec-st-"+kid+"-"+key); if(c&&r) c.textContent=crecStateWords(r); } }catch(e){}
+  return true;
+}
+// ── a class done somewhere else ──
+function crecOwnOpen(kid){ if(!momHere()||!hscTeen(kid)) return; _crecOwn={kid:kid,name:"",subject:HSC_SUBJECTS[0][0],msg:""}; _crecGone=""; crecRepaint(); }
+function crecOwnClose(){ _crecOwn=null; crecRepaint(); }
+function crecOwnType(field,v){ if(_crecOwn&&(field==="name"||field==="subject")) _crecOwn[field]=String(v==null?"":v); }
+function crecOwnAdd(){
+  if(!_crecOwn||!momHere()) return false; const kid=_crecOwn.kid, name=crecClean("name",_crecOwn.name), subject=crecClean("subject",_crecOwn.subject);
+  if(!name){ _crecOwn.msg="Type the name of the class first."; crecRepaint(); return false; }
+  const now=Date.now(), s=crecSaved(kid); let key="own_"+now.toString(36); while(s[key]) key+="x";
+  const val={own:true,name:name,ts:now}; if(subject) val.subject=subject;
+  if(!crecSet(kid,key,val)) return false;
+  _crecOwn=null; crecRepaint(); return true;
+}
+// Remove takes two taps, and only ever removes this record's own key (a picked class stays picked on the class list).
+function crecGone(kid,key){
+  if(!momHere()) return false; const id=kid+"|"+key;
+  if(_crecGone!==id){ _crecGone=id; crecRepaint(); return false; }
+  _crecGone=""; const okd=crecSet(kid,key,null); crecRepaint(); return okd;
+}
+function crecPick(k){ crecKid=k; _crecOwn=null; _crecGone=""; crecRepaint(); }
+function crecOpen(kid){ if(kid) crecKid=kid; try{ mpSchoolOpen(CREC_VIEW); }catch(e){} }
+// ── the page ──
+function crecRowHtml(kid,r){
+  const K=crecQ(kid), F="font-family:'DM Sans',sans-serif", box=F+";min-height:40px;padding:6px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-size:14px;box-sizing:border-box";
+  const lab=function(t,inner){ return '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569">'+t+inner+'</label>'; };
+  const ch=function(f){ return ' onchange="crecField(\''+K+'\',\''+r.key+'\',\''+f+'\',this.value)"'; };
+  const sub=crecSubjectName(r.subject), armed=_crecGone===(kid+"|"+r.key);
+  let h='<div data-crec="'+r.key+'" style="padding:12px 0;border-top:1px solid #e2e8f0">';
+  h+='<div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800;color:#0f172a">'+esc(r.name)+'</div>'+
+    '<div style="font-size:12px;color:#475569;line-height:1.45;margin-top:2px">'+(sub?esc(sub)+' \u00B7 ':'')+'<span id="crec-st-'+esc(kid)+'-'+r.key+'">'+esc(crecStateWords(r))+'</span></div>';
+  if(!r.own&&r.state!=="off") h+='<div style="font-size:12px;color:#166534;font-weight:700;line-height:1.45;margin-top:2px">Practice in the app: '+(r.secs>=30?esc(crecHM(r.secs))+(r.graded>=10?', right the first time '+Math.round(r.right/r.graded*100)+'% of the time':''):'none counted yet')+'</div>';
+  h+='</div>';
+  if(r.own||r.state==="off") h+='<button onclick="crecGone(\''+K+'\',\''+r.key+'\')" style="'+F+';flex-shrink:0;min-height:36px;padding:6px 10px;border-radius:9px;border:1.5px solid '+(armed?'#b91c1c':'#cbd5e1')+';background:'+(armed?'#fef2f2':'#fff')+';color:'+(armed?'#b91c1c':'#334155')+';font-size:12px;font-weight:700;cursor:pointer">'+(armed?'Tap again to remove':'Remove')+'</button>';
+  h+='</div><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">';
+  h+=lab('School year','<input type="text" value="'+esc(r.yr)+'" maxlength="12"'+ch("yr")+' style="'+box+';width:96px">');
+  h+=lab(r.own?'Hours':'Hours you add','<input type="number" inputmode="decimal" min="0" step="0.25" value="'+(r.hrs?r.hrs:'')+'" placeholder="0"'+ch("hrs")+' style="'+box+';width:92px">');
+  h+=lab('Credit','<select'+ch("credit")+' style="'+box+';width:76px"><option value="">\u2014</option>'+CREC_CREDITS.map(function(c){ return '<option value="'+c[0]+'"'+(r.credit===c[0]?' selected':'')+'>'+c[1]+'</option>'; }).join("")+'</select>');
+  h+=lab('Grade','<select'+ch("grade")+' style="'+box+';width:84px"><option value="">\u2014</option>'+CREC_GRADES.map(function(g){ return '<option value="'+g+'"'+(r.grade===g?' selected':'')+'>'+esc(g.replace("-","\u2212"))+'</option>'; }).join("")+'</select>');
+  if(r.own) h+=lab('Where it stands','<select'+ch("fin")+' style="'+box+';width:128px"><option value="">Taking now</option><option value="1"'+(r.state==="done"?' selected':'')+'>Finished</option></select>');
+  h+='<div style="font-size:13px;font-weight:800;color:#0f172a;padding-bottom:10px">Total: <span id="crec-tot-'+esc(kid)+'-'+r.key+'">'+esc(crecTotalWords(r))+'</span></div>';
+  return h+'</div></div>';
+}
+function crecOwnFormHtml(kid){
+  const F="font-family:'DM Sans',sans-serif", box=F+";min-height:40px;padding:6px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-size:14px;box-sizing:border-box";
+  if(!_crecOwn||_crecOwn.kid!==kid) return '<button onclick="crecOwnOpen(\''+crecQ(kid)+'\')" style="'+F+';min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid #15803d;background:#fff;color:#15803d;font-size:13px;font-weight:800;cursor:pointer">\uFF0B Add a class done somewhere else</button>';
+  return '<div id="crec-own" style="padding:12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+
+    '<div style="font-size:13px;font-weight:800;color:#0f172a">A class done somewhere else</div>'+
+    '<div style="font-size:12px;color:#475569;line-height:1.45;margin-top:2px">Your own book, a co-op, an online class, music lessons, a sport. It goes on the record and the printed list beside the classes here.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">'+
+    '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;flex:1;min-width:180px">Name of the class<input id="crec-own-name" type="text" maxlength="60" value="'+esc(_crecOwn.name)+'" oninput="crecOwnType(\'name\',this.value)" style="'+box+';width:100%"></label>'+
+    '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569">Subject<select onchange="crecOwnType(\'subject\',this.value)" style="'+box+'">'+HSC_SUBJECTS.map(function(s){ return '<option value="'+s[0]+'"'+(_crecOwn.subject===s[0]?' selected':'')+'>'+esc(s[2])+'</option>'; }).join("")+'</select></label>'+
+    '<button onclick="crecOwnAdd()" style="'+F+';min-height:40px;padding:8px 16px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer">Add it</button>'+
+    '<button onclick="crecOwnClose()" style="'+F+';min-height:40px;padding:8px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:13px;font-weight:700;cursor:pointer">Cancel</button></div>'+
+    (_crecOwn.msg?'<div style="font-size:12px;font-weight:700;color:#b91c1c;margin-top:6px">'+esc(_crecOwn.msg)+'</div>':'')+'</div>';
+}
+function crecCardHtml(kid){
+  const rows=crecRows(kid), nm=esc(cap(kid)), g=hscTeen(kid), F="font-family:'DM Sans',sans-serif";
+  let h='<div class="crec-card" data-kid="'+esc(kid)+'" style="background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin:10px 12px">';
+  h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px"><span style="font-weight:800;font-size:16px">\u{1F393} '+nm+'</span><span style="font-size:12px;color:var(--muted)">'+esc(HSC_GRADES[g]||"")+'</span></div>';
+  if(!rows.length) h+='<div style="font-size:13px;color:#475569;line-height:1.5;padding:10px 0;border-top:1px solid #e2e8f0">No classes yet. Pick '+nm+'\u2019s classes on \u{1F4D3} Notebooks, in the Customize card, or add a class done somewhere else below.</div>';
+  h+=rows.map(function(r){ return crecRowHtml(kid,r); }).join("");
+  h+='<div style="border-top:2px solid #0f172a;padding-top:10px;font-size:14px;font-weight:800;color:#0f172a" id="crec-sum-'+esc(kid)+'">'+esc(crecSumWords(rows))+'</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">'+crecOwnFormHtml(kid)+
+    (rows.length?'<button onclick="crecPrint(\''+crecQ(kid)+'\')" style="'+F+';min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer">\u{1F5A8} Print '+nm+'\u2019s class list</button>':'')+'</div>';
+  return h+'</div>';
+}
+function renderMPCrec(el,top){
+  if(!momHere()){ el.innerHTML=(top||'')+'<div style="text-align:center;color:var(--muted);padding:34px 12px;line-height:1.6">\u{1F512} Mom only \u2014 turn on Mom mode to see the class record.</div>'; return; }
+  const kids=crecTeens(); if(kids.indexOf(crecKid)<0) crecKid=kids[0]||"";
+  let h=(top||'');
+  if(kids.length>1) h+='<div id="crec-kids" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 12px 0">'+kids.map(function(k){ const on=crecKid===k; return '<button onclick="crecPick(\''+crecQ(k)+'\')" style="padding:5px 14px;border-radius:20px;border:1.5px solid '+(on?'transparent':'var(--border)')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'var(--muted)')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+esc(cap(k))+'</button>'; }).join("")+'</div>';
+  h+='<div style="font-size:12.5px;color:var(--muted);line-height:1.5;padding:10px 14px 0">Each class with its hours, the credit and the grade you give. The app counts card practice by itself. It cannot see your own book, a class somewhere else or a page done on paper, so add those hours yourself. Many families count about 120 to 180 hours, or most of a book finished, as one credit. Your state or your own rule may be different.</div>';
+  if(!kids.length) h+='<div style="font-size:13px;color:var(--muted);padding:14px">The class record is for a child in 9th to 12th grade. Set the grade on \u{1F4D3} Notebooks first.</div>';
+  else { try{ h+=crecCardHtml(crecKid); }catch(e){ console.error("[HA] class record",e); } }
+  el.innerHTML=h;
+}
+// ── the printed list ──
+// PURE once the rows are read: the whole page to print for one teen.
+function crecPrintHtml(kid){
+  const rows=crecRows(kid), t=crecTotals(rows), nm=esc(cap(kid)), g=hscTeen(kid);
+  const td='style="border:1px solid #94a3b8;padding:6px 8px;vertical-align:top"', tdR='style="border:1px solid #94a3b8;padding:6px 8px;vertical-align:top;text-align:right"', tdC='style="border:1px solid #94a3b8;padding:6px 8px;vertical-align:top;text-align:center"', th='style="border:1px solid #94a3b8;padding:6px 8px;text-align:left;background:#f1f5f9"';
+  const body=rows.map(function(r){ const app=r.secs/3600;
+    return '<tr><td '+td+'><b>'+esc(r.name)+'</b>'+(r.own?'<br><span style="font-size:10px;color:#475569">done somewhere else</span>':'')+'</td><td '+td+'>'+esc(crecSubjectName(r.subject))+'</td><td '+td+'>'+esc(r.yr)+'</td><td '+td+'>'+(r.state==="done"?'Finished'+(r.done?' '+esc(crecDay(r.done)):''):(r.state==="off"?'Stopped':'Taking now'))+'</td>'+
+      '<td '+tdR+'>'+(r.own?'':crecH(app))+'</td><td '+tdR+'>'+(r.hrs?crecH(r.hrs):'')+'</td><td '+tdR+'><b>'+crecH(r.total)+'</b></td>'+
+      '<td '+tdC+'>'+(r.credit?(r.credit===0.5?'\u00BD':crecH(r.credit)):'')+'</td><td '+tdC+'>'+esc(r.grade.replace("-","\u2212"))+'</td></tr>'; }).join("");
+  return '<!doctype html><html><head><meta charset="utf-8"><title>Class record: '+nm+'</title><style>@page{size:letter;margin:0.6in}body{font-family:Georgia,"Times New Roman",serif;color:#0f172a;font-size:12px}h1{font-size:22px;margin:0 0 2px}table{border-collapse:collapse;width:100%;margin-top:14px}</style></head><body>'+
+    '<h1>Class record</h1><div style="font-size:14px"><b>'+nm+'</b>'+(HSC_GRADES[g]?' \u00B7 '+esc(HSC_GRADES[g]):'')+'</div><div style="font-size:11px;color:#475569;margin-top:2px">Printed '+esc(crecDay(Date.now()))+'</div>'+
+    '<table><thead><tr><th '+th+'>Class</th><th '+th+'>Subject</th><th '+th+'>School year</th><th '+th+'>Where it stands</th><th '+th+'>Practice hours</th><th '+th+'>Other hours</th><th '+th+'>Total hours</th><th '+th+'>Credit</th><th '+th+'>Grade</th></tr></thead><tbody>'+body+
+    '<tr><td '+td+' colspan="6" style="border:1px solid #94a3b8;padding:6px 8px;text-align:right"><b>All classes</b></td><td '+tdR+'><b>'+crecH(t.hours)+'</b></td><td '+tdC+'><b>'+(t.credits?crecH(t.credits):'')+'</b></td><td '+td+'></td></tr></tbody></table>'+
+    '<div style="font-size:10.5px;color:#475569;line-height:1.5;margin-top:10px">Practice hours are card practice timed by the app. Other hours, credits and grades were entered by the parent.</div>'+
+    '<div style="margin-top:44px;display:flex;gap:40px;font-size:12px"><div style="flex:2;border-top:1px solid #0f172a;padding-top:4px">Parent\u2019s signature</div><div style="flex:1;border-top:1px solid #0f172a;padding-top:4px">Date</div></div></body></html>';
+}
+function crecPrint(kid,win){
+  win=win||(typeof window!=="undefined"?window:null); if(!momHere()||!hscTeen(kid)||!win) return;
+  const w=win.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; }
+  w.document.open(); w.document.write(crecPrintHtml(kid).replace("</body>",'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},250)}</scr'+'ipt></body>')); w.document.close();
+}
+// — joined from here: the chip (only with a teen), the page —
+MP_SCHOOL.push(CREC_VIEW); MP_SCHOOL_VIEWS[CREC_VIEW]=CREC_VIEW; MP_SCHOOL_SUBS[CREC_VIEW]="Each teen\u2019s classes \u2014 hours, credit, grade, and a list to print";
+try{ if(typeof AREA_VIEWS!=="undefined"&&AREA_VIEWS) AREA_VIEWS[CREC_VIEW]=["school"]; }catch(e){}
+const crecSchoolRow0=mpSchoolRow;
+mpSchoolRow=function(active){
+  const h=crecSchoolRow0(active); if(!momHere()||!crecTeens().length) return h;
+  const at=h.indexOf('</div>'); if(at<0) return h;
+  const on=active===CREC_VIEW;
+  const chip='<button onclick="mpSchoolOpen(\''+CREC_VIEW+'\')" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:\'DM Sans\',sans-serif;font-size:12px;font-weight:800;border:1.5px solid '+(on?'#2B7A78':'transparent')+';border-radius:20px;cursor:pointer;color:'+(on?'#1f5e5c':'#6b7280')+';background:'+(on?'#DEF2F1':'transparent')+'">\u{1F393} Class record</button>';
+  return h.slice(0,at)+chip+h.slice(at);
+};
+const crecSchool0=renderMPSchool;
+renderMPSchool=function(el){
+  if(mpSubView!==CREC_VIEW) return crecSchool0(el);
+  renderMPCrec(el,mwBanner(MP_SCHOOL_SUBS[CREC_VIEW]||'')+mpSubnav(CREC_VIEW));
+};
+// COURSEREC_END
 // MYPAGES_WIRE_START — 📎 My pages, step 2: the add screen and the app's side (Adrienne 2026-12-24: "I would like the option for
 // other parents to add PDF things like how I have them … almost like a builder … a learning page I want the kids to do daily
 // like Lincoln and Ellis"; the same day: "this also needs to be an option for like Julian and for all kids. And this could be a
