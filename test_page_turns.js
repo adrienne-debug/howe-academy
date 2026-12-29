@@ -13,7 +13,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = require("./test_fixtures/lib78_out.js").nb(rd("notebooks.js"));   // 🌱 LIB78 (2026-12-28, test_lib78.js) gives 7th–8th its own every-week / every-other-week row: taken out first, this test pins the band without one
+const SRC = require("./test_fixtures/lib78_out.js").nb(require("./test_fixtures/hs_notebook_out.js").nb(rd("notebooks.js")) /* 🎓 NB_HIGHSCHOOL (2026-12-29, test_nb_highschool.js): taken out first */);   // 🌱 LIB78 (2026-12-28, test_lib78.js) gives 7th–8th its own every-week / every-other-week row: taken out first, this test pins the band without one
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
