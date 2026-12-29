@@ -4699,3 +4699,39 @@ that is on and feeds the drill).
 - Fixture `test_fixtures/lib78_out.js`; `lib56_math_out.js` and `test_page_turns.js` take it out first;
   `algebra_steps_out.js` looks past it. Test `test_lib78.js`.
 - Not built: harder word problems on the plain daily page; a tablet or paper look by a person.
+
+## PCGATE · a parent's-choice topic goes in only after a parent has seen its cards and said yes
+
+Her rule 2026-12-28: "those should never go in unless a parent has actually seen them and said, yes, please add. And
+they've actually seen what it says." · "It doesn't need to be every card, but just the ones that need to be reviewed." ·
+"If there's some coming up, there needs to be an alert so she knows to read them and the notebooks wouldn't get held up."
+
+- **One block**, index.html right after PLANPATH_END, no shared line: it wraps `_ustApply` (the gate), `geocSides` (no button
+  or menu offers such a stage), `unitStageEnroll` / `unitStageCheckup` (the Start form refuses one), `ckSpanCards` (a
+  several-stage check-up leaves them out), `_suUnitDiff` (＋ Add the new stages gives a child no new card of one),
+  `_ustWrite` (after any stage start: a yes given early goes in), `saMomDayHtml` + `mdCardKidsToday` (alert on Mom's Day and
+  on Dad's link), `ugpCardHtml` (Notebook tab card), `geomPickHtml` (button on the child's row in Units).
+- **Which stages**: `pcgIs(u,n)` = the stage's label says "a parent's choice" or its pick is "parent choice". No unit id in
+  the block. A new parent's-choice stage needs nothing here except that wording in its label.
+- **Which cards are shown**: all of the topic's cards EXCEPT the names in `PCG_PLAIN` (the ordinary ones; one tap shows
+  them). A card not listed is shown, so a card written later is reviewed by default. To mark a card as ordinary, add its
+  exact name to PCG_PLAIN; test_pcgate.js pins the counts per topic and fails on a stale name.
+- **Saved**: `unitStudies/<unit>/pcgAns/<kid>/s<stage>` = `{a:"yes"|"no", sig, ts}`. `pcgSig` is a fingerprint of every card's
+  deck, front and back in order (and the count); an answer with another fingerprint does not count ("asks again").
+- **A yes adds cards, it does not move the child's stage**: `pcgCatchUp` calls the unit's own `_ustApply` for the topic and
+  writes with the child's stage record unchanged. Cards wait behind the deck's new-cards-at-a-time number like any others.
+  Open = the child's place on the path (`pcgPlace`) has reached the stage's `openFrom`; soon = the next stage of the path
+  reaches it. An early yes is kept and goes in from the `_ustWrite` wrap when the place gets there.
+- **Not changed**: the units' own tests still slice the code before this block, so they test the units' rules without the
+  gate (their "or ➡ Stage 20" checks). A child who was started on such a stage before this block keeps it.
+- **Limits**: a stage has no date, so "coming up" is one stage away (not two weeks). A custom path (✎) that names such a
+  stage stops there until the yes. The answer is Mom's (momHere); Dad's link reads.
+- Tests: test_pcgate.js; fixture test_fixtures/pcgate_out.js (controlChain "2026-12-28z").
+- **Cards that stay unless left out** (inside PCGATE; her words 2026-12-28: "there needs to be a note that they should stay,
+  but allow them the option, because some families like to leave things out in history"): `PCG_OPTIONAL` = rows of
+  [card, cards that lean on it…] (Jim Crow laws · Triangle Shirtwaist fire + its why card · Selma to Montgomery march ·
+  Malcolm X). In by default. The sheet shows the note (`PCG_OPT_NOTE`) and Leave out / Put back per child. Saved:
+  `unitStudies/<unit>/pcgOut/<kid>/<card key>` = true. A second `_ustApply` wrap hands the stage out without those cards
+  (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
+  child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
+  Another such card joins by adding its exact name to PCG_OPTIONAL.
