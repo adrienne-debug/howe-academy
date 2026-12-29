@@ -232,7 +232,7 @@ function ncoOpen(){   // the door in index.html calls this (and haLazyReady's se
   v.nco=v.nco||{}; const D=v.nco[pg]=v.nco[pg]||{ops:[],R:{},srv:{},srvR:{}}, was=ncoPick[v.kid]||{};
   const S=ncoS={v:v,pg:pg,D:D,little:little,tool:was.tool||"fill",color:was.color||"#e53935",size:was.size||55,stay:was.stay===undefined?little:was.stay,hist:[],redo:[],src:null,words:[],hit:null};
   const root=document.createElement("div"); root.id="kcd-root"; root.className="kcd nco"+(little?" kcd-little":""); root.style.setProperty("--kc",kcdCol(v.kid));
-  root.innerHTML='<style>'+KCD_CSS+NCO_CSS+'</style><div class="kcd-top"></div><div class="kcd-main"><div class="kcd-stage"></div><div class="kcd-bar"></div></div>';
+  root.innerHTML='<style>'+KCD_CSS+NCO_CSS+'</style><div class="kcd-top"></div><div class="kcd-main"><div class="kcd-stage"></div><div class="kcd-bar nco-bar"></div></div>';
   S.root=root; S.stage=root.querySelector(".kcd-stage"); ov.appendChild(root); root.addEventListener("click",ncoClick); ncoBar(S);
   const doc=fr.contentDocument, ink=document.getElementById("nbt-ink");
   S.B=ncoBoard(S.stage,ink&&ink.width>2?ink:null);
@@ -269,7 +269,7 @@ function ncoBar(S){
   S.root.querySelector(".kcd-top").innerHTML=b("close","⬅️"+(L?"✏️":lbl("Back to writing")),"Back to writing")+'<div class="kcd-ttl">\u{1F3A8} '+kcdE(nm)+'</div>'+(L?'':b("print","\u{1F5A8}️"+lbl("Print"),"Print this page"))+b("go","◀","The page before",false,-1)+b("go","▶","The next page",false,1);
   let h='<div class="kcd-grp">'+NCO_TOOLS.filter(t=>!(S.noFill&&t[0]==="fill")).map(t=>b("tool",t[1]+lbl(t[2]),t[2],S.tool===t[0],t[0])).join("")+b("undo","↩️","Undo")+(L?'':b("redo","↪️","Redo")+b("clear","\u{1F5D1}️","Take off all the color"))+'</div>';
   if(!L&&S.tool!=="fill") h+='<div class="kcd-grp">'+KCD_SIZES_BIG.map((z,i)=>'<button class="kcd-sz'+(S.size===z?' on':'')+'" data-a="size" data-v="'+z+'" aria-label="size '+(i+1)+' of 5"><span style="width:'+(8+i*6)+'px;height:'+(8+i*6)+'px"></span></button>').join("")+(S.noFill?'':b("stay",(S.stay?"✓ ":"")+'<span class="kcd-l">Stay in lines</span>',"Stay in lines",S.stay))+'</div>';
-  h+='<div class="kcd-grp kcd-pal">'+(L?KCD_LITTLE_COLORS:KCD_BIG_COLORS).map(c=>'<button class="kcd-sw'+(S.color===c&&S.tool!=="eraser"?' on':'')+'" data-a="color" data-v="'+c+'" style="background:'+c+'" aria-label="color '+c+'"></button>').join("")+'</div>';
+  h+='<div class="kcd-grp kcd-pal nco-pal">'+(L?KCD_LITTLE_COLORS:KCD_BIG_COLORS).map(c=>'<button class="kcd-sw nco-dot'+(S.color===c&&S.tool!=="eraser"?' on':'')+'" data-a="color" data-v="'+c+'" style="background:'+c+'" aria-label="color '+c+'"></button>').join("")+'</div>';
   S.root.querySelector(".kcd-bar").innerHTML=h; ncoSync(S);
 }
 function ncoClick(ev){
@@ -289,9 +289,8 @@ async function ncoPrint(S){
     w.document.open(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Notebook page</title><style>@page{size:letter portrait;margin:0}html,body{margin:0;padding:0;background:#fff}img{display:block;width:8.5in;height:10.98in}</style></head><body><img src="'+u+'" alt=""><scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},250)}</scr'+'ipt></body></html>'); w.document.close();
   }catch(e){ console.warn("[HA] 🎨 print",e); try{ w.close(); }catch(_e){} ncoSay(S,"Printing did not work."); }
 }
-const NCO_CSS="#kcd-root.nco{position:absolute;z-index:5}#kcd-root.nco .kcd-toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:#1e293b;color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;z-index:6}"+
-  "#kcd-root.nco .kcd-bar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}#kcd-root.nco.kcd-little .kcd-sw{width:54px;height:54px}#kcd-root.nco .coloring-view iframe{display:block}"+
-  "@media (orientation:portrait) and (min-width:560px){#kcd-root.nco:not(.kcd-little) .kcd-sw{width:38px;height:38px}#kcd-root.nco:not(.kcd-little) .kcd-pal{max-width:540px;gap:7px}}";
+const NCO_CSS="#kcd-root.nco{position:absolute;z-index:5}#kcd-root .nco-bar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}#kcd-root .nco-dot{width:54px;height:54px}#kcd-root.nco:not(.kcd-little) .nco-dot{width:32px;height:32px}"+
+  "@media (orientation:portrait) and (min-width:560px){#kcd-root.nco:not(.kcd-little) .nco-dot{width:38px;height:38px}#kcd-root.nco:not(.kcd-little) .nco-pal{max-width:540px;gap:7px}}";
 // NBTCOLORPAGE_END
 // ── end of nbcolor.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_nbcolor=true;
