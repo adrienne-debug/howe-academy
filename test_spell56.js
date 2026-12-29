@@ -14,8 +14,9 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const S78 = require("./test_fixtures/spell78_out.js");   // 🐝 SPELL78 (2026-12-28), the 7th–8th grade stages on top of these: taken out first, so this test sees the path as SPELL56 left it
+const HTML = S78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = S78.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FX = require("./test_fixtures/spell56_out.js");
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;

@@ -15,8 +15,9 @@
 //   7. the fixture: test_fixtures/la_next_out.js takes LANEXT out of index.html and notebooks.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const LAU = require("./test_fixtures/la_upper_out.js");   // 📘 LAUPPER (2026-12-25, test_la_upper.js): the 5th–6th grammar unit sits right after this block and its page right after this page; taken out first, so this test sees Next Steps as it was written
-const HTML = LAU.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
-const NBSRC = LAU.nb(require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) adds boxes to this page in the 1st–4th grade library notebooks and names its pieces: taken out first
+const L78 = require("./test_fixtures/la_upper78_out.js");   // 📘 LAU78 (2026-12-28, test_la_upper78.js): the 7th–8th grade stages 12–16 and their kinds of job add to this unit and its page from blocks of their own: taken out first, so this test sees the feature as it was written
+const HTML = LAU.out(L78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));
+const NBSRC = LAU.nb(L78.nb(require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"))));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) adds boxes to this page in the 1st–4th grade library notebooks and names its pieces: taken out first
 const FIX = require("./test_fixtures/la_next_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

@@ -16,12 +16,14 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./hs78_out.js").out(s);   // ⛑️ HS78 (the 7th–8th grade stages, 2026-12-28) is newer and wraps this block's record: taken out first
   s = cut(s, "// HS56_START", "// HS56_END\n", "HS56");
   if (/HS56|hs56/.test(s)) throw new Error("hs56_out: something of HS56 is left");
   return s;
 }
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./hs78_out.js").nb(s);   // ⛑️ NB_HS78 (2026-12-28) is newer and wraps the same two functions: taken out first
   if (s.indexOf("  // NB_HS56_START") < 0) return s;
   s = cut(s, "  // NB_HS56_START", "  // NB_HS56_END\n\n", "NB_HS56");
   const hook = /^    (?:var hs56ln = |if \(hs56ln\) )[^\n]*\n/gm, n = (s.match(hook) || []).length;
