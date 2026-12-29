@@ -107,7 +107,8 @@ ok("…and nothing but its listener calls them",["wsOnValue","hrOnValue","helper
 ok("msgOnValue: the listener asks to combine, ✓ Got it / a reply paint at once",/db\.ref\("messages"\)\.on\("value",s=>\{ msgOnValue\(s\.val\(\),true\); \}\)/.test(html)&&/msgClose\(\); msgOnValue\(msgData\);/.test(html)&&/\n  msgOnValue\(msgData\);\n\}/.test(html)&&/if\(soon\) renderAllSoon\(\); else renderAll\(\);/.test(fnSrc("msgOnValue")));
 ok("pagesApply: the settings/pages listener combines, pagesToggle (a tap) paints at once",/db\.ref\("settings\/pages"\)\.on\("value",s=>\{ pagesApply\(s\.val\(\),true\); \}\)/.test(html)&&/pagesApply\(next\);/.test(fnSrc("pagesToggle"))&&/else if\(soon\) renderAllSoon\(\); else renderAll\(\);/.test(fnSrc("pagesApply")));
 // every renderAllSoon() call sits in the block, a listener callback, or one of the listener helpers above
-const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog entry arriving (units/<id>/index listener)
+const ALLOWED_FN=["dayLiveTry",   // DAYLIVECAL (2026-12-28): the calendar arriving from another device while Home Base or Dad's page is open, held while somebody types
+  "cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog entry arriving (units/<id>/index listener)
   "_lsAsk",   // 🔥 LISTSTREAK (P2, 2026-11-23): an earlier week's ticks arriving (<week>/sl, read once, only for an unbroken streak)
   "cpceKidLoad",   // 📚 CPCARDSEDIT (2026-10-28): the class's card layer arriving (classCards/<cid>, read once at a kid's boot)
   "cpphKidRepaint",   // 🖼 CPPHOTOS (2026-10-29): the class's and the unit's photo layers arriving (read once at a kid's boot)
