@@ -273,7 +273,7 @@ console.log("\n8. The fixture");
 // 🌱 2026-12-28 (the 7th–8th build's shared pieces): SAME_CARDS pairs five Algebra Steps cards with the earlier deck that asks the
 // same thing, and LIB78 names the deck for the 7th–8th Today's math. Both stay in a tree without this path (rows that name no
 // card of the child's do nothing), so they are looked past here; test_grade78.js and test_lib78.js check them.
-const NO78 = (h) => h.split("\n").filter((l) => !/^  \[\[.*"Algebra Steps","/.test(l)).join("\n");
+const NO78 = (h) => require("./test_fixtures/algebra1_out.js").out(h).split("\n")   /* 🧮 ALGEBRA1 2026-12-29: the Algebra 1 class names this deck for its twin cards */ .filter((l) => !/^  \[\[.*"Algebra Steps","/.test(l)).join("\n");
 ok(OLDHTML.indexOf("ALGSTEPS") < 0 && !/\bals[A-Z]|\bALS_|Algebra Steps/.test(NO78(OLDHTML)) && FIX.out(OLDHTML) === OLDHTML && OLDHTML.length < HTML.length, "algebra_steps_out.js takes every piece out of index.html (and leaves a tree without it alone)");
 ok(OLDNB.indexOf("ALGSTEPS") < 0 && !/\baln[A-Z]|\bALN_|\bals[A-Z]|Algebra Steps/.test(require("./test_fixtures/lib78_out.js").nb(OLDNB)) && FIX.nb(OLDNB) === OLDNB && /MISSBACK_START/.test(OLDNB) && /LOOKBACK_START/.test(OLDNB), "…and out of notebooks.js, with the 🔁 and Look back blocks left in place");
 { const chain = require("./test_fixtures/control_chain.js"), ba = fs.readFileSync(path.join(__dirname, "test_fixtures/before_algebra_out.js"), "utf8"), BA = require("./test_fixtures/before_algebra_out.js");

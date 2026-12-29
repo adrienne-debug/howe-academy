@@ -84,19 +84,19 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
     h.hscOpen("nine"); const s0 = G.content.innerHTML;
     ok(/🎓 Nine’s classes/.test(s0) && /id="hsc-body"/.test(s0) && (s0.match(/data-hsc="/g) || []).length === 7 && !/ checked/.test(s0) && /Tick the classes Nine is taking this year, in any order\./.test(s0) && /beside your own book or class/.test(s0), "the sheet lists every class, nothing ticked, and says it goes beside their own course");
     ok(G.writes.length === 0, "opening writes nothing");
-    h.hscTick("algebra1_a"); h.hscTick("money_teens");
+    h.hscTick("algebra1"); h.hscTick("money_teens");
     ok((G.content.innerHTML.match(/ checked/g) || []).length === 2 && G.writes.length === 0 && G.kept >= 3, "a tick redraws in place and writes nothing");
     h.hscSave(); await tick(); await tick();
     const sets = G.writes.filter((x) => x[0] === "set" && /^notebookSettings\/nine\/courses\//.test(x[1]));
-    ok(sets.length === 2 && sets.every((x) => x[2].on === true && x[2].ts > 0 && Object.keys(x[2]).length === 2) && J(sets.map((x) => x[1].split("/").pop()).sort()) === J(["algebra1_a", "money_teens"]), "one targeted set per class: {on, ts}", sets);
+    ok(sets.length === 2 && sets.every((x) => x[2].on === true && x[2].ts > 0 && Object.keys(x[2]).length === 2) && J(sets.map((x) => x[1].split("/").pop()).sort()) === J(["algebra1", "money_teens"]), "one targeted set per class: {on, ts}", sets);
     ok(G.writes.every((x) => x[1] !== "notebookSettings" && x[1] !== "notebookSettings/nine" && x[1] !== "unitStudies" && x[1] !== "mastery"), "no whole-node write", G.writes.map((x) => x[0] + " " + x[1]));
     ok(G.tx.length === 2 && G.tx.every((t) => /^unitStudies\//.test(t[0]) && t[1] === "created"), "each unit the family did not have is added create-only", G.tx);
     const mine = h.hscOf("nine"), u = w.units();
     ok(mine.length === 2 && mine.every((c) => c.state === "on" && c.parts.every((p) => u[p.id] && u[p.id].enrolled.nine === true && u[p.id].kidStage.nine.stage === p.stage)), "the teen is in each class's unit at the class's stage", mine);
     ok(mine.every((c) => c.parts.every((p) => h.hscPartState("nine", p) === "in")), "and a second Save would not start them again");
     const m = (h.st() || {}).msg || "";
-    ok(/^Saved\. Nine is taking Algebra 1, the first half, Money for teens\. The first new cards are in Nine’s drills\./.test(m) && h.st().busy === false, "the line under Save says what happened", m);
-    ok(/Nine is taking Algebra 1, the first half, Money for teens\./.test(h.hscRowHtml("nine")), "the row names the classes now");
+    ok(/^Saved\. Nine is taking Algebra 1, Money for teens\. The first new cards are in Nine’s drills\./.test(m) && h.st().busy === false, "the line under Save says what happened", m);
+    ok(/Nine is taking Algebra 1, Money for teens\./.test(h.hscRowHtml("nine")), "the row names the classes now");
     const n = G.writes.length; h.hscSave(); await tick();
     ok(G.writes.length === n && /Nothing changed\./.test(h.st().msg), "Save with nothing changed writes nothing"); }
 
@@ -110,7 +110,7 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
     h.hscTick("vocabulary");
     ok(!h.st().pick.vocabulary, "and she can change any of it");
     h.hscTick("geometry_start"); h.hscSave(); await tick(); await tick();
-    ok(h.hscOf("nine").some((c) => c.key === "geometry_start" && c.state === "on") && h.hscOf("nine").some((c) => c.key === "algebra1_a") && !h.hscOf("nine").some((c) => c.key === "algebra_ready"), "a class is never blocked by the one it usually follows");
+    ok(h.hscOf("nine").some((c) => c.key === "geometry_start" && c.state === "on") && h.hscOf("nine").some((c) => c.key === "algebra1") && !h.hscOf("nine").some((c) => c.key === "algebra_ready"), "a class is never blocked by the one it usually follows");
     h.hscOpen("ten"); ok(/Tick the usual 10th grade mix/.test(G.content.innerHTML), "another grade gets its own mix"); }
 
   console.log("\n7. Finished, and a tick taken away");
