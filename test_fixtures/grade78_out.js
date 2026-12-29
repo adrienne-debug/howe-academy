@@ -9,6 +9,7 @@
 "use strict";
 const A = "// GRADE78_START", B = "// GRADE78_END\n";
 function out(s) {
+  s = require("./us_start_out.js").out(s);   // 🇺🇸 USSTART (2026-12-28) sits right under this block and adds to the same table and the same button
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

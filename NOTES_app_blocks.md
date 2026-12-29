@@ -4714,3 +4714,61 @@ that is on and feeds the drill).
 - Fixture `test_fixtures/lib78_out.js`; `lib56_math_out.js` and `test_page_turns.js` take it out first;
   `algebra_steps_out.js` looks past it. Test `test_lib78.js`.
 - Not built: harder word problems on the plain daily page; a tablet or paper look by a person.
+
+## PCGATE · a parent's-choice topic goes in only after a parent has seen its cards and said yes
+
+Her rule 2026-12-28: "those should never go in unless a parent has actually seen them and said, yes, please add. And
+they've actually seen what it says." · "It doesn't need to be every card, but just the ones that need to be reviewed." ·
+"If there's some coming up, there needs to be an alert so she knows to read them and the notebooks wouldn't get held up."
+
+- **One block**, index.html right after PLANPATH_END, no shared line: it wraps `_ustApply` (the gate), `geocSides` (no button
+  or menu offers such a stage), `unitStageEnroll` / `unitStageCheckup` (the Start form refuses one), `ckSpanCards` (a
+  several-stage check-up leaves them out), `_suUnitDiff` (＋ Add the new stages gives a child no new card of one),
+  `_ustWrite` (after any stage start: a yes given early goes in), `saMomDayHtml` + `mdCardKidsToday` (alert on Mom's Day and
+  on Dad's link), `ugpCardHtml` (Notebook tab card), `geomPickHtml` (button on the child's row in Units).
+- **Which stages**: `pcgIs(u,n)` = the stage's label says "a parent's choice" or its pick is "parent choice". No unit id in
+  the block. A new parent's-choice stage needs nothing here except that wording in its label.
+- **Which cards are shown**: all of the topic's cards EXCEPT the names in `PCG_PLAIN` (the ordinary ones; one tap shows
+  them). A card not listed is shown, so a card written later is reviewed by default. To mark a card as ordinary, add its
+  exact name to PCG_PLAIN; test_pcgate.js pins the counts per topic and fails on a stale name.
+- **Saved**: `unitStudies/<unit>/pcgAns/<kid>/s<stage>` = `{a:"yes"|"no", sig, ts}`. `pcgSig` is a fingerprint of every card's
+  deck, front and back in order (and the count); an answer with another fingerprint does not count ("asks again").
+- **A yes adds cards, it does not move the child's stage**: `pcgCatchUp` calls the unit's own `_ustApply` for the topic and
+  writes with the child's stage record unchanged. Cards wait behind the deck's new-cards-at-a-time number like any others.
+  Open = the child's place on the path (`pcgPlace`) has reached the stage's `openFrom`; soon = the next stage of the path
+  reaches it. An early yes is kept and goes in from the `_ustWrite` wrap when the place gets there.
+- **Not changed**: the units' own tests still slice the code before this block, so they test the units' rules without the
+  gate (their "or ➡ Stage 20" checks). A child who was started on such a stage before this block keeps it.
+- **Limits**: a stage has no date, so "coming up" is one stage away (not two weeks). A custom path (✎) that names such a
+  stage stops there until the yes. The answer is Mom's (momHere); Dad's link reads.
+- Tests: test_pcgate.js; fixture test_fixtures/pcgate_out.js (controlChain "2026-12-28z").
+- **Cards that stay unless left out** (inside PCGATE; her words 2026-12-28: "there needs to be a note that they should stay,
+  but allow them the option, because some families like to leave things out in history"): `PCG_OPTIONAL` = rows of
+  [card, cards that lean on it…] (Jim Crow laws · Triangle Shirtwaist fire + its why card · Selma to Montgomery march ·
+  Malcolm X). In by default. The sheet shows the note (`PCG_OPT_NOTE`) and Leave out / Put back per child. Saved:
+  `unitStudies/<unit>/pcgOut/<kid>/<card key>` = true. A second `_ustApply` wrap hands the stage out without those cards
+  (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
+  child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
+  Another such card joins by adding its exact name to PCG_OPTIONAL.
+
+## USSTART · United States history starts from the 🌱 button and Set up school (7th and 8th grade)
+
+Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history starting without a mom opening it first).
+- Why it was left out: the unit's cards are in `us.js` (lazy), fetched only for a family that had the unit, so every reader
+  of `STARTER_UNITS.us_path()` saw a shell and skipped it.
+- Block in index.html right after GRADE78_END (prefix `uss` / `USS_`). `USS_AT` puts Stage 11 for "7" and "8" on GST_AT (key
+  `us`). The file is fetched when Mom's button, the feed list or Set up school looks at a 7th or 8th grader not in the unit
+  (`ussWarm`), and a tap before it lands waits for it (`gruGo` wrap; shows the button's own "Starting…", which Set up school
+  polls). `ufAfterDrill` waits for it too when the feed is on. No internet: the rest starts, the row says so.
+- Stage 16 (a parent's choice) is never a start (GRADE78's gs78Open would drop it); its cards go in only through PCGATE.
+- Stay-in cards: Jim Crow laws is a Stage 11 card, and PCGATE gives no Leave out button for a card the child holds. So the row
+  under the button (and one box on the survey's plan screen) shows the stay-in cards of the starting stage BEFORE the tap,
+  from PCG_OPTIONAL by typeof. Family has the unit → `pcgLeave`. Family does not → kept in `ussOut` (memory) and put on the
+  record the button creates (`ussTap`, read by a wrap of STARTER_UNITS.us_path during the tap only), at
+  `unitStudies/us_path/pcgOut/<kid>/<card key>`, so PCGATE's `_ustApply` wrap leaves the card out.
+- Fixture `test_fixtures/us_start_out.js`; `grade78_out.js` and `pcgate_out.js` take it out first. Test `test_us_start.js`
+  (stand-ins for the loader and for PCGATE's list and doors; it checks the stand-in list against PCGATE's own line).
+- SVM_NOSTART no longer names "us". Placement: still no check (PLC_NOCHECK). Family: world, unchanged.
+- Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
+  feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
+  the tap; grades below 7th still start the unit from the Units tab.
