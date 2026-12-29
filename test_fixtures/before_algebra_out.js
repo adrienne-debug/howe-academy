@@ -31,6 +31,7 @@ function out(s) {
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./math_fill_out.js").nb(s);   // ✍️ MATHFILL (2026-12-28) wraps this block's library page and guide line by name: taken out first
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./algebra_steps_out.js").nb(s);   // 🧩 ALGSTEPS (2026-12-28) stands in front of bfnKind and bfnBox: taken out first
   const t = cut(s, "  // NB_BEFOREALG_START", "  // NB_BEFOREALG_END\n", "before_algebra_out.nb"); if (t == null) return s;
