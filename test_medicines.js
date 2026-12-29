@@ -19,7 +19,7 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const P = require(path.join(__dirname, "perf_budget_measure.js"));
-const MO = require(path.join(__dirname, "test_fixtures", "meds_out.js"));
+const MO = require(path.join(__dirname, "test_fixtures", "meds_out.js")), D5 = require(path.join(__dirname, "test_fixtures", "dad_five_out.js"));   // D5: MEDDAD (2026-12-28), the door on Dad's page, is newer and taken out first
 const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;   // WELLPRIV (2026-12-05): its comment names wellness/meds; taken out before the no-trace check
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
 const INDEX = path.join(__dirname, "index.html");
@@ -53,13 +53,13 @@ function staticChecks(T, mjs, idx, sw) {
     BLOCK.length > 800 && count(idx, "// MEDS_START") === 1 && count(idx, "// MEDS_END") === 1 && /2026-11-17/.test(BLOCK) && /2026-11-18/.test(BLOCK) && /2026-12-05/.test(BLOCK) && BLOCK.indexOf("medicine reminders") > 0);
   T.ok("meds.js carries its own MEDS block citing her answers, and ends with its ready flag",
     MB.length > 4000 && /2026-11-18/.test(MB) && MB.indexOf("You choose per medicine") > 0 && MB.indexOf("this kid can tap it") > 0 && /window\._haLazy_meds=true;[^\n]*\n$/.test(mjs));
-  const stripped = MO.out(idx);
+  const stripped = MO.out(D5.out(idx));
   T.ok("taken out (meds_out.js), the tree has no trace: no MEDS, no med* hook, no meds path", !/\bMEDS\b|\/\*MEDS/.test(WPO(stripped)) && !/\bmed(RowChips|CardHTML|Page)\b|renderMPMeds|wellness\/med|"meds"|'meds'/.test(WPO(stripped)));
   if (BASE_IDX && BASE_IDX.indexOf("// MEDS_START") < 0) {   // only while MEDS is a branch: once merged (#670, 2026-12-07) the merge base holds MEDS itself, as test_med_remind.js does for MEDREMIND
     T.ok("…and is the merge base's index.html byte for byte", stripped === BASE_IDX);
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
   }
-  const grow = Buffer.byteLength(idx) - Buffer.byteLength(stripped);
+  const grow = Buffer.byteLength(D5.out(idx)) - Buffer.byteLength(stripped);
   T.ok("index.html grows under 4 KB for Medicines, plus under 5 KB for their reminders (MEDREMIND, slice 7, with MEDKID) (" + grow + " bytes; the rest is in meds.js, loaded only on a parent's device)", grow > 0 && grow < 4096 + 5120, grow);
   // the three insertions: whole tagged pieces that write nothing
   const ins = idx.match(/\/\*MEDS\*\/(?:(?!\/\*MEDS)[\s\S])*?\/\*MEDS_\*\//g) || [];
@@ -71,14 +71,14 @@ function staticChecks(T, mjs, idx, sw) {
   const code = codeOnly(mjs);
   const sites = code.match(/db\.ref\([^;]*?\)\.(set|update|remove|transaction|push)\(/g) || [];
   const EXPECT = ['db.ref("wellness/medLog/"+id+"/"+key).set(', 'db.ref("wellness/medLog/"+id+"/"+key).remove(', 'db.ref("wellness/medLog/"+id+"/"+key).update(',
-    'db.ref("wellness/meds/"+F.id).update(', 'db.ref("wellness/meds/"+id).set(', 'db.ref("wellness/meds/"+id+"/stopped").set(', 'db.ref("wellness/meds/"+id+"/stopped").remove(', 'db.ref("wellness/medKid").update('];   // the last: MEDKID (2026-12-24), the short list a kid's tablet reads
-  T.ok("meds.js saves at exactly 8 places, each a targeted path under wellness/meds/<id> or wellness/medLog/<id>/<key>",
-    sites.length === 8 && EXPECT.every(e => count(code, e) === 1), sites);
+    'db.ref("wellness/meds/"+F.id).update(', 'db.ref("wellness/meds/"+id).set(', 'db.ref("wellness/meds/"+id+"/stopped").set(', 'db.ref("wellness/meds/"+id+"/stopped").remove(', 'db.ref("wellness/medKid").update(', 'db.ref("wellness/medDad").update('];   // the last two: MEDKID (2026-12-24), the short list a kid's tablet reads, and MEDDAD (2026-12-28), the one Dad's link reads
+  T.ok("meds.js saves at exactly 9 places, each a targeted path under wellness/meds/<id> or wellness/medLog/<id>/<key>",
+    sites.length === 9 && EXPECT.every(e => count(code, e) === 1), sites);
   T.ok("…each behind medLive() (db && !_dryRun()) on its own line, and MEDKID's behind the same check at its top", count(code, "if(medLive()) db.ref(") === 7 && /if\(!medOn\|\|!medKidSaw\.meds\|\|!medKidSaw\.list\|\|!medLive\(\)\) return;/.test(code) && /function medLive\(\)\{ return !!\(typeof db!=="undefined"&&db\)&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(code));
   T.ok("no transaction or push anywhere; never a whole node (wellness, wellness/meds, wellness/medLog)",
     !/db\.ref\([^;]*?\)\.(transaction|push)\(/.test(code) && !/db\.ref\("wellness(\/meds|\/medLog)?"\)\.(set|update|remove)/.test(code));
   const ons = code.match(/\.on\(/g) || [];
-  T.ok("a parent's listeners are in medListen, once per page (meds, medLog, and MEDKID's short list), behind a parent check; the only other is MEDKID's, one marked medicine at a time", ons.length === 4 && /function medListen\(\)\{\s*if\(medOn\|\|[^\n]*\n\s*if\(!\(\(typeof momHereReal==="function"&&momHereReal\(\)\)\|\|medParent\(\)\)\) return;[^\n]*\n[^\n]*\n\s*db\.ref\("wellness\/meds"\)\.on\("value"[^\n]*\n\s*db\.ref\("wellness\/medLog"\)\.on\("value"/.test(code));
+  T.ok("a parent's listeners are in medListen, once per page (meds, medLog, MEDKID's and MEDDAD's short lists), behind a parent check; the only other is MEDKID's, one marked medicine at a time", ons.length === 5 && /function medListen\(\)\{\s*if\(medOn\|\|[^\n]*\n\s*if\(!\(\(typeof momHereReal==="function"&&momHereReal\(\)\)\|\|medParent\(\)\)\) return;[^\n]*\n[^\n]*\n\s*db\.ref\("wellness\/meds"\)\.on\("value"[^\n]*\n\s*db\.ref\("wellness\/medLog"\)\.on\("value"/.test(code));
   // the safety rule, in the text
   T.ok("every box starts empty: medBlank has no value but the person", /function medBlank\(who\)\{ return \{id:null,who:who,what:"",how:"",every:"",gap:"",after:"",times:\[""\],long:"",days:"",end:"",note:"",kidTap:false,err:""\}; \}/.test(mjs));
   T.ok("no example anywhere: no placeholder text, no pick-lists (<select>/<option>), no number lists in meds.js",
@@ -109,7 +109,7 @@ async function world(idxPath) {
   const W = { db, clock, sched, flush, dev };
   W.at = async (iso, h, m) => { await sched.run(hm(iso, h, m)); };   // every timer due by then runs; the clock stops exactly there
   W.mark = () => db.log.length;
-  W.since = m => db.log.slice(m).filter(l => !/^wellness\/medKid(\/|$)/.test(l.path)).map(l => ({ op: l.op, path: l.path, dev: l.dev, keys: l.keys }));
+  W.since = m => db.log.slice(m).filter(l => !/^wellness\/(medKid|medDad)(\/|$)/.test(l.path)).map(l => ({ op: l.op, path: l.path, dev: l.dev, keys: l.keys }));
   return W;
 }
 const J = JSON.stringify;
@@ -118,7 +118,7 @@ const logOf = (W, id) => W.db.get("wellness/medLog/" + id) || {};
 // connDiary/<day>/<device> is the app's own per-device boot diary (CONNDIARY), written on a timer by every device in BOTH worlds and
 // keyed by a random device id: it is left out of the comparisons below, and nothing else is.
 const DIARY = /^connDiary\//;
-const outside = W => { const t = JSON.parse(J(W.db.tree.root)); if (t.wellness) { delete t.wellness.meds; delete t.wellness.medLog; delete t.wellness.medKid; } if (t.wellness && !Object.keys(t.wellness).length) delete t.wellness; delete t.connDiary; return J(t); };
+const outside = W => { const t = JSON.parse(J(W.db.tree.root)); if (t.wellness) { delete t.wellness.meds; delete t.wellness.medLog; delete t.wellness.medKid; delete t.wellness.medDad; } if (t.wellness && !Object.keys(t.wellness).length) delete t.wellness; delete t.connDiary; return J(t); };
 const TARGET = /^wellness\/(meds\/m[a-z0-9]+(\/stopped)?|medLog\/m[a-z0-9]+\/t[a-z0-9]+)$/;
 
 async function scenario(T, mjs, idxPath, controlPath, full) {
@@ -148,8 +148,10 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
   }
   [A, K, K2, Dd].forEach(X => { X.run(mjs); });   // meds.js arrives (the sandbox has no <script> loader)
   await W.flush(1500);
+  T.ok("MEDDAD: on Dad's link the file alone reads no list; the Medicines page asks for it", !W.db.listeners.some(l => l.dev === "dev_dad" && /^wellness\/med/.test(l.path)));
+  Dd.run('medCardHTML("dad")'); await W.flush(1500);
   T.ok("(set-up) meds.js ran on every device", [A, K, K2, Dd].every(X => X.run('typeof medCardHTML==="function"&&window._haLazy_meds===true')));
-  T.ok("loading meds.js starts reading meds, medLog and medKid on a parent's device (Mom's, Dad's); on a kid's it reads nothing", J(W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).map(l => l.dev + " " + l.path).sort()) === J(["dev_dad", "dev_mom"].reduce((a, d) => a.concat(["medKid", "medLog", "meds"].map(p => d + " wellness/" + p)), [])));
+  T.ok("loading meds.js starts reading meds, medLog and the two short lists on Mom's device, and on Dad's once his page asks; on a kid's it reads nothing", J(W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).map(l => l.dev + " " + l.path).sort()) === J(["dev_dad", "dev_mom"].reduce((a, d) => a.concat(["medDad", "medKid", "medLog", "meds"].map(p => d + " wellness/" + p)), [])));
   K.run('mrLineHTML("kid_b")'); K2.run('mrLineHTML("kid_a")'); await W.flush(500);   // MEDKID: a kid's page drawn once starts that kid's short list
   { const page = A.run('(function(){ var el={innerHTML:""}; tab="moms-plan"; mpSubView="meds"; renderMomsPlanView(el); tab="kids"; return el.innerHTML; })()');
     T.ok("Mom: the page is the Health row (no second row of people) and one person's 💊 card with ＋ Add a medicine (the first person in the row)",

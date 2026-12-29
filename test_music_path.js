@@ -12,7 +12,8 @@
 //   7. the Music page: only the kinds of card the child has, learning first, never an answer; the grown-up gets the answers
 //   8. the rhythm maker: measures of four beats from the child's own notes
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), SRC = require("./test_fixtures/miss_back_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+const M78 = require("./test_fixtures/music78_out.js");   // 🎵 MUSIC78 (2026-12-28, the 7th–8th grade stages) sits inside these blocks: taken out first, so this file checks the ten stages as they were
+const HTML = M78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), SRC = M78.nb(require("./test_fixtures/miss_back_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
 const FX = require("./test_fixtures/music_path_out.js");
 const OLDHTML = FX.out(HTML), OLDSRC = FX.nb(SRC);
 let pass = 0, fail = 0;

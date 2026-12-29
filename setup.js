@@ -19,6 +19,7 @@ const WV_PARTS={
   chores:{ic:"\u{1F9FA}",name:"Chores",sub:"Lists that fit each child\u2019s age and time."},
   meals:{ic:"\u{1F372}",name:"Meals",sub:"A week of dinners and the shopping list."}};
 const WV_ORDER=["curriculum","notebooks","drills","chores","meals"];
+function wvMine(a){ return a.filter(wvcPart); }   // 🧩 only the parts this family has (index.html FAMPARTS): what is off is never asked about or offered. Everyone else has them all
 const WV_SAY={any:"Start with any one.",together:"Each one backs up the others, so all three give your curriculum the most help. You can add one any time.",
   // how the two work, in Adrienne's words (approved 2026-12-27). True since the look back box and the No drills choice went live (2026-12-28)
   why:[["Together","drills find what your child missed, and the notebook brings it back on paper until it sticks.",["drills","notebooks"]],
@@ -62,10 +63,10 @@ function wvAnswers(){ return (_wv&&_wv.ans)||wvPlan(); }
 // the order: what she asked for first, then the rest. A family with no books yet starts with what the app can give today.
 function wvRank(a){
   const want=a.want||{}, asked=WV_WANTS.filter(function(w){ return want[w[0]]; }).map(function(w){ return w[3]; });
-  const base=(a.have==="none"||a.have==="school")?["notebooks","drills","curriculum","chores","meals"]:WV_ORDER;
+  const base=wvMine((a.have==="none"||a.have==="school")?["notebooks","drills","curriculum","chores","meals"]:WV_ORDER);
   return base.filter(function(p){ return asked.indexOf(p)>=0; }).concat(base.filter(function(p){ return asked.indexOf(p)<0; }));
 }
-function wvOrder(){ const a=wvAnswers(), o=a.order&&typeof a.order==="object"&&!(_wv&&_wv.ans)?Object.values(a.order).filter(function(p){ return WV_PARTS[p]; }):null; const r=(o&&o.length)?o:wvRank(a); return r.concat(WV_ORDER.filter(function(p){ return r.indexOf(p)<0; })); }
+function wvOrder(){ const a=wvAnswers(), o=a.order&&typeof a.order==="object"&&!(_wv&&_wv.ans)?Object.values(a.order).filter(function(p){ return WV_PARTS[p]&&wvcPart(p); }):null; const r=(o&&o.length)?o:wvRank(a); return r.concat(wvMine(WV_ORDER).filter(function(p){ return r.indexOf(p)<0; })); }
 function wvGroups(){
   const o=wvOrder(), on=o.filter(wvOn), skip=o.filter(function(p){ return !wvOn(p)&&wvSkipped(p); }), open=o.filter(function(p){ return on.indexOf(p)<0&&skip.indexOf(p)<0; });
   const n=Math.max(on.length?0:1,(parseInt(wvAnswers().pace,10)||1)-on.length);
@@ -84,7 +85,7 @@ function wvKeep(){ try{ if(!_wv||_wv.saved) return; HA_LS.setItem("ha_wv_draft",
 function wvForget(){ try{ HA_LS.removeItem("ha_wv_draft"); }catch(e){} }
 // ── the sheet ──
 function wvShow(part){
-  if(!momHere()||typeof document==="undefined") return false;
+  if(!(momHere()||(wvMay()&&(part==="change"||part==="back")))||typeof document==="undefined") return false;   // CHGDAD: his link opens this one part
   if(!_wv||_wv.saved) _wv=wvNew();
   let el=document.getElementById("wv-sheet");
   if(!el){ el=document.createElement("div"); el.id="wv-sheet"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Set up");
@@ -93,8 +94,8 @@ function wvShow(part){
     document.body.appendChild(el); }
   if(part==="change"||part==="back"){ wvcOpen(part==="back"?"back":""); return true; }
   if(_wv.part==="change"){ _wv.part=""; _wv.scr=""; _wv.nb=null; }
-  if(part&&WV_PARTS[part]){ wvPart(part); return true; }
-  wvGo(_wv.scr||(wvPlan().at||WV_ORDER.some(wvHas)?"plan":"hello")); return true;
+  if(part&&WV_PARTS[part]&&wvcPart(part)){ wvPart(part); return true; }
+  wvGo(_wv.scr||(wvPlan().at||wvMine(WV_ORDER).some(wvHas)?"plan":"hello")); return true;
 }
 function wvClose(){ try{ const el=document.getElementById("wv-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){} if(_wv&&_wv.saved) _wv=null; else wvKeep(); try{ renderAll(); }catch(e){} }
 function wvGo(s){ if(!_wv) return; _wv.scr=s; _wv.msg=""; wvDraw(); try{ document.getElementById("wv-body").scrollTop=0; }catch(e){} }
@@ -125,34 +126,35 @@ function wvHtml(){
 }
 const WV_VIEW={
   // ── what the parts are for ──
-  hello:function(){
-    return {body:svyH("Three parts. Use what fits.",WV_SAY.any)+["curriculum","drills","notebooks"].map(function(p){ const x=WV_PARTS[p];
-        return wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT(x.does)+wvP(x.say)+'<div style="font-size:12px;font-weight:700;color:#2B7A78;margin-top:3px">'+x.how+'</div></div></div>'); }).join("")+
-      wvBox(wvT("Better together")+wvP(WV_SAY.together)+wvWhy())+wvNote("Chores and meals are here too. You can start with those instead."),go:wvBtn("wvGo('ask')","Make my plan",true)};
+  hello:function(){ const L=wvMine(["curriculum","drills","notebooks"]), home=wvMine(["chores","meals"]), one=L.length+home.length<2, both=["drills","notebooks"].every(wvcPart);
+    return {body:svyH(L.length>1?(L.length>2?"Three":"Two")+" parts. Use what fits.":one?"Let\u2019s set this up.":"Use what fits.",one?"":WV_SAY.any)+(L.length?L:home).map(function(p){ const x=WV_PARTS[p];
+        return wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT(x.does||x.name)+wvP(x.say||x.sub)+(x.how?'<div style="font-size:12px;font-weight:700;color:#2B7A78;margin-top:3px">'+x.how+'</div>':'')+'</div></div>'); }).join("")+
+      (both?wvBox(wvT("Better together")+(L.length>2?wvP(WV_SAY.together):"")+wvWhy()):"")+(L.length&&home.length?wvNote(home.length>1?"Chores and meals are here too. You can start with those instead.":WV_PARTS[home[0]].name+" are here too. You can start there instead."):""),
+      go:one?wvBtn("wvPlanGo()","Start",true):wvBtn("wvGo('ask')","Make my plan",true)};
   },
   // ── the three questions ──
-  ask:function(){ const a=_wv.ans;
-    return {body:svyH("What would help most right now?","Pick any. This only sets what comes first.")+'<div style="display:grid;gap:8px;margin-top:12px">'+WV_WANTS.map(function(w){ const on=!!a.want[w[0]];
+  ask:function(){ const a=_wv.ans, W=WV_WANTS.filter(function(w){ return wvcPart(w[3]); }), P=WV_PACE.filter(function(p){ return p[0]===1||(p[0]===2?W.length>2:W.length>1); });
+    return {body:svyH("What would help most right now?","Pick any. This only sets what comes first.")+'<div style="display:grid;gap:8px;margin-top:12px">'+W.map(function(w){ const on=!!a.want[w[0]];
         return svyPill(on,"wvWant('"+w[0]+"')",'<div style="display:flex;gap:10px;align-items:center;text-align:left"><span style="font-size:20px">'+w[1]+'</span><span style="flex:1 1 auto">'+esc(w[2])+'</span>'+(on?'<span>\u2713</span>':'')+'</div>',';padding:10px 12px'); }).join("")+'</div>'+
-      svyLabel("What do you have for school now?")+wvChips(WV_HAVE.map(function(h){ return wvChip(a.have===h[0],"wvHave('"+h[0]+"')",esc(h[1])); }))+
-      svyLabel("How much feels good to start?")+svyRow3(WV_PACE.map(function(p){ return svyChoice(+a.pace===p[0],"wvPace("+p[0]+")",p[1],p[2]); })),
+      (wvcSchool()?svyLabel("What do you have for school now?")+wvChips(WV_HAVE.map(function(h){ return wvChip(a.have===h[0],"wvHave('"+h[0]+"')",esc(h[1])); })):"")+
+      svyLabel("How much feels good to start?")+svyRow3(P.map(function(p){ return svyChoice(+a.pace===p[0],"wvPace("+p[0]+")",p[1],p[2]); })),
       back:wvBtn("wvGo('hello')","Back"),go:wvBtn("wvPlanGo()","See my plan",true)};
   },
   // ── the plan: the hub every part comes back to ──
   plan:function(){
-    const g=wvGroups(), a=wvAnswers(), left=g.now.concat(g.next,g.later), first=left[0]||"";
+    const g=wvGroups(), a=wvAnswers(), left=g.now.concat(g.next,g.later), first=left[0]||"", M=wvMine(WV_ORDER), home=["chores","meals"].some(wvcPart)&&wvcSchool();
     const row=function(p,st,why){ const x=WV_PARTS[p];
       return '<div class="wv-part" style="margin-top:8px;border:1.5px solid '+(st==="now"?'#2B7A78':'#e5e7eb')+';border-radius:12px;padding:10px 12px;background:'+(st==="now"?'#DEF2F1':'#fff')+'"><div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT(x.name)+wvP(why||x.sub)+'</div>'+
         (st==="on"?wvLink("wvPart('"+p+"')","Change"):st==="skip"?wvLink("wvSkip('"+p+"',false)","Bring back"):wvLink("wvPart('"+p+"')","Start"))+'</div>'+((_wv.skip&&st!=="on"&&st!=="skip")?wvLink("wvSkip('"+p+"',true)","We don\u2019t need this",'#6b7280'):'')+'</div>'; };
-    let h=svyH("Your plan",g.on.length?"Tap any part to change it or start it.":"This is the order we suggest. Start with any part you like.");
-    if(a.have==="none"&&!wvHas("curriculum")) h+='<div id="wv-add">'+wvNote("<b>What to add beside the app:</b> "+WV_SAY.alone+" For a child who is learning to read, that means a reading or phonics program too. When you pick one, tap Curriculum to put it on the schedule.")+'</div>';
+    let h=svyH("Your plan",g.on.length?"Tap any part to change it or start it.":M.length>1?"This is the order we suggest. Start with any part you like.":"");
+    if(a.have==="none"&&wvcPart("curriculum")&&!wvHas("curriculum")) h+='<div id="wv-add">'+wvNote("<b>What to add beside the app:</b> "+WV_SAY.alone+" For a child who is learning to read, that means a reading or phonics program too. When you pick one, tap Curriculum to put it on the schedule.")+'</div>';
     if(g.on.length) h+=svyLabel("Going")+g.on.map(function(p){ return row(p,"on",wvOnWords(p)); }).join("");
     if(g.now.length) h+=svyLabel("Now")+g.now.map(function(p){ return row(p,"now"); }).join("");
     if(g.next.length) h+=svyLabel("Next")+g.next.map(function(p){ return row(p,"next",wvNextWords(p)); }).join("");
     if(g.later.length) h+=svyLabel("Later")+g.later.map(function(p){ return row(p,"later"); }).join("");
     if(g.skip.length) h+=svyLabel("Not for us")+g.skip.map(function(p){ return row(p,"skip"); }).join("");
-    if(left.length) h+=wvNote("The order is yours. Chores or meals can come first, and you can leave any part out.");
-    h+='<div style="display:flex;gap:18px;flex-wrap:wrap">'+(left.length?wvLink("wvSkipShow()",_wv.skip?"Done":"Leave a part out"):"")+wvLink("wvGo('ask')","Answer the questions again")+(g.on.length?wvLink("wvcOpen()","Something changed?"):"")+'</div>';
+    if(left.length&&M.length>1) h+=wvNote("The order is yours. "+(home?wvList(wvMine(["chores","meals"])).replace(" and "," or ").replace(/^./,function(c){ return c.toUpperCase(); })+" can come first, and you":"You")+" can leave any part out.");
+    h+='<div style="display:flex;gap:18px;flex-wrap:wrap">'+(left.length&&M.length>1?wvLink("wvSkipShow()",_wv.skip?"Done":"Leave a part out"):"")+(M.length>1?wvLink("wvGo('ask')","Answer the questions again"):"")+(g.on.length?wvLink("wvcOpen()","Something changed?"):"")+'</div>';
     return {body:h,back:wvBtn("wvClose()","Close"),go:first?wvBtn("wvPart('"+first+"')",g.on.length?"\u{1F331} I\u2019m ready for the next thing":"Start "+WV_PARTS[first].name.toLowerCase(),true):""};
   },
   // ── curriculum 1: each child's classes ──
@@ -215,7 +217,7 @@ const WV_VIEW={
     return {top:WV_PARTS[S.part||"curriculum"].name,body:h,back:wvBtn("wvGo('plan')","My plan"),go:wvBtn("wvClose()","Done for now",true)};
   }
 };
-function wvWhy(){ const L=WV_SAY.why.filter(function(w){ return w[2].every(wvcPart); }); return L.length?'<div id="wv-why">'+svyLabel("Drills and notebooks")+L.map(function(w){ return '<div style="font-size:13px;color:#374151;line-height:1.5;margin-top:4px"><b>'+w[0]+':</b> '+w[1]+'</div>'; }).join("")+'</div>':""; }
+function wvWhy(){ const L=WV_SAY.why.filter(function(w){ return w[2].every(wvcPart); }); return L.length?'<div id="wv-why">'+svyLabel(wvMine(["drills","notebooks"]).join(" and ").replace(/^./,function(c){ return c.toUpperCase(); }))+L.map(function(w){ return '<div style="font-size:13px;color:#374151;line-height:1.5;margin-top:4px"><b>'+w[0]+':</b> '+w[1]+'</div>'; }).join("")+'</div>':""; }
 function wvOnWords(p){
   try{
     if(p==="curriculum"){ let n=0, fam={}; wvKids().forEach(function(k){ wvBooks(k).forEach(function(b){ if(b.fam) fam[b.sk]=1; else n++; }); }); const f=Object.keys(fam).length; return n+" class"+(n===1?"":"es")+(f?" and "+f+" family class"+(f===1?"":"es"):"")+" on the schedule."; }
@@ -234,13 +236,13 @@ function wvHave(v){ _wv.ans.have=(_wv.ans.have===v)?"":v; wvDraw(); }
 function wvPace(n){ _wv.ans.pace=n; wvDraw(); }
 function wvSet(p){ svyApplyLocal(p); try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(p); }catch(e){} }   // leaves under settings/setup/plan and the children's set-up answers only
 function wvPlanPaths(){ const a=_wv.ans, p={}, R="settings/setup/plan/"; p[R+"v"]=1; p[R+"at"]=Date.now(); p[R+"pace"]=+a.pace||1; p[R+"have"]=a.have||null; p[R+"order"]=wvRank(a); WV_WANTS.forEach(function(w){ p[R+"want/"+w[0]]=a.want[w[0]]?true:null; });
-  WV_ORDER.forEach(function(x){ if(wvHas(x)&&!((wvPlan().part||{})[x]||{}).st) p[R+"part/"+x]={st:"on",at:Date.now()}; }); return p; }   // what is going already counts as started
+  wvMine(WV_ORDER).forEach(function(x){ if(wvHas(x)&&!((wvPlan().part||{})[x]||{}).st) p[R+"part/"+x]={st:"on",at:Date.now()}; }); return p; }   // what is going already counts as started
 function wvPlanGo(){ if(!momHere()) return; const p=wvPlanPaths(); _wv.ans={want:Object.assign({},_wv.ans.want),have:_wv.ans.have,pace:_wv.ans.pace}; wvSet(p); wvGo("plan"); }
 function wvSkipShow(){ _wv.skip=!_wv.skip; wvDraw(); }
 function wvSkip(part,on){ if(!momHere()||!WV_PARTS[part]) return; const p={}; p["settings/setup/plan/part/"+part]=on?{st:"skip",at:Date.now()}:null; wvSet(p); wvDraw(); }
 function wvMark(part){ const p={}; p["settings/setup/plan/part/"+part]={st:"on",at:Date.now()}; p["settings/setup/plan/not"]=null; return p; }
 function wvPart(part){
-  if(!momHere()||!WV_PARTS[part]) return;
+  if(!momHere()||!WV_PARTS[part]||!wvcPart(part)) return;
   if(!_wv||_wv.saved){ const a=_wv&&_wv.ans; _wv=wvNew(); if(a) _wv.ans=a; }
   _wv.part=part;
   if(part==="curriculum"){ _wv.kid=wvKids()[0]||""; wvGo(wvPgAsk()?"prog":"cls"); return; }
@@ -1288,7 +1290,13 @@ function wvcPart(p){ try{ return typeof partOn!=="function"||partOn(p); }catch(e
 function wvcSchool(){ return wvcPart("curriculum")||wvcPart("notebooks")||wvcPart("drills"); }
 function wvcChores(){ return wvcPart("chores")&&wvHas("chores"); }
 function wvC(){ return _wv.ch||(_wv.ch={}); }
-function wvcOpen(s){ if(!momHere()) return false; _wv.part="change"; _wv.nb=null; _wv.ch={}; wvGo(s||"chg"); return true; }
+// CHGDAD (her "Yes, Dad\u2019s page too", 2026-12-28): Dad answers the same questions on his own link, with his controls on. The same screens and the same
+// saves, so what he marks is what she sees. Mom only: a new book, a new year, who is in the family, a fresh start for chores, and her own weekly
+// times (not shown to him, never touched). wvcD() = he is the one reading, so "you" is him and "Me" is Mom.
+const WVC_DADS=["chg","chgdone","sick","brk","back","hrs"];
+function wvcD(){ return !momHere(); }
+function wvcMayGo(s){ return momHere()||(wvMay()&&WVC_DADS.indexOf(s)>=0); }
+function wvcOpen(s){ if(!wvcMayGo(s||"chg")) return false; _wv.part="change"; _wv.nb=null; _wv.ch={}; wvGo(s||"chg"); return true; }
 function wvcSet(f,v){ wvC()[f]=v; _wv.msg=""; wvDraw(); }
 function wvcDay(iso){ return iso===_todayStr()?"today":iso===pwAddDays(_todayStr(),1)?"tomorrow":wvDay(iso,true); }
 function wvcIso(v){ return /^\d{4}-\d\d-\d\d$/.test(v||""); }
@@ -1305,15 +1313,16 @@ function wvcCal(up,label,s,e,why){   // up: {"calendar/…":value|null}. One re-
   const undo=[]; Object.keys(up).forEach(function(p){ const a=p.split("/"); let o=calendarData; for(let i=1;i<a.length-1;i++){ if(!o[a[i]]||typeof o[a[i]]!=="object") o[a[i]]={}; o=o[a[i]]; } const l=a[a.length-1], was=o[l]; undo.push(was==null?{p:p,gone:true}:{p:p,was:JSON.parse(JSON.stringify(was))}); if(up[p]===null) delete o[l]; else o[l]=up[p]; });
   if(db&&!_dryRun()) db.ref().update(up); try{ if(_rlwOnBoard(s,e)&&typeof relayWeek==="function") relayWeek(why||"calendar",{label:label,undo:undo}); }catch(x){} }
 function wvcEnd(S){ _wv.busy=false; _wv.nb=null; _wv.ch={done:S}; try{ renderAll(); }catch(e){} wvGo("chgdone"); return true; }
-function wvcGo(fn){ if(!momHere()||_wv.busy) return false; if(!db||_dryRun()) return wvcEnd({dry:true,t:"Practice run",lines:["Nothing was saved."]}); if(_wv.msg) _wv.msg=""; const S={t:"",lines:[]}; let r=null; try{ r=wvQuiet(function(){ return fn(S); }); }catch(e){ try{ dbg("something changed: "+e.message); }catch(x){} _wv.msg="That didn\u2019t save. Try again in a moment."; wvDraw(); return false; } return r===false?(wvDraw(),false):wvcEnd(S); }
+function wvcGo(fn){ if(!_wv||!wvcMayGo(_wv.scr)||_wv.busy) return false; if(!db||_dryRun()) return wvcEnd({dry:true,t:"Practice run",lines:["Nothing was saved."]}); if(_wv.msg) _wv.msg=""; const S={t:"",lines:[]}; let r=null; try{ r=wvQuiet(function(){ return wvDadSave(function(){ return fn(S); }); }); }catch(e){ try{ dbg("something changed: "+e.message); }catch(x){} _wv.msg="That didn\u2019t save. Try again in a moment."; wvDraw(); return false; } return r===false?(wvDraw(),false):wvcEnd(S); }
 function wvcNo(m){ _wv.msg=m; return false; }
 // ── the list ──
 WV_VIEW.chg=function(){ const b=wvcBreak(), sick=wvcSickNow(), school=wvcSchool();
   let h=svyH("Something changed?","Tap one. Two or three questions, and we fix the plan.");
   sick.forEach(function(x){ h+=wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon("\u{1F912}")+'<div style="flex:1 1 auto;min-width:0">'+wvT(esc(cap(x.k))+" is home sick")+wvP(x.to===_todayStr()?"Just today.":"Through "+esc(wvDay(x.to,true))+".")+'</div>'+wvLink("wvcBetter("+wvKids().indexOf(x.k)+")","Feeling better")+'</div>',true); });
   if(b) h+=wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon("\u{1F343}")+'<div style="flex:1 1 auto;min-width:0">'+wvT(esc(b.v.name||"A break"))+wvP("Since "+esc(wvDay(b.s,true))+(b.v.open?".":", through "+esc(wvDay(b.e,true))+"."))+'</div>'+wvLink("wvcOpen('back')","We\u2019re back")+'</div>',true);
-  h+='<div style="display:grid;gap:8px;margin-top:12px">'+WVC_LIST.filter(function(x){ if(x[0]==="back"&&b) return false; if(["sick","rest","back","yr"].indexOf(x[0])>=0) return school; return x[0]!=="book"||wvcPart("curriculum"); }).map(function(x){
-    return svyPill(false,"wvcOpen('"+x[4]+"')",'<div style="display:flex;gap:12px;align-items:center;text-align:left;width:100%">'+wvIcon(x[1])+'<div style="flex:1 1 auto;min-width:0">'+x[2]+'<div style="font-size:12.5px;font-weight:500;color:#6b7280;line-height:1.4;margin-top:1px">'+x[3]+'</div></div></div>',';width:100%;padding:9px 12px'); }).join("")+'</div>';
+  h+='<div style="display:grid;gap:8px;margin-top:12px">'+WVC_LIST.filter(function(x){ if((x[0]==="back"&&b)||!wvcMayGo(x[4])) return false; if(["sick","rest","back","yr"].indexOf(x[0])>=0) return school; return x[0]!=="book"||wvcPart("curriculum"); }).map(function(x){
+    return svyPill(false,"wvcOpen('"+x[4]+"')",'<div style="display:flex;gap:12px;align-items:center;text-align:left;width:100%">'+wvIcon(x[1])+'<div style="flex:1 1 auto;min-width:0">'+x[2]+'<div style="font-size:12.5px;font-weight:500;color:#6b7280;line-height:1.4;margin-top:1px">'+(x[0]==="hrs"&&wvcD()?"The school day, yours, or a child\u2019s.":x[3])+'</div></div></div>',';width:100%;padding:9px 12px'); }).join("")+'</div>';
+  if(wvcD()&&school) h+=wvP("A new book, a new school year, or someone joining the family is on Mom\u2019s page.");
   return {top:"Something changed",body:h,back:wvBtn("wvClose()","Close")}; };
 WV_VIEW.chgdone=function(){ const S=wvC().done||{lines:[]};
   return {top:"Something changed",body:svyH(S.t||"Done",S.s||"")+(S.lines.length?wvBox(S.lines.map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.7">\u2713 '+t+'</div>'; }).join("")):"")+(S.more||""),back:wvBtn("wvcOpen()","Something else"),go:wvBtn("wvClose()","Done",true)}; };
@@ -1333,9 +1342,9 @@ function wvcKeep(id,j){ return j.area==="animals"||!!j.animal||/^wt_care_/.test(
 // ── someone's sick ──
 function wvcSickTap(w){ const c=wvC(); if(!c.who) c.who={}; if(c.who[w]) delete c.who[w]; else c.who[w]=true; _wv.msg=""; wvDraw(); }
 WV_VIEW.sick=function(){ const c=wvC(), ks=wvKids(), w=c.who||{}, all=ks.length>1&&ks.every(function(k){ return w[k]; }), t=_todayStr();
-  let h=svyH("Feel better soon.","Who is it?")+wvChips(ks.map(function(k){ return wvChip(!!w[k],"wvcSickTap('"+k+"')",esc(cap(k))); }).concat([wvChip(!!w.mom,"wvcSickTap('mom')","Me")]));
+  let h=svyH("Feel better soon.","Who is it?")+wvChips(ks.map(function(k){ return wvChip(!!w[k],"wvcSickTap('"+k+"')",esc(cap(k))); }).concat([wvChip(!!w.mom,"wvcSickTap('mom')",wvcD()?"Mom":"Me")]));
   if(Object.keys(w).length){ h+=svyLabel("Since when?")+wvTwo(svyPill(!c.from||c.from===t,"wvcSet('from','')","Today"),svyPill(!!c.from&&c.from!==t,"wvcSet('from','"+pwAddDays(t,-1)+"')","Before today"))+(c.from&&c.from!==t?'<div style="display:flex;margin-top:10px">'+wvDateIn("The first day",c.from,"wvcSet('from',this.value)")+'</div>':"")+wvcLong(c,"Until I say");
-    if(w.mom&&!all) h+=svyLabel("What should school look like?")+'<div style="display:grid;gap:8px;margin-top:8px">'+[["none","No school","Everyone rests."],["go","They do what they can without me","Anything that needs you waits."]].map(function(x){ return svyPill((c.mom||"none")===x[0],"wvcSet('mom','"+x[0]+"')",'<div style="text-align:left;width:100%">'+x[1]+'<div style="font-size:12px;font-weight:500;opacity:.85">'+x[2]+'</div></div>',';width:100%;padding:10px 12px'); }).join("")+'</div>';
+    if(w.mom&&!all) h+=svyLabel("What should school look like?")+'<div style="display:grid;gap:8px;margin-top:8px">'+[["none","No school","Everyone rests."],["go","They do what they can without "+(wvcD()?"Mom":"me"),"Anything that needs "+(wvcD()?"Mom":"you")+" waits."]].map(function(x){ return svyPill((c.mom||"none")===x[0],"wvcSet('mom','"+x[0]+"')",'<div style="text-align:left;width:100%">'+x[1]+'<div style="font-size:12px;font-weight:500;opacity:.85">'+x[2]+'</div></div>',';width:100%;padding:10px 12px'); }).join("")+'</div>';
     if(all||(w.mom&&(c.mom||"none")==="none")) h+=wvcStopHtml(c);
     h+=wvP("Missed lessons move to the days that are left. Nothing counts against anyone."); }
   return {top:"Someone\u2019s sick",body:h,back:wvBtn("wvcOpen()","Back"),go:wvBtn("wvcSickSave()","Fix our plan",true)}; };
@@ -1345,21 +1354,21 @@ function wvcSickSave(){ return wvcGo(function(S){ const c=wvC(), w=c.who||{}, ks
   if(none){ const nm=all?"Sick days":"Mom is sick", r=wvcRec(nm,a,z,c,up,S); if(c.long==="say") r.open=true; up["calendar/vacations/"+calGenId(nm)]=r; S.t="No school "+upto+"."; S.lines.push(wvcAll(r)?"Chores stop too. Medicine reminders stay on":r.lists?"Only getting ready, pets and medicine stay on their lists":"Chores go on as they are"); }
   else{ wvcDays(a,z).forEach(function(d){ ks.forEach(function(k){ up["calendar/kidOverrides/"+k+"/"+d]={school:false,note:"Sick"}; });
       if(w.mom&&d>=t) up["calendar/events/ev_sick_"+d.replace(/-/g,"")]={title:"Mom is sick",emoji:"\u{1F912}",date:d,time:"6:00 AM",mins:900,hold:true,who:"mom",kids:"go",addedAt:new Date().toISOString()}; });
-    if(ks.length){ S.t=wvList(ks.map(function(k){ return esc(cap(k)); }))+(ks.length>1?" are":" is")+" off school "+upto+"."; S.lines.push("Their lessons move to the days that are left"); } else S.t="Rest up."; if(w.mom) S.lines.push("Anything that needs you waits, "+upto); }
+    if(ks.length){ S.t=wvList(ks.map(function(k){ return esc(cap(k)); }))+(ks.length>1?" are":" is")+" off school "+upto+"."; S.lines.push("Their lessons move to the days that are left"); } else S.t=wvcD()?"Mom can rest.":"Rest up."; if(w.mom) S.lines.push("Anything that needs "+(wvcD()?"Mom":"you")+" waits, "+upto); }
   const J={}; Object.keys(up).forEach(function(p){ if(/^household\//.test(p)){ J[p]=up[p]; delete up[p]; } });
   wvcCal(up,"\u{1F912} "+(none?(all?"Everyone":"Mom"):wvList(ks.map(cap).concat(w.mom?["Mom"]:[])))+" sick",a,z,none||w.mom?"calendar":"kidoff"); if(Object.keys(J).length) db.ref().update(J);
-  if(w.mom&&wvLauHas()){ const m={}; laundryLine.momSick=laundryLine.momSick||{}; wvcDays(t,z).forEach(function(d){ laundryLine.momSick[d]=true; m["laundryLine/momSick/"+d]=true; }); llStore(); db.ref().update(m); S.lines.push("Someone else is asked to do your laundry loads"); }
+  if(w.mom&&wvLauHas()){ const m={}; laundryLine.momSick=laundryLine.momSick||{}; wvcDays(t,z).forEach(function(d){ laundryLine.momSick[d]=true; m["laundryLine/momSick/"+d]=true; }); llStore(); db.ref().update(m); S.lines.push("Someone else is asked to do "+(wvcD()?"Mom\u2019s":"your")+" laundry loads"); }
   if(c.long==="say") S.s="Tap Something changed when it\u2019s over."; }); }
 function wvcBetter(i){ const k=wvKids()[i], x=wvcSickNow().filter(function(s){ return s.k===k; })[0]; if(!x) return false; return wvcGo(function(S){ const up={}; x.d.forEach(function(d){ up["calendar/kidOverrides/"+k+"/"+d]=null; }); wvcCal(up,"\u{1F912} "+cap(k)+" is better",_todayStr(),x.to,"calendar"); S.t=esc(cap(k))+" is back in school today."; S.lines.push("The days that were left off stay excused"); }); }
 // ── we need a break ──
 WV_VIEW.brk=function(){ const c=wvC(), t=_todayStr(), a=c.at||t, m=wvcMon(); if(!c.long) c.long="say";
   let h=svyH("Take the time you need.","Your place in every book is kept.")+svyLabel("Starting")+wvChips([[t,"Today"],[pwAddDays(t,1),"Tomorrow"],[m,"Monday"]].filter(function(x,i,L){ return !L.slice(0,i).some(function(y){ return y[0]===x[0]; }); }).map(function(x){ return wvChip(a===x[0],"wvcSet('at','"+x[0]+"')",x[1]); }))+
-    svyLabel("For how long?")+wvTwo(svyPill(c.long==="say","wvcSet('long','say')","I don\u2019t know yet"),svyPill(c.long==="day","wvcSet('long','day')","Until a day"))+(c.long==="day"?'<div style="display:flex;margin-top:10px">'+wvDateIn("The last day off",c.to||pwAddDays(a,6),"wvcSet('to',this.value)")+'</div>':wvP("Mom\u2019s Day will have a button that says We\u2019re back."))+wvcStopHtml(c);
+    svyLabel("For how long?")+wvTwo(svyPill(c.long==="say","wvcSet('long','say')","I don\u2019t know yet"),svyPill(c.long==="day","wvcSet('long','day')","Until a day"))+(c.long==="day"?'<div style="display:flex;margin-top:10px">'+wvDateIn("The last day off",c.to||pwAddDays(a,6),"wvcSet('to',this.value)")+'</div>':wvP((wvcD()?"Your page and Mom\u2019s":"Mom\u2019s Day")+" will have a button that says We\u2019re back."))+wvcStopHtml(c);
   return {top:"We need a break",body:h,back:wvBtn("wvcOpen()","Back"),go:wvBtn("wvcBrkSave()","Start our break",true)}; };
 function wvcBrkSave(){ return wvcGo(function(S){ const c=wvC(), t=_todayStr(), a=c.at||t, z=c.long==="day"?(wvcIso(c.to)?c.to:pwAddDays(a,6)):pwAddDays(a,27), up={}; if(z<a) return wvcNo("The last day is before the first one."); if(z>pwAddDays(a,200)) return wvcNo("That is a long one. Use New year or summer for it.");
   const r=wvcRec("A break",a,z,c,up,S); if(c.long!=="day") r.open=true; const id=calGenId("A break"), J={}; Object.keys(up).forEach(function(p){ J[p]=up[p]; }); const one={}; one["calendar/vacations/"+id]=r; wvcCal(one,"\u{1F343} A break",a,z); if(Object.keys(J).length) db.ref().update(J);
   S.t=a===t?"Your break has started.":"Your break starts "+esc(wvcDay(a))+"."; S.lines.push(r.open?"School waits until you say you\u2019re back":"School starts again after "+esc(wvDay(z,true))); if(wvcChores()) S.lines.push(wvcAll(r)?(r.only?"Only medicine is on anyone\u2019s list":"Nothing is on anyone\u2019s list")+". Medicine reminders stay on. Someone still needs to feed the pets":r.lists?"Getting ready, pets and medicine stay on their lists":"Chores go on as they are"); }); }
-function wvcStay(){ if(!momHere()) return; const b=wvcBreak(); if(!b||!b.v.open) return; const p="calendar/vacations/"+b.id+"/end", e=pwAddDays(_todayStr(),21); b.v.end=e; if(db&&!_dryRun()) db.ref(p).set(e); try{ if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("\u{1F343} Still on a break",p,b.e,b.e,e); }catch(x){} try{ renderAll(); }catch(x){} }
+function wvcStay(){ if(!wvMay()) return; const b=wvcBreak(); if(!b||!b.v.open) return; const p="calendar/vacations/"+b.id+"/end", e=pwAddDays(_todayStr(),21); b.v.end=e; if(db&&!_dryRun()) db.ref(p).set(e); try{ if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("\u{1F343} Still on a break",p,b.e,b.e,e); }catch(x){} try{ renderAll(); }catch(x){} }
 // ── we're back ──
 function wvcEase(a){   // {iso: finish} for ten school days: half the day, then three quarters. A day with its own time is left alone.
   const sd=((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay||{}, by=sd.byDate||{}, out={}, days=((_wv&&_wv.days)||[]); let n=0; for(let d=a,i=0;n<10&&i<28;d=pwAddDays(d,1),i++){ const x=pwDate(d).getDay(), nm=x?WV_DAYS[x-1]:""; if(!nm||days.indexOf(nm)<0||wvOffDay(d)) continue; const ov=(sd.overrides||{})[WV_FULL[nm].toLowerCase()]||{}, s=toMin(ov.start||sd.defaultStart||"10:00 AM"), e=toMin(ov.end||sd.defaultEnd||"4:15 PM"), f=s+Math.round((e-s)*(n<5?.5:.75)/15)*15; n++; if(!by[d]&&f<e) out[d]=fromMin(f); } return out; }
@@ -1376,7 +1385,7 @@ function wvcBackSave(){ return wvcGo(function(S){ const c=wvC(), t=_todayStr(), 
   const ez=c.ease!==false?wvcEase(a):{}; if(Object.keys(ez).length){ const w={}; Object.keys(ez).forEach(function(d){ w["config/rules/schoolDay/byDate/"+d]={end:ez[d]}; }); if(!stWrite(w)) return wvcNo("The shorter days didn\u2019t save. Try again in a moment."); S.lines.push("Shorter days for the first "+wvPl(Object.keys(ez).length,"school day")); }
   wvcCal(up,"\u{1F44B} We\u2019re back",b?a:s,e>pwAddDays(a,13)?e:pwAddDays(a,13));
   S.t=a===t?"School is on today.":"School starts "+esc(wvcDay(a))+"."; S.lines.unshift("Every book opens where you stopped");
-  try{ if(wvcChores()&&typeof fsCount==="function"){ const f=fsCount(); if((f.plan?f.late:f.go)>0) S.more=wvBox(wvT("Chores piled up too?")+wvP("A fresh start lets the missed ones go. Pets, medicine and trash always stay.")+wvLink("wvcFresh()","Give us a fresh start")); } }catch(x){} }); }
+  try{ if(momHere()&&wvcChores()&&typeof fsCount==="function"){ const f=fsCount(); if((f.plan?f.late:f.go)>0) S.more=wvBox(wvT("Chores piled up too?")+wvP("A fresh start lets the missed ones go. Pets, medicine and trash always stay.")+wvLink("wvcFresh()","Give us a fresh start")); } }catch(x){} }); }
 function wvcFresh(){ const S=wvC().done; if(!S||!momHere()) return; S.more=""; S.lines.push("The missed chores are gone from today"); try{ fsGo(); }catch(e){} wvDraw(); }
 // ── a new book, or a book is done ──
 function wvcBooks(k){ return svbFind(k).filter(function(b){ const s=(((currData||{}).subjects||{})[k]||{})[b.sk]; return !b.fam&&!!s&&!s.pausedFor; }); }
@@ -1434,14 +1443,14 @@ function wvcWhoSave(){ const c=wvC(), join=c.j==="kid", nm=String(c.name||"").tr
   familyEdit=L; _wv.busy=true; wvDraw(); wvKeep(); famSave(); return true; }   // Settings, Family's own save: it reloads the app with the new list
 function wvcDoor(w){ const q=function(fn){ try{ fn(); }catch(e){} }; wvClose(); if(w==="pet"){ q(function(){ mpGoto("animals"); }); } else q(function(){ showTab("rules"); }); }
 // ── our hours changed ──
-WV_VIEW.hrs=function(){ const c=wvC(), sd=((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay||{}, s=c.s||sd.defaultStart||"10:00 AM", e=c.e||sd.defaultEnd||"4:15 PM", M=momAwayMap(), ids=Object.keys(M).filter(function(i){ return !(c.off||{})[i]; }), a=c.add;
+WV_VIEW.hrs=function(){ const c=wvC(), sd=((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay||{}, s=c.s||sd.defaultStart||"10:00 AM", e=c.e||sd.defaultEnd||"4:15 PM", M=momAwayMap(), D=wvcD(), ids=Object.keys(M).filter(function(i){ return !(c.off||{})[i]&&!(D&&maArr((M[i]||{}).who).indexOf("mom")>=0); }), a=c.add;
   let h=svyH("Our hours changed","Change only what is different now.");
   if(wvcSchool()) h+=svyLabel("The school day")+'<div style="display:flex;gap:10px;margin-top:6px">'+wvTimeIn("School starts",s,"wvcSet('s',to12h(this.value))")+wvTimeIn("School ends",e,"wvcSet('e',to12h(this.value))")+'</div>';
-  h+=svyLabel("Busy every week")+(ids.length?"":wvP("Nobody has a set time yet. A job, a nap, soccer or speech goes here."));
+  h+=svyLabel(D?"A child is busy every week":"Busy every week")+(ids.length?"":wvP(D?"None yet. A nap, soccer or speech goes here.":"Nobody has a set time yet. A job, a nap, soccer or speech goes here."))+(D?wvP("Mom\u2019s own times are on her page."):"");
   ids.forEach(function(i){ const r=M[i]; h+=wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(esc(r.label||"Busy"))+wvP(esc(wvList(maArr(r.who).map(function(w){ return w==="mom"?"You":cap(w); }))+", "+wvDayWords(maArr(r.days).map(function(d){ return d.charAt(0).toUpperCase()+d.slice(1,3); }))+", "+r.start+" to "+r.end))+'</div>'+wvLink("wvcHrOff('"+esc(i)+"')","It stopped",'#6b7280')+'</div>'); });
-  if(a) h+=wvBox('<div style="margin-top:2px">'+wvIn("wv-hrn",a.label,"wvC().add.label=this.value","What is it?")+'</div>'+svyLabel("Who?")+wvChips([["mom","Me"]].concat(wvKids().map(function(k){ return [k,cap(k)]; })).map(function(w){ return wvChip(a.who.indexOf(w[0])>=0,"wvcHr('who','"+w[0]+"')",esc(w[1])); }))+svyLabel("Which days?")+wvChips(MA_DAYS.map(function(d){ return wvChip(a.days.indexOf(d)>=0,"wvcHr('days','"+d+"')",d.charAt(0).toUpperCase()+d.slice(1,3)); }))+'<div style="display:flex;gap:10px;margin-top:12px">'+wvTimeIn("From",a.start,"wvcHr('start',to12h(this.value))")+wvTimeIn("Until",a.end,"wvcHr('end',to12h(this.value))")+'</div>'+wvP(a.who.indexOf("mom")>=0?"They keep working. Lessons that need you wait until you\u2019re back.":"No school for that child then.")+wvLink("wvcSet('add',null)","Never mind",'#6b7280'),true);
-  else h+=wvLink("wvcSet('add',{label:'',who:['mom'],days:[],start:'1:00 PM',end:'5:00 PM'})","\uFF0B Add a time");
-  if(wvcChores()&&wvcDad()) h+=svyLabel("When is Dad home?")+wvChips([["days","During the day too"],["eve","Evenings and weekends"]].map(function(x){ return wvChip(c.dad===x[0],"wvcSet('dad','"+x[0]+"')",x[1]); }))+wvP("This sets how much he is handed on work days.");
+  if(a) h+=wvBox('<div style="margin-top:2px">'+wvIn("wv-hrn",a.label,"wvC().add.label=this.value","What is it?")+'</div>'+svyLabel("Who?")+wvChips((D?[]:[["mom","Me"]]).concat(wvKids().map(function(k){ return [k,cap(k)]; })).map(function(w){ return wvChip(a.who.indexOf(w[0])>=0,"wvcHr('who','"+w[0]+"')",esc(w[1])); }))+svyLabel("Which days?")+wvChips(MA_DAYS.map(function(d){ return wvChip(a.days.indexOf(d)>=0,"wvcHr('days','"+d+"')",d.charAt(0).toUpperCase()+d.slice(1,3)); }))+'<div style="display:flex;gap:10px;margin-top:12px">'+wvTimeIn("From",a.start,"wvcHr('start',to12h(this.value))")+wvTimeIn("Until",a.end,"wvcHr('end',to12h(this.value))")+'</div>'+wvP(a.who.indexOf("mom")>=0?"They keep working. Lessons that need you wait until you\u2019re back.":"No school for that child then.")+wvLink("wvcSet('add',null)","Never mind",'#6b7280'),true);
+  else h+=wvLink("wvcSet('add',{label:'',who:["+(D?"":"'mom'")+"],days:[],start:'1:00 PM',end:'5:00 PM'})","\uFF0B Add a time");
+  if(wvcChores()&&wvcDad()) h+=svyLabel(D?"When are you home?":"When is Dad home?")+wvChips([["days","During the day too"],["eve","Evenings and weekends"]].map(function(x){ return wvChip(c.dad===x[0],"wvcSet('dad','"+x[0]+"')",x[1]); }))+wvP("This sets how much "+(D?"you are":"he is")+" handed on work days.");
   return {top:"Our hours changed",body:h,back:wvBtn("wvcOpen()","Back"),go:wvBtn("wvcHrsSave()","Fix our plan",true)}; };
 function wvcDad(){ const p=typeof householdData!=="undefined"&&householdData&&householdData.people; return (p&&p.dad&&typeof p.dad==="object")?p.dad:null; }
 function wvcHrOff(i){ const c=wvC(); if(!c.off) c.off={}; c.off[i]=true; wvDraw(); }
@@ -1450,9 +1459,9 @@ function wvcHrsSave(){ return wvcGo(function(S){ const c=wvC(), sd=((rulesData||
   if(toMin(e)<=toMin(s)) return wvcNo("School ends before it starts."); if(a){ if(!a.days.length) return wvcNo("Tap the days for the new time."); if(!a.who.length) return wvcNo("Tap who is busy then."); if(toMin(a.end)<=toMin(a.start)) return wvcNo("That time ends before it starts."); }
   if(s!==(sd.defaultStart||"10:00 AM")){ up.defaultStart=s; } if(e!==(sd.defaultEnd||"4:15 PM")){ up.defaultEnd=e; }
   if(Object.keys(up).length){ if(!rulesData) rulesData={}; if(!rulesData.schoolDay) rulesData.schoolDay={}; Object.keys(up).forEach(function(f){ const w=rulesData.schoolDay[f]; undo.push(w==null?{p:"config/rules/schoolDay/"+f,gone:true}:{p:"config/rules/schoolDay/"+f,was:w}); }); Object.assign(rulesData.schoolDay,up); db.ref("config/rules/schoolDay").update(up); relayWeek("settings",{label:"\u{1F552} School "+s+" to "+e,undo:undo}); S.lines.push("School is "+esc(s)+" to "+esc(e)); }
-  Object.keys(c.off||{}).forEach(function(i){ const r=momAwayMap()[i]; if(r&&momAwaySet(i,null)) S.lines.push(esc(r.label||"That time")+" is open again"); });
+  Object.keys(c.off||{}).forEach(function(i){ const r=momAwayMap()[i]; if(r&&!(wvcD()&&maArr(r.who).indexOf("mom")>=0)&&momAwaySet(i,null)) S.lines.push(esc(r.label||"That time")+" is open again"); });
   if(a){ let n=1; while(momAwayMap()["a"+n]) n++; momAwaySet("a"+n,{who:a.who,days:MA_DAYS.filter(function(d){ return a.days.indexOf(d)>=0; }),start:a.start,end:a.end,label:String(a.label||"").trim().slice(0,40)||"Busy"}); S.lines.push(esc(String(a.label||"").trim()||"The new time")+" is kept free every week"); }
-  if(c.dad){ const m=WVC_DAD[c.dad], p=wvcDad()||{}, u={}; Object.keys(m).forEach(function(f){ if(p[f]!==m[f]){ p[f]=m[f]; u["household/people/dad/"+f]=m[f]; } }); if(Object.keys(u).length) db.ref().update(u); S.lines.push(c.dad==="eve"?"Dad gets short jobs on work days, more on weekends":"Dad can be handed jobs any day"); }
+  if(c.dad){ const m=WVC_DAD[c.dad], p=wvcDad()||{}, u={}; Object.keys(m).forEach(function(f){ if(p[f]!==m[f]){ p[f]=m[f]; u["household/people/dad/"+f]=m[f]; } }); if(Object.keys(u).length) db.ref().update(u); const who=wvcD()?"You":"Dad"; S.lines.push(c.dad==="eve"?who+(wvcD()?" get":" gets")+" short jobs on work days, more on weekends":who+" can be handed jobs any day"); }
   if(!S.lines.length) return wvcNo("Nothing is different yet."); S.t="Your plan is fixed."; }); }
 // ── new year or summer ──
 const WVC_DAD={days:{school:45,weekend:90},eve:{school:20,weekend:120}};   // the same minutes the chores part saves

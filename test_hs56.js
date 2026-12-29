@@ -11,8 +11,9 @@
 //      child on these stages; the library notebooks and the 6th-grade notebook; nothing changes for a child without them
 //   5. the fixture: test_fixtures/hs56_out.js takes it out of both files (control_chain.js finds it; hs_path_out.js calls it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HS78 = require("./test_fixtures/hs78_out.js");   // ⛑️ HS78 (the 7th–8th grade stages, 2026-12-28) is newer: this test reads the tree without it (test_hs78.js tests it)
+const HTML = HS78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = HS78.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/hs56_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
