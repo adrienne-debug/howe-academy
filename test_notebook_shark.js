@@ -7,7 +7,7 @@
 //   • no literal kid or family names in the new code
 // If Julian's or Caleb's notebook is changed ON PURPOSE later, refresh the snapshots: node test_notebook_shark.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const src = require("./test_fixtures/safari_fit_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🖨 the Safari print fix (2026-12-29, test_safari_print.js) turned back first
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const SP_STAGES = new Function(html.slice(html.indexOf("const SP_STAGES=["), html.indexOf("function _spDecks()")) + "; return SP_STAGES;")();   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 global.window = {};

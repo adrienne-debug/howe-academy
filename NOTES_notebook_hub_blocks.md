@@ -2288,3 +2288,14 @@ page "doesn't show until week two"). notebooks.js only, one block right after `M
 - Not done: the 5th–6th notebook (a child started at Before algebra stage 3, 6 or 9 has the same first-week gap there).
 - Test: `test_math_lead.js`. Fixture: `test_fixtures/math_lead_out.js`; `math_fill_out.nb` and `lines_functions_out.nb`
   call it first.
+
+## SAFARI_PRINT_FIT · the Safari print fit switches on (2026-12-29)
+
+- The fit (2026-08-16) puts a class on the page when the browser is Safari; the print rules hang on that class. Its script sits in a
+  quoted string, where `\/` turns into `/`, so the browser threw the whole script away and no notebook ever got the fit. Now `\\/`.
+- It asks for AppleWebKit instead of Safari, still leaving out Chrome, Edge, Opera and Android: the app opened from an iPad's Home Screen
+  prints the same way but its name has no "Safari" in it. Every other browser prints as before (the rules stay off).
+- Measured with WebKitGTK 2.52 (the engine Safari uses, not Safari itself), letter paper, a made-up family: before, pages ran onto the next
+  sheet (23 pages on 25 sheets, 26 on 28, 10 on 11, guide 7 on 8); after, one sheet a page in every notebook and guide tried, with
+  ¼ inch, ½ inch and no margins, and with the room for folder holes.
+- Test: `test_safari_print.js` (also reads every small script in the built-in notebooks and guides, so a lost backslash shows).

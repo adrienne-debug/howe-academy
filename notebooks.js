@@ -26513,6 +26513,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // unevenly or spills onto a second sheet ("won't print properly unless in Chrome"). On Safari
   // only, each page is zoomed down just enough to sit inside those margins on ONE sheet, colours
   // kept, and the page-break rules restated. Other browsers see no change.
+  // Fixed 2026-12-29: inside this quoted string a slash in the pattern needs TWO backslashes. With one, the notebook's own script had a
+  // spelling mistake and stopped, so the fit never switched on in any notebook. It asks for AppleWebKit, not Safari: the app opened from
+  // an iPad's Home Screen prints the same way but leaves the word Safari out. Test: test_safari_print.js.
   // NB_AUTOFIT_START — 📐 a Pre-K / K page that runs off the paper shrinks itself to fit (Andrew 2026-12-20: "if a page runs off
   // shouldnt the builder be smart and adjust things to make it work?"; the page-fit audit of 2026-12-18: "pages are a fixed size,
   // so anything too tall gets cut off without warning"). A page is a fixed letter sheet that hides whatever runs past its edge.
@@ -27148,7 +27151,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     'break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;overflow:hidden!important}' +
     'html.ha-safari .page:last-of-type{break-after:auto;page-break-after:auto}' +
     '}</style>' +
-    '<script>(function(){try{var ua=navigator.userAgent||"";var isSafari=/Safari\//.test(ua)&&!/Chrome\/|Chromium\/|CriOS\/|Edg\/|OPR\/|Android/.test(ua);' +
+    '<script>(function(){try{var ua=navigator.userAgent||"";var isSafari=/AppleWebKit\\//.test(ua)&&!/Chrome\\/|Chromium\\/|CriOS\\/|Edg\\/|OPR\\/|Android/.test(ua);' +
     'if(isSafari)document.documentElement.classList.add("ha-safari");}catch(e){}})();</script>';
   function applySafariPrintFit(html) {
     if (!html || typeof html !== "string" || html.indexOf('id="ha-safari-print"') >= 0) return html;
