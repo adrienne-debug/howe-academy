@@ -28,6 +28,7 @@ css, pages = {}, []
 def style(c):
     c = re.sub(r"@font-face\{[^}]*\}", "", c); c = re.sub(r"\n+", "\n", c).strip()
     k = "p" + hashlib.md5(c.encode()).hexdigest()[:6]; css[k] = c; return k
+def sooner(b): return re.sub(r"(big [A-Z], then )(little [a-z]), then (the “[a-z] sound” card)", r"\1\3, then \2", b)   # SOUNDSOON: the sound comes before the little letter now
 def add(id, title, subject, body, c, unit=None, stage=None, cards=None, order=0):
     s = style(c); put("pages/%s.html" % id, body.strip() + "\n")
     e = dict(id=id, t=html.unescape(title), s=subject, css=s)
@@ -41,9 +42,9 @@ def subject(unit): return "Shapes" if unit == "shapes_path" else "Math"   # ever
 sys.path.insert(0, folder(os.path.join(PLANS, "build"), "build"))
 import letter, letters4, math_page, shapes
 def lcards(L): return [["Letters", L, "Letter " + L], ["Lowercase", L.lower(), "Little " + L.lower()], ["Letter Sounds", L.lower() + " sound"]]   # deck, card, and what Mom's Day calls it
-add("letter-S", "S says “sss”", "Letters", letter.H, letter.C, unit="letters_path", cards=lcards("S"), order=100 + ord("S"))
+add("letter-S", "S says “sss”", "Letters", sooner(letter.H), letter.C, unit="letters_path", cards=lcards("S"), order=100 + ord("S"))
 for L, q in letters4.Q.items():
-    add("letter-" + L, "%s says “%s”" % (L, q["say"]), "Letters", letters4.page(L, q), letters4.C, unit="letters_path", cards=lcards(L), order=100 + ord(L))
+    add("letter-" + L, "%s says “%s”" % (L, q["say"]), "Letters", sooner(letters4.page(L, q)), letters4.C, unit="letters_path", cards=lcards(L), order=100 + ord(L))
 # Shapes: the Gon family (lesson, story and song, wall strip) goes with every shape whose sides it counts.
 add("gon-family", "Meet the Gon family", "Shapes", shapes.P1 + shapes.P2 + shapes.P3, shapes.C, unit="shapes_path", cards=[["Shapes", s[0]] for s in shapes.S], order=300)
 # Math: the coin lesson, the first ten pages (key=(unit, stage)), then the full set (math/build/rest: p_a to p_j).

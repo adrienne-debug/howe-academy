@@ -421,6 +421,8 @@
 "srOkDo":{"file":"index.html","need":"one","reach":[".studyLog"],"writes":[]},
 "srRows":{"file":"index.html","need":"whole","reach":[".studyBack",".studyLog","whole:keys"],"writes":[]},
 "srSetFloor":{"file":"index.html","need":"shared","reach":[".studyReview"],"writes":["set mastery/studyReview/floor"]},
+"ssoFace":{"file":"index.html","need":"one","reach":["[masteryKid]"],"writes":[]},
+"ssoSettings":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]"],"writes":["update mastery/<v>_settings"]},
 "stApplyResults":{"file":"index.html","need":"one","reach":["[kid+\"_custom_items\"]","[kid]"],"writes":["update mastery/<v>","update mastery/<v>_custom_items"]},
 "stRecs":{"file":"index.html","need":"one","reach":["[kid+\"_spelltests\"]"],"writes":[]},
 "stpPlanFor":{"file":"index.html","need":"one","reach":[".history","[kid]"],"writes":[]},

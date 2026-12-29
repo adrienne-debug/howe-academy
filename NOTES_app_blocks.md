@@ -4183,3 +4183,12 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   "👉 Find it!" cards have no picture space, so nothing plays while one is being answered.
 - For Dad's page: `lsnMomOk()` is the only gate. It would need his own (`_kioskD()`) there, and `lsnMomDayHtml()` called on his page. Not built.
 - Tests: `test_lessons.js`.
+
+## SOUNDSOON — 🔊 each letter's sound card soon after its name (2026-12-28)
+- Her "yes each sound letters card". A letter's name is known when its big card is out of learning (shown 5 days) and has been right since (`ssoKnows`).
+- A sound only takes a place that is opening in that drill's save, turn about with the next letter, inside the deck's own "new cards at a time"
+  (`ssoAfterScores`, after GATESTART in the drill's Save and the paper drill's). Never more new cards; nothing passed off changes.
+- A year of drills, every answer right, Letters Path alone: first sound on drill day 11 (was 115), last big letter 76 (was 43), little letters start 80 (was 49),
+  every sound started by 91 (was 160), all three stages learned about two weeks sooner; at most 3 new cards a day (was 4).
+- Stages 1 and 2 only, never on a custom path. Stage 3 starts what is left. The old order: `kidStage/<kid>/soundsLast` = true, on the kid's row in Units.
+- The card shows "Aa" until the little letter is passed off (`ssoFace`). Tests: `test_sounds_soon.js`.
