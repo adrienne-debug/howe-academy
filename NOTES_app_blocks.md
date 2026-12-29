@@ -4714,6 +4714,7 @@ that is on and feeds the drill).
 - Fixture `test_fixtures/lib78_out.js`; `lib56_math_out.js` and `test_page_turns.js` take it out first;
   `algebra_steps_out.js` looks past it. Test `test_lib78.js`.
 - Not built: harder word problems on the plain daily page; a tablet or paper look by a person.
+
 ## PCGATE · a parent's-choice topic goes in only after a parent has seen its cards and said yes
 
 Her rule 2026-12-28: "those should never go in unless a parent has actually seen them and said, yes, please add. And
@@ -4749,3 +4750,25 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
   (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
   child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
   Another such card joins by adding its exact name to PCG_OPTIONAL.
+
+## USSTART · United States history starts from the 🌱 button and Set up school (7th and 8th grade)
+
+Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history starting without a mom opening it first).
+- Why it was left out: the unit's cards are in `us.js` (lazy), fetched only for a family that had the unit, so every reader
+  of `STARTER_UNITS.us_path()` saw a shell and skipped it.
+- Block in index.html right after GRADE78_END (prefix `uss` / `USS_`). `USS_AT` puts Stage 11 for "7" and "8" on GST_AT (key
+  `us`). The file is fetched when Mom's button, the feed list or Set up school looks at a 7th or 8th grader not in the unit
+  (`ussWarm`), and a tap before it lands waits for it (`gruGo` wrap; shows the button's own "Starting…", which Set up school
+  polls). `ufAfterDrill` waits for it too when the feed is on. No internet: the rest starts, the row says so.
+- Stage 16 (a parent's choice) is never a start (GRADE78's gs78Open would drop it); its cards go in only through PCGATE.
+- Stay-in cards: Jim Crow laws is a Stage 11 card, and PCGATE gives no Leave out button for a card the child holds. So the row
+  under the button (and one box on the survey's plan screen) shows the stay-in cards of the starting stage BEFORE the tap,
+  from PCG_OPTIONAL by typeof. Family has the unit → `pcgLeave`. Family does not → kept in `ussOut` (memory) and put on the
+  record the button creates (`ussTap`, read by a wrap of STARTER_UNITS.us_path during the tap only), at
+  `unitStudies/us_path/pcgOut/<kid>/<card key>`, so PCGATE's `_ustApply` wrap leaves the card out.
+- Fixture `test_fixtures/us_start_out.js`; `grade78_out.js` and `pcgate_out.js` take it out first. Test `test_us_start.js`
+  (stand-ins for the loader and for PCGATE's list and doors; it checks the stand-in list against PCGATE's own line).
+- SVM_NOSTART no longer names "us". Placement: still no check (PLC_NOCHECK). Family: world, unchanged.
+- Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
+  feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
+  the tap; grades below 7th still start the unit from the Units tab.

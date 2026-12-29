@@ -9,6 +9,7 @@
 "use strict";
 function out(s) {
   const A = "// PCGATE_START", B = "// PCGATE_END\n";
+  s = require("./us_start_out.js").out(s);   // 🇺🇸 USSTART (2026-12-28) asks for this block's stay-in list and doors by name: taken out with it
   const a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("pcgate_out: the PCGATE block is not found once");
