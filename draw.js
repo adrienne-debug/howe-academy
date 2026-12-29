@@ -11,7 +11,8 @@
 //     🪣 tap-to-fill, undo / redo, 🗑 clear (asks first), ⬅️ back to Kids' Corner. A little kid (kcLittle) gets big icon-only
 //     buttons and 10 colours; nobody needs to read. No sound.
 //   · THE ENGINE — coloring.js from Adrienne's coloring app (~/Desktop/coloring-app, CONTRACT.md), copied VERBATIM inside kcdEngine()
-//     except its last line: it returns {create} instead of setting window.Coloring, and nothing runs until the first board is made.
+//     except its last line: it returns {create} instead of setting window.Coloring, and nothing runs until the first board is made —
+//     and the lines marked "NBTCOLOR": a board can say what the last stroke was and draw it again (nbcolor.js, coloring a notebook page).
 //     A blank page has one region (the whole sheet), so just before each fill tap kcdRegionAt() works out the patch the finger is
 //     in from what is drawn so far (a paint bucket) and the engine fills that.
 //   · AUTOSAVE — the unfinished page, per kid, on this device (IndexedDB ha-kcdraw / wip / <kid>, through a hidden blank frame: the app
@@ -198,6 +199,7 @@ function kcdEngine(){
     var ptrs = new Map(), ignored = new Set(), gesture = null;
     var penDown = false, lastPen = -1e9;
     var stroke = null, raf = 0, destroyed = false;
+    var quiet = false, last = null;                            // NBTCOLOR: drawing saved work again · the last finished stroke's points
 
     function emit(name) {
       var l = listeners[name]; if (!l) return;
@@ -242,6 +244,7 @@ function kcdEngine(){
 
     // ---------- undo ----------
     function pushUndo(x, y, img) {
+      if (quiet) return;                                       // NBTCOLOR
       redoStack.forEach(function (e) { mem -= e.img.data.length; });
       redoStack = [];
       undoStack.push({ x: x, y: y, img: img });
@@ -459,7 +462,8 @@ function kcdEngine(){
         pushUndo(R.x0, R.y0, before);
       }
       stroke = null;
-      if (R) emit('change');
+      last = R ? st.pts : null;                                // NBTCOLOR
+      if (R && !quiet) emit('change');
     }
     function cancelStroke() {
       var st = stroke; if (!st) return;
@@ -516,7 +520,7 @@ function kcdEngine(){
       }
       pctx.putImageData(img, bx0, by0);
       pushUndo(bx0, by0, before);
-      emit('change');
+      if (!quiet) emit('change');
       return true;
     }
 
@@ -739,6 +743,19 @@ function kcdEngine(){
         undoStack = []; redoStack = []; listeners = {};
         paint.width = live.width = lines.width = mask.width = 0;
       },
+      // NBTCOLOR (nbcolor.js): the last stroke's points, once · saved work drawn again with no undo step and no change event
+      takeStroke: function () { var p = last; last = null; return p; },
+      again: function (fn) { abortGesture(); quiet = true; try { fn(); } finally { quiet = false; last = null; } },
+      wipe: function () { abortGesture(); pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, W, H); undoStack = []; redoStack = []; mem = 0; },
+      strokeAt: function (pts) {
+        if (!pts.length) return;
+        stroke = { id: -1, ptype: 'again', tool: tool, rgb: rgb.slice(), w: sizePx(tool), r: null, pts: [], ps: pts[0].p, len: 0,
+          region: (stayIn && rid) ? regionAt(pts[0].x, pts[0].y) : -1, bristles: tool === 'paint' ? makeBristles() : null, rect: null, dirty: [] };
+        pts.forEach(function (q) { addPoint(q.x, q.y, q.p); });
+        endStroke();
+      },
+      fillAt: fillAt,
+      paintCanvas: function () { return paint; },
       // extras (not in the contract; handy for tests / debugging)
       _debug: function () {
         return { scale: vs, fit: fitS, tx: vtx, ty: vty, mem: mem, undo: undoStack.length, redo: redoStack.length, mode: mode, tool: tool, size: size, px: sizePx(tool), stroking: !!stroke };

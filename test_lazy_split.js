@@ -42,6 +42,8 @@ const SPLITS = {
   "bookset.js": { name: "bookset", sentinel: "bksOpen", locals: [] },
   // 🎨 draw.js — Kids' Corner's Draw page and My Art shelf (her ask 2026-11-30): new code, born lazy (KCDRAW is its door)
   "draw.js": { name: "draw", sentinel: "kcdOpen", locals: [] },
+  // 🎨 nbcolor.js — coloring a notebook page on the tablet (her ask 2026-12-28): new code, born lazy (NBTCOLOR is its door)
+  "nbcolor.js": { name: "nbcolor", sentinel: "ncoOpen", locals: [] },
   // 🎲 raceboard.js — the printed Race to 100 board game (slice 11 of PLAN_number_sense_2026-11-25): new code, born lazy (RACEBOARDBTN is its door)
   "raceboard.js": { name: "raceboard", sentinel: "raceBoardHtml", locals: [] },
   // ❤️ health.js — the Health page: 📋 Today and a page per person (slice 1 of PLAN_health_category_2026-11-17): new code, born lazy (HEALTHDOOR is its door)

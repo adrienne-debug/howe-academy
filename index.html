@@ -10722,6 +10722,7 @@ function haLazyReady(name){
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
   if(name==="raceboard") return typeof raceBoardHtml==="function";   // 🎲 RACEBOARD (raceboard.js: the printed Race to 100 board game)
+  if(name==="nbcolor") return typeof ncoOpen==="function";   // 🎨 NBTCOLOR (nbcolor.js: coloring a notebook page)
   /*HPG*/ /* ❤️ HEALTHPAGE (health.js: the Health page) */ if(name==="health") return typeof hpgRender==="function";/*HPG_*/
   return false;
 }
@@ -62247,6 +62248,7 @@ function nbtShowPage(){
   try{ HA_LS.setItem(v.key,String(v.page)); }catch(e){}
   nbtAnsFollow(); nbtShowAns();
   nbtAcDraw();   // NBT_AUTOCHK: this page's circles
+  if(typeof nbtColorPage==="function") nbtColorPage(v);   // 🎨 NBTCOLOR: this page's color
   if(typeof nbtFocusOn==="function"&&nbtFocusOn()) nbtFocusFit();   // 🔍 NBTFOCUS: the new page's sections
   nbtBarRender();
 }
@@ -62288,6 +62290,7 @@ function nbtWatchFit(){
 }
 function nbtClose(){
   clearTimeout(_nbtAutoT); _nbtAutoT=null;
+  if(typeof ncoClose==="function") ncoClose();   // 🎨 NBTCOLOR: an open coloring screen saves its color first
   const go=()=>{ try{ if(_nbtRO) _nbtRO.disconnect(); }catch(e){} _nbtRO=null; const ov=document.getElementById("nbt-view"); if(ov) ov.remove(); nbtView=null; };
   if(nbtView&&nbtView.dirty) nbtSave();   // NBTINKSAFE: queued and noted in the notebook's 📮 outbox — the ✕ never waits for Wi-Fi
   go();
@@ -62329,6 +62332,7 @@ function nbtBarRender(){
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
       (typeof nbtPenBar==="function"?nbtPenBar(v,btn):btn("✏️","nbtTool(\'pen\')",v.tool==="pen"))+   // NBTPENCOLOR
+      (typeof nbtColorBtn==="function"?nbtColorBtn(v):"")+   // 🎨 NBTCOLOR: color this page
       btn("🩹 Erase","nbtTool(\'erase\')",v.tool==="erase")+
       btn("↩︎ Undo","nbtUndo()")+
       btn("🧽 Clear","nbtClear()")+
@@ -62357,6 +62361,7 @@ async function nbtLoadInk(){
   try{ if(db){ const s=await db.ref(nbtInkPath(v.kid,v.wk,pg)).once("value"); const d=s.val();
     if(nbtView!==v||v.page!==pg) return;
     nbtInkMerge(v,nbtInkRead(d));   // NBTINKSAFE: the saved strokes + anything written here since that isn't saved yet
+    if(typeof nbtColorGot==="function") nbtColorGot(v,pg,d);   // 🎨 NBTCOLOR: the page's color, from the same read
     nbtTodayInked(v,pg,v.strokes.length>0); } }catch(e){}   // NBT_TODAY: this page's ✓ from what was just read
   nbtFitCanvas(); nbtPaint(); nbtBarRender();
 }
@@ -63594,6 +63599,36 @@ async function nbtFocusGo(d){
 function nbtFocusBtn(v,btn){ return btn(nbtFocusOn()?"📄 Whole page":"🔍 Close up","nbtFocusToggle()",nbtFocusOn(),true); }
 function nbtFocusWhere(v){ const S=v._fSteps||[]; return S.length>1?("Part "+((v.fStep||0)+1)+" of "+S.length+" · "):""; }
 // NBTFOCUS_END
+// NBTCOLOR_START — 🎨 Color: a child fills in and colors the notebook page they are on, on the tablet (Adrienne 2026-12-28: "they would be
+// able to like fill in and color the different ways, kind of like we have on the kids pages … or they could just color with the
+// different pencils and stylus that they have, so they could actually decorate their notebook pages"). This block is the door; the
+// coloring screen is nbcolor.js (NBTCOLORPAGE, lazy), on the board Kids’ Corner already has. One button in the notebook's bar, on every
+// page and look. The color is a sheet of its own between the page and the writing, saved at notebookWork/<kid>/<week>/<page>/c (and its
+// shapes at …/r), never with the writing at …/s: it can't cover or erase an answer, and it never ticks a page as done. Read with
+// the page's writing in the one read nbtLoadInk already makes; a page with no color loads nothing more. Test: test_nbt_color.js.
+HA_LAZY_FILES.nbcolor="nbcolor.js"; HA_LAZY_NEEDS.nbcolor="draw";
+function nbtColorBtn(v){ return (!v.ink||!v.ready||nbtWfLocked(v,v.page))?"":'<button onclick="nbtColorOpen()" style="min-height:44px;padding:7px 14px;border-radius:11px;border:2px solid #f59e0b;background:#fffbeb;font-size:15px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F3A8} Color</button>'; }
+function nbtColorOpen(){
+  const v=nbtView; if(!v||!v.ink||!v.ready||nbtWfLocked(v,v.page)) return;
+  haLazyLoad("nbcolor").then(()=>{ if(nbtView===v&&typeof ncoOpen==="function") ncoOpen(); }).catch(()=>{ if(typeof gwShowToast==="function") gwShowToast("Coloring didn’t open. Check the Wi-Fi and try again."); });
+}
+// the page's record was read: what is saved, plus anything colored here that isn't saved yet
+function nbtColorGot(v,pg,d){
+  const c=(d&&d.c)||{}, r=(d&&d.r)||{}, was=(v.nco||{})[pg]; if(!was&&!Object.keys(c).length) return;
+  if(typeof ncoS!=="undefined"&&ncoS&&ncoS.v===v&&ncoS.pg===pg) return;   // being colored right now
+  const D={ops:Object.keys(c).filter(k=>typeof c[k]==="string").sort().map(k=>({id:k,s:c[k]})),R:Object.assign({},r),srv:{},srvR:{}};
+  D.ops.forEach(o=>{ D.srv[o.id]=1; }); Object.keys(r).forEach(h=>{ D.srvR[h]=1; });
+  if(was){ D.ops=D.ops.concat(was.ops.filter(o=>!was.srv[o.id]&&!D.srv[o.id])); Object.assign(D.R,was.R); }
+  v.nco=v.nco||{}; v.nco[pg]=D; nbtColorPage(v);
+}
+// the page on screen shows its own color, and never the last page's
+function nbtColorPage(v){
+  const cv=document.getElementById("nbt-color"), D=(v&&v.nco||{})[v&&v.page], on=!!(D&&D.ops.length);
+  if(cv&&(!on||(cv.getAttribute("data-sig")||"").split("|")[0]!==String(v.page))) cv.remove();
+  if(on) haLazyLoad("nbcolor").then(()=>{ if(nbtView===v&&typeof ncoShow==="function") ncoShow(v,v.page); }).catch(()=>{});
+}
+// NBTCOLOR_END
+// ⇢ nbcolor.js: NBTCOLORPAGE
 
 // NBTDATE_START — 📅 the notebook page shows today's date while the lessons stay where the child left off (Andrew's ask
 // 2026-12-13: "I would like the date and everything to be correct with what date it is … the content not moving ahead and the
