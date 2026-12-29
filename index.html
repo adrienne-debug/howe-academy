@@ -76934,7 +76934,7 @@ if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
 //   · NOTHING IS LOST on the day this starts: mwBegin (one device, once a child) counts what was already passed as learned.
 // Saved, only here: notebookSettings/<kid>/mathWork = { on, base:{<skill>:date}, weeks:{<week>:{on,d:{<date>:[…]}}}, live:{<date>:[…]},
 // marks:{<date>:{at,by,r:[…]}}, moved:{<skill>:date}, wait:{<skill>:n}, how }. No mathwork.js (offline, first visit) → the app as before.
-HA_LAZY_FILES.mathwork="mathwork.js";
+if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.mathwork="mathwork.js";
 function mwLib(){ return (typeof window!=="undefined"&&window.HoweMathWork)||null; }
 function mwArr(v){ return (Array.isArray(v)?v:Object.values(v||{})).filter(Boolean); }
 function mwItems(kid){ return mwArr((typeof masteryData!=="undefined"&&masteryData&&masteryData[kid])||[]); }
