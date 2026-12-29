@@ -204,7 +204,9 @@ console.log("\n── sprints: every shape skill comes in the speed form, so not
 // SHAPESANG (2026-12-24): + stage 6, Measuring angles (58 cards, 23 families → 24 unit rounds)
 // GEOVOL (2026-12-25): + stages 7–10 (six more Shapes names, the Shape Families deck: 16 more families → 40 unit rounds). Their cards
 // carry no strand, so the rule leaves them where they are (the whole-unit round below keeps the 10 and these 6).
-ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 40, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
+// GEOM78 (2026-12-28): + stages 11–20 (19 more Shapes names, 37 more families → 77 unit rounds). No strand either, so the whole-unit
+// round below keeps those 19 too (10 + 6 + 19 = 35).
+ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 77, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
 ok("every kid (Shapes only, number only, both, neither): the drill pool, 🗣 Mom says, both sprint pages, every unit's speed rounds and the 🔮 estimates are the baseline's, byte for byte",
   Object.keys(KIDS).every(k => JSON.stringify(LS[k]) === JSON.stringify(BS[k])), Object.keys(KIDS).filter(k => JSON.stringify(LS[k]) !== JSON.stringify(BS[k])));
 ok("the sprint readers give the SAME array back for a Shapes kid", vm.runInContext("(()=>{ const a=masteryData.sh3, r=unitSprintRounds, u=unitStudies.shapes_path; const rs=[{label:'All Shapes',cards:u.decks[0].cards,whole:true}];" +
@@ -217,7 +219,7 @@ ok("the rule IS live for a Shapes kid's sprints (if flat shapes lost the speed f
     "  const offKid=nsSprintItems('off',masteryData.off)===masteryData.off;" +
     "  return {mixedOut, emptyKept:fo===flatOnly, rounds:ro.map(x=>x.label+':'+x.cards.length), offKid}; }" +
     " finally{ NS_STRAND_FORMS.flat=keep; _nsgMap=null; } })()", NEW.dev.ctx);
-  return JSON.stringify(r.mixedOut.slice().sort()) === JSON.stringify(["Cone", "Cube", "Cylinder", "Decagon", "Heptagon", "Nonagon", "Pyramid", "Sphere"]) && r.emptyKept && r.rounds.join() === "All Shapes:16" && r.offKid; })());
+  return JSON.stringify(r.mixedOut.slice().sort()) === JSON.stringify(["Cone", "Cube", "Cylinder", "Decagon", "Heptagon", "Nonagon", "Pyramid", "Sphere"]) && r.emptyKept && r.rounds.join() === "All Shapes:35" && r.offKid; })());
 
 console.log("\n── the rule itself ──");
 const FORMS = NEW.dev.get("NS_GAME_FORMS"), SURF = NEW.dev.get("NS_SURFACE_FORMS");

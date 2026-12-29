@@ -12,8 +12,9 @@
 //   6. the notebooks: the Art page in the Pre-K / K, Lucy's and the library notebooks — only from the child's own cards
 //   7. the fixture: test_fixtures/art_path_out.js takes ARTPATH out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const A78 = require("./test_fixtures/art78_out.js");   // 🖼️ ART78 (2026-12-28, test_art78.js) adds the 7th–8th grade stages from inside these two blocks: taken out first, so this file tests the path as it was built
+const HTML = A78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = A78.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/art_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

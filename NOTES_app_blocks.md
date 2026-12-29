@@ -2178,6 +2178,33 @@ into `control_chain.js`, "2026-12-24u").
   (GRADEUNITS) reads those two today and pins its first-day card count, so that list is its own thread's to change.
 - Writes: none in the block. Not on the one-tap start buttons or the weekly unit feed (those threads own their lists).
 
+## ART78
+
+(New block, 2026-12-28, the last thing inside ARTPATH.) Adrienne 2026-12-28: 7th–8th grade notebooks done the way 3rd–4th and
+5th–6th were ("let's get that rolling"). Piece 17 of the 7th–8th build list: "New stages on the Art Path. 1900s art. Many
+pictures from then are not free to use, so the choice of pictures is limited". The check's finding: "Art ends at the 1800s".
+Test `test_art78.js`; fixture `test_fixtures/art78_out.js` (`out` and `nb` cut the two blocks by their marks; opted into
+`control_chain.js`, "2026-12-28"). `test_art_path.js` reads the tree through the fixture, so it still tests the path as built.
+
+- **Six stages, 16 to 21, in the path's own four decks** (no new deck, no new unit): 16 Modern art: new ways to see (18 Art
+  Words) · 17 Famous pictures: a new century (5) · 18 Famous pictures: shape and color set free (6) · 19 Famous pictures: America
+  in paint and photographs (6) · 20 Art since 1945 (16 Art Words) · 21 Artists to know: the 1900s (16 Artists cards, no picture).
+  84 new cards. **Nothing below stage 16 changes**: the rows are pushed onto ART_WORDS / ART_SETS (ART78DATA, the same text in
+  notebooks.js NB_ART78), so every old card keeps its name, back, stage and order number.
+- **Free to use, by a rule the test checks.** A picture row carries `free`: `"old"` = the maker died in 1955 or before AND the
+  picture was made in 1930 or before (15 pictures); `"usgov"` = made for the United States government (Migrant Mother, The
+  Tetons and the Snake River). Each file's page at Wikimedia Commons was read on 2026-12-28 and carries a public-domain tag;
+  each address was fetched. `v: "photo"` marks a photograph: its Artists card asks "Who took the photograph …?" (`_artWhoQ` is
+  wrapped; the older cards read as they did).
+- **Left out because they are not free to use**: every picture by Picasso, Dalí, Kahlo, Rivera, O’Keeffe, Hopper, Lawrence,
+  Bearden, Pollock, Rothko, Warhol, Lichtenstein, Calder, Escher, Frank Lloyd Wright and Maya Lin. They are Stage 21's
+  question cards with no picture; the notebook page sends the child to look one up. Also left out on purpose: The Kiss (Klimt)
+  and The Dream (Rousseau), free to use but not chosen for a family notebook.
+- **The record**: `STARTER_UNITS.art_path` is wrapped: the path's own record, then `starterVer` 2 and a longer description. A
+  family that has the path gets the stages through ＋ Add the new stages (STARTERUP). **The grade starts are not touched** (7th
+  and 8th still start at stage 12); the 7th–8th one-tap start is another block's.
+- Writes nothing.
+
 ## COLORSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move
@@ -2337,6 +2364,39 @@ taxes, investing, insurance and risk, unit price and scams missing or one card d
 - Not done: the Lesson guide line on the library guide still says "needs and wants up to borrowing"; a child on Stage 18 with
   the shared cards also gets the Ratios and percents notebook page (those cards are that page's); not seen on real paper or a
   tablet; Burris / DeWalt copies.
+
+## MONEY78
+
+🎓 Money Path stages 21–24, **money for teens** (Adrienne 2026-12-28, the 7th–8th grade build, piece 16 of its list: careers
+and pay, credit scores, comparing loans, contracts. The check found the path already reached most 8th grade standards, with
+0 cards on credit scores and 0 on careers).
+
+- index.html **MONEY78** (right under MONEY56_END): `MON_STAGES.push` of four stages in the **Money** flip deck, 92 cards:
+  21 **Careers and pay** (25), 22 **Credit and credit scores** (22), 23 **Comparing loans** (23), 24 **Contracts** (22).
+  Topics = the 8th grade end of the national personal finance standards (schooling and skills change earnings; why people
+  use credit and why rates differ; working out a loan's cost) plus a head start on two 12th grade topics a teen meets early
+  (credit reports and scores, what signing a contract means). Only a university's summary page of the standards opened from
+  the cloud. No wage, rate, score range, age, law or company name is on a card.
+- Names start with the stage's words (`MNY78_PRE`, joined into `MSN_PRE`): "Careers: ", "Credit: ", "Loans: ", "Contracts: ".
+  Number backs are worked out from the card's own numbers (21 number cards). No `$`, `.` or `%` in a name.
+- **Credit and place:** stages 1–20 and their cards are not touched. `money_path` is **starterVer 5**; a family that has the
+  path taps ＋ Add the new stages (STARTERUP): 92 card writes + 4 stage writes, nothing under `kidStage` or `mastery`. In a
+  freshly built record the shared Ratios and Percents deck (MONEY56) is numbered 92 higher, since it counts on from the last
+  Money card; a family's stored copy is not rewritten.
+- Nothing is shared with another unit yet. The 7th–8th Proportions and percents piece (simple interest) and the Civics and
+  economics unit were being built at the same time; twin cards, if any, go to the shared credit table (the 7th–8th thread).
+- Notebook (notebooks.js **NB_MONEY78**, right under NB_MONEY56; no hook-up line of its own, no new page, no new kind of
+  box): adds the four stages to `MS_PRE`, `M5_PRE` (so the In your own words box finds them) and `MS_TALK`, and wraps `msAsk`
+  (a week and a year of pay; a credit card bill not paid in full; two loans for the same amount, 12 against 24 months; a
+  phone contract ended early). Amounts of a thousand or more print with a comma. A child whose newest stage is 20 or lower
+  gets the page exactly as before.
+- The places that build from the unit list: family (measure), survey row (Math) and the page tag "Money sense" are the
+  path's own and unchanged; the 7th–8th library notebook prints the page like every band. Grade starts are the shared
+  piece's (GRADE78): suggested 7th = stage 16, 8th = stage 18. No placement check covers money past coins.
+- Tests: `test_money_78.js`; fixture `test_fixtures/money_78_out.js` (`out` and `nb`), which `money_56_out.js` calls first;
+  `test_money_56.js` takes it out at load.
+- Not done: not seen on real paper or a tablet; the library guide line still says "needs and wants up to borrowing";
+  Burris / DeWalt copies.
 
 ## CALENDARPATH
 
@@ -2540,6 +2600,44 @@ have credit for what they have done"). Test `test_read56.js`; fixture `test_fixt
   The 6th-grade notebook (generateLincoln) had no Story words page: two marked lines add `r56ThemePage` after the Spelling
   page and `r56ThemeParent` to the Companion, only when the child has Story Words cards. Ellis's notebook still has none.
 - **Writes**: none. A family's copy gets the stages by ＋ Add the new stages (216 record writes, no kid write).
+
+
+## READ78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build: the same steps as 3rd–4th and 5th–6th,
+lower-level gaps included, "let's get that rolling" (the build list's piece 8 = reading skills for 7th–8th as more stages of
+the Story Words Path, the notebook page following). Rules that shape it: 2026-12-18 (everything in the notebook comes from a
+unit that is on and feeds the drill) and 2026-12-24 ("make sure current families have credit for what they have done").
+Test `test_read78.js`; fixture `test_fixtures/read78_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-28r"; `read56_out.js` runs it first, and `test_read56.js` checks the tree with it taken out).
+
+- **Basis**: the Common Core reading standards for grades 7 and 8 (literature 6 dramatic irony through point of view, 7 a
+  text against its film, 9 new stories drawing on old ones; informational text 6 answering the other side, 8 sound reasoning
+  and relevant, sufficient evidence, 9 two texts that disagree on fact or interpretation). Written from memory of the
+  standards on 2026-12-28; they were not reopened.
+- **Stages** (after Stage 22, same unit, same "Story Words" deck, 162 cards ordered after the 428 the deck had):
+  23 Foreshadowing, flashback and suspense · 24 Irony · 25 Symbols and allusions · 26 Arguments and counterclaims ·
+  27 Weak reasoning · 28 Book against film. No lower stage was needed: the check found foreshadowing and flashback at
+  Stage 16 (kept there) and nothing missing below.
+- **Texts**: nine own texts (`R78_TEXTS`), 150 to 180 words (the poem sixteen lines): two stories, a play scene, a poem, an
+  argument, two letters that disagree, a speech and a letter with weak reasoning, one scene as novel and as film notes. Each
+  text belongs to ONE skill (`sk`), and every word on it that has a question in `R78_ASK` is a card. No quote marks or
+  apostrophes in a text (card names hold the titles). Three real studies are mentioned, looked up 2026-12-28:
+  Seattle high schools' later start (Dunster and others, Science Advances 2018: about 34 minutes more sleep, grades in a
+  science class up), Fairfax County, Virginia (Journal of Clinical Sleep Medicine 2020: lower crash rate among 16 to 18
+  year old drivers after the later start), and phone bans in English schools (Beland and Murphy, LSE 2015: test scores up,
+  most for low-achieving students). The texts say no more than that. Her read of the texts is still owed.
+- **Record**: `starterVer` 4 → 5; a family's copy gets the stages by ＋ Add the new stages (169 record writes, no kid write).
+- **Drill card**: `stwText` and `stwVis` are wrapped once more; these texts draw at 14.5px in a 600px card.
+- **Notebook** (`NB_READ78`, right after `NB_READ56_END`): wraps `swWeek`, `swBody`, `swKey`. One card of Stages 23–28 and
+  the Story words page shows one longer text with its own asks (`R78_PQ`, by the same words the cards go by), then this
+  week's Read and answer passages (one ask each), then a last box: lines to sort the child has cards for, a book and its
+  film, an argument met this week, or a book being read. Every third week it looks back to the page the earlier cards make.
+  The page budget (`R78_H`, `r78Week` room) was measured in Chrome on 660 pages (7th–8th library, 1st-grade and 6th-grade
+  notebooks); a text that changes length needs that measured again.
+- **Left for others**: grade starts (suggested 7th = Stage 23, 8th = Stage 26) belong to the shared 7th–8th thread; the
+  missed-card block (MISSBACK) does not yet know these skills by name; the older-kid look (PR 1123) was not touched. New
+  parts on the page for that look: `.r78-b` (page body), `.r78-sort`, `.r78-film`, `.r78-argue`, `.r78-book` (last boxes).
 
 ## STAGEFRONT
 
@@ -2816,6 +2914,45 @@ notebooks.js `NB_BEFOREALG` (right after `NB_FRACPATH_END`), test `test_before_a
 - **Left for the 5th–6th thread** (its lists): GST_AT row, one-tap and weekly feed, PT_BAND, Today's math decks, SAME_CARDS.
 - **Not done**: two-step equations on paper (the page keeps to one step), negative-number arithmetic (the ratios, percents and
   negative numbers unit), a real device check.
+## ALGSTEPS
+
+🧩 Algebra steps: the Before Algebra Path goes on through 7th and 8th grade, with square numbers and square roots in front as
+the 5th–6th catch-up (Adrienne 2026-12-28, the 7th–8th readiness check's build list, piece 2: the same steps as 3rd–4th and
+5th–6th, lower-level gaps included, "let's get that rolling"). index.html `ALGSTEPS` (right after `BEFOREALG_END`), notebooks.js
+`NB_ALGSTEPS` (right after `NB_BEFOREALG_END`), test `test_algebra_steps.js`, fixture `test_fixtures/algebra_steps_out.js`
+(`before_algebra_out.js` calls it first).
+
+- **Stages** 11–17 on `before_algebra_path`, starterVer 1 → 2 (a family's copy gets them by Mom's ＋ Add the new stages; no kid's
+  list is written). 11 Square numbers and square roots (5th–6th, the catch-up) · 12 Like terms with negatives · 13 Two-step
+  equations · 14 Solving inequalities (7th) · 15 Exponent rules · 16 Scientific notation · 17 Numbers that never end (8th).
+  Nothing that was there moves: the new cards are ordered after every card the unit had.
+- **Deck** of its own, "Algebra Steps" (flip, two new cards at a time), 230 cards, added as the record's last deck so no deck
+  index moves.
+- **Shared cards**, all Math Fluency stage 8's own on "Math Facts", read from `_mfpCards()` by `ALS_SHARE`: 13² 14² 15² and
+  √1 … √225 (stage 11), 10⁻¹ 10⁻² 10⁻³ (stage 15), ∛1 … ∛125 (stage 17). 26 cards; one the path already holds is not taken again.
+- **Answers are worked out, not typed**: `alsSolve` (an equation's whole-number answer from −60 to 500), `alsCalc` (a line with
+  the root of a square number), `alsExpr` / `alsLin` (an expression added up from its own terms), `alsPlain` / `alsSci` (the
+  decimal point moved digit by digit, nothing rounded), `alsDec` (long division: ends or repeats). An inequality's side is found
+  by trying the next number up, so a flipped sign is never typed. Only rules in words are typed.
+- **Names**: no `. / # $ [ ]` (a decimal point in a name is `․`, U+2024) and no `<`. "Less than" is in words on the card and its
+  back; an inequality in a name uses `>`, `≥` or `≤`.
+- **Pictures** `ALSDRAW` (the same text in both files): `alsLineSvg(lo, hi, at, closed, dir, w)` (a number line; `at` null = a
+  bare line for the child), `alsDotsSvg(n, w)`, `alsDraw(spec, w)`. `ALS_PICS[name]` = `["nline", lo, hi, at, closed, dir]` or
+  `["dots", n]`. The line writes only the numbers under it.
+- **On the record**: `gradeStart` gains "7" (stage 11) and "8" (stage 15); the grade starts table wins when it has a row. Family,
+  flow and Lincoln's hook-up row are BEFOREALG's, unchanged.
+- **Drill lines** (two of its own): the picture line right after BEFOREALG's, and a clause on the `_learnFlip` line right after
+  BEFOREALG's plus a note at its end. The fixture removes them by substring.
+- **Notebook page**: the same "Before algebra" page and tag. `NB_ALGSTEPS` adds fourteen kinds to `BFN_KINDS` (sqn, sqr, sqb,
+  like2, eq2, ineq2, exm, exd, exw, sci, scib, scis, irr, near), the deck to `BFN_DECKS`, and stands in front of `bfnKind` and
+  `bfnBox` for its own deck and kinds only, so every notebook that prints the page (library, Lincoln's) gets the boxes with no
+  new call. Paper keeps to whole-number answers above zero and inequalities that do not flip.
+- **Shared lists it joined** (one entry each): MISSBACK's "Giving trouble" deck list (`UP`) and LOOKBACK's `LBK_ASKED` and
+  `LBK_LABEL` ("Algebra").
+- **Left for the 7th–8th thread** (its lists): the grade starts row and one-tap, weekly feed, the "7-8" pages-a-day row, Today's
+  math decks, placement rungs, SAME_CARDS.
+- **Not done**: equations with the letter on both sides (8th grade), negative answers and flipped inequalities on paper, a
+  one-box page looks thin for stages 12 and 14, a real device check.
 ## GEOVOL
 
 🧊 Geometry, volume and data: the Shapes Path and the Measure and Graphs Path grow up to 5th–6th grade, with the lower stages
@@ -2851,6 +2988,31 @@ add those to the units and make sure all is hooked up to the lower subjects that
   families; a look on a real tablet.
 - Tests: `test_geo_vol.js`; fixture `test_fixtures/geo_vol_out.js` (called first by `measure_up_out.js` and `shapes_ang_out.js`;
   the older Shapes and Measure tests take it out at load).
+
+## CHANCEDATA
+
+🎲 Chance and data: the Measure and Graphs Path grows up to 7th–8th grade, with the two lower stages it leans on (Adrienne
+2026-12-28, the 7th–8th readiness list, piece 4: the same steps as 3rd–4th and 5th–6th, lower-level gaps included; her rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill).
+
+- index.html **CHANCEDATA** (right under GEOVOL_END, inside STARTER_UNITS). It edits no other line: it wraps the registry row
+  (`STARTER_UNITS.measure_path`), `meaPic` and `meaVis`. Nothing in it writes.
+- **Measure and Graphs Path**, starterVer 4 (`CHD_STAGES`), 182 cards, all in the path's own `Graphs` deck (the drill already
+  draws that deck's pictures and flips its cards; a new deck would have meant editing two shared drill lines):
+  22 Chance words (3rd–5th catch-up: impossible … certain, chance as a fraction on spinners and marble bags) · 23 Quartiles and
+  box plots (6th catch-up: quartiles, interquartile range, reading a box plot, mean absolute deviation) · 24 Probability (7th) ·
+  25 Two things at once (7th: counting outcomes, two coins, coin and number cube, two number cubes) · 26 Sampling (7th) ·
+  27 Comparing two groups (7th: two dot plots, two box plots) · 28 Scatter plots (8th: association, outlier, line of best fit) ·
+  29 Two-way tables (8th: cells, totals, percent of a row).
+- Every back with a number is worked out from the card's own numbers or picture (`chdFr`, `chdFive`, `chdMad`, and the
+  generators inside `CHD_STAGES`). Quartiles leave the median out of both halves when the count is odd.
+- A card name is a database key: no "." and no "/". A fraction is "1 out of 4" on the front and `1/4` only on a back.
+- Pictures (`CHDDRAW`, the same text in notebooks.js): `chdSpin`, `chdBag`, `chdBoxes`, `chdDots2`, `chdScat`, `chdTable`. Each
+  colour carries its first letter, so it reads in black and white. The drill draws a two-way table without its totals.
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (3 → 4); no child's list or stage is written.
+- Not built here (the "Get 7th–8th grade notebooks ready" thread owns them): one-tap grade start and weekly feed. Suggested
+  starts: 7th = Stage 24, 8th = Stage 28; a child who has not met chance words or box plots starts at 22 or 23.
+- Tests: `test_chance_data.js`; fixture `test_fixtures/chance_data_out.js` (called first by `geo_vol_out.js`).
 
 ## FRACPATH
 
@@ -2934,6 +3096,42 @@ it cuts both blocks by their marks, so an edit inside a block needs no fixture r
 - **Not done here:** grade start rows, one-tap and weekly feed rows, the pages-a-day table, Today's math deck names (math
   decks of this path: "Fractions", "Decimals"), Lincoln's hook-up row, Ellis's notebook, percents, a real print or tablet
   check.
+
+## LINEFUNC
+
+📈 Lines and Functions Path (Adrienne 2026-12-28, the 7th–8th build list's piece 11: "Lines and functions: NEW unit, 8th grade.
+Slope, straight-line equations, functions, longer equations, two equations at once", page "weekly unit page with graphs").
+index.html `LINEFUNC` (right before `RATIOPATH_START`), notebooks.js `NB_LINEFUNC` (right after `NB_BEFOREALG_END`), test
+`test_lines_functions.js`, fixture `test_fixtures/lines_functions_out.js`.
+
+- **Unit** `lines_functions_path`, 10 stages, 295 cards, none shared with another unit. Lines: 1 Steady change, 2 Slope on a
+  graph, 3 Slope from two points, 4 y = mx + b, 5 Graphing and writing lines. Functions: 6 What a function is, 7 Straight or
+  curved, up or down. Equations: 8 Longer equations, 9 How many solutions, 10 Two equations at once.
+- **Decks** of its own, all flip, two new cards at a time: "Slope and Lines" (1–5), "Functions" (6–7), "Solving Equations"
+  (8–10).
+- **Answers are worked out, not typed**: `lfpCalc(line, env)` reads a line of algebra the way a child does (a number in front
+  of a letter or a parenthesis is times, `−2(x − 3)`, a small ²); `lfpSolve(equation, letter)` gives the one number that makes
+  it true, or says none or every number does; `lfpPair(eq1, eq2)` solves two equations in x and y, or says the lines are
+  parallel or the same. `lfpQ(n, d)` writes a slope in lowest terms (²⁄₃, as the fractions unit writes a fraction), `lfpY(n, d,
+  b)` a line as a child writes it. Only first steps and rules in words are typed; the test works every number out again.
+- **Names**: no `. / # $ [ ]` and no `<`. A graph card names its two dots by letter ("the line through A and B"), so names
+  stay unique; the grid shows only the axis numbers, x, y and the letters.
+- **Pictures** `LFPDRAW` (the same text in both files): `lfpGridSvg(lo, hi, lines, pts, w)` draws each line `[m, b, color]`
+  from edge to edge of the grid (`lfpSeg`; m `"v"` = the up-and-down line x = b) and each lettered dot; `lfpTable` an x/y table.
+- **On the record**: family "numbers", familyOrder 9 (last); flowAfter = the algebra unit in front of it, stage 17 (its last, since the 7th–8th combine; it was 10), "most"
+  (written as joined words: that unit's test allows its id on its own record only). When that unit gets its 7th grade stages,
+  move this step to its last stage (a `G56_FLOW`-style row in the 7th–8th grade starts block). gradeStart `"8"` → stage 1.
+  No hook-up row (no Howe child is in 8th grade).
+- **Drill**: two lines, right under the Before Algebra ones (the picture line; a clause on the `_learnFlip` line in front of
+  the Place Value clause, and a note at the end of that line).
+- **Placement**: one whole line in the math check (`{key:"lines"…}`, from 8th grade, five rungs → stages 1, 4, 6, 8, 10).
+- **Notebook page** "Lines and functions" (`lfnWeek` → up to three boxes; kinds rate, slope, slope2, mxb, line, func, lin,
+  eq2, nsol, sys; two pages each; the kinds being learned first). Every 📚 library notebook, answers on the parent guide line.
+  Tagged `"week"`, `"Lines and functions"`, so it joins the day menu and pages a day by itself. `lfnRnd` is a well-mixed
+  number picker (the older pages' picker repeated numbers on nearby weeks). MISSBACK has one line for it and the review-decks
+  list has its three decks.
+- **Left for the shared 7th–8th pieces**: a grade starts row and the 🌱 button / weekly feed for 8th grade, a `PT_BAND["7-8"]`
+  row naming "Lines and functions", Today's math decks for the band, the older-kid look for this page.
 
 ## ANIMALSPATH
 
@@ -3026,6 +3224,49 @@ first in `out` and `nb`).
   page, every notebook as before.
 - Not built: Lucy's, Ellis's and the Pre-K / K notebooks; percent change, proportions with cross-multiplying and
   rational-number operations (7th grade); Burris / DeWalt.
+
+## RATIO78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the 7th–8th grade build (7th–8th grade notebooks done the same way 3rd–4th and
+5th–6th were, "let's get that rolling"): piece 1 of that build list, "Proportions and percents: new stages on the Ratios,
+Percents & Negative Numbers Path". Her rules 2026-12-18 (the notebook follows a unit that is on and feeds the drill) and
+2026-12-24 (current families keep credit). The 7th–8th readiness check found no card anywhere on proportions or scale
+drawings. Test `test_ratio78.js`; fixture `test_fixtures/ratio78_out.js` (control chain "2026-12-28a"; cuts both blocks by
+their marks, takes the three placement rungs out and puts the ratio line's `ends` back to 10; `ratio_path_out.js` calls it
+first in `out` and `nb`).
+
+- **index.html RATIO78**, right after `// RATIOPATH_END`. It WRAPS `STARTER_UNITS.ratio_path` (the FRAC56 pattern):
+  `starterVer` 1 → 2 (a family's copy gets the stages by Mom's ＋ Add the new stages), nine stages after the ten, the cards
+  ordered after every card the unit had, on the path's own decks: **Ratios and Percents** 11 Proportions, 12 Proportional
+  relationships, 13 Scale drawings, 14 Percent change, 15 Tax, tip, markup & discount, 16 Simple interest; **Negative
+  Numbers** 17 Negative fractions & decimals, 18 Adding & subtracting them, 19 Multiplying & dividing them. Nothing that was
+  on the record moves (the test compares it with the record before).
+- **RP78_STAGES**: a card is `[question, answer, its picture or nothing]`. Every number answer is worked out from the card's own
+  numbers (decimals as whole thousandths, fractions as `[top, bottom]`, so nothing rounds); the test works each one out
+  again from the card's NAME. A name has no `. / # $ [ ]`: money is "12 dollars", a decimal point is U+2024, a fraction is
+  `fraG`'s glyph, a minus is U+2212. A new family name is never an old one (the Money Path's Stage 18 shares whole families
+  of Stages 3 and 6) and belongs to one stage.
+- **Not shared**: the Money Path's interest stage has simple interest cards on the `Money` deck, which no other unit may hold
+  (test_money_path.js). The cards here ask in other words with other numbers. Slope and lines are the 8th grade Lines and
+  functions unit's.
+- **Pictures** (`RP78DRAW_START … RP78DRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `rp78Line` (a number line with every whole number written and small steps between), `rp78Graph` (a grid from (0, 0), dots,
+  a line through the origin), `rp78Scale` (a floor plan with a length and its scale), `rp78Draw(spec, w)`. The last line of
+  the block puts `rp78Draw` in front of `rpnDraw`, so `RPN_PICS` and `rpnVis` (the drill's big picture) need no change. No
+  new line in the drill.
+- **Where it joins the lists**: `gradeStart` "7" and "8" at Stage 11 on the record (the setup survey; the GRADESTARTS
+  table's own row wins once it has one, and the 🌱 button and the weekly feed open for 7th–8th when that table does);
+  family, `flowAfter` and the page tag are the path's own, unchanged. **Placement**: three rungs on the math check's ratio
+  line (`proportion` → Stage 11, `percentChange` → 14, `negFrac` → 17, grade index 8 = 7th) and `ends:{"ratio":19}`.
+  Suggested starts handed to the 7th–8th thread: 7th grade Stage 11, 8th grade Stage 11 (Stage 17 for a child sure of
+  percents).
+- **Notebook** (notebooks.js **NB_RATIO78**, right after `// NB_RATIOPATH_END`): nine more kinds on the Ratios and percents
+  page — prop, prel, scale, pchg, ptax, pint, rline, radd, rmul — one per stage, two pages each (`rp78Box`), read off the card
+  by `rp78Kind`. The page's own three pieces are wrapped at the end of the block (`rpnKind`, `rpnBox`, the kinds pushed onto
+  `RPN_KINDS`), so the library notebooks (7th–8th included), Lincoln's notebook and the missed-card turn get them through
+  the calls they already make. No new page, no new tag. 406 made-up pages were measured in Chromium: none off the sheet.
+- Not built: Lucy's, Ellis's and the Pre-K / K notebooks (not their level); the GRADESTARTS / weekly feed / pages-a-day
+  rows for 7th–8th (the shared thread); Burris / DeWalt.
 
 ## STAGEDONE
 
@@ -3135,6 +3376,35 @@ right after `// SPELLPATH_END` and touches no line of SPELLPATH. Nothing in it w
   (`spellPlayable`). On paper they are said for Spell it but stay off the Word Play boxes (letters only there).
 - **Still left out**: words that sound alike (their / there, who's / whose, principal / principle); the card only says the word.
 - Suggested places for the grade table: 5th grade → Stage 8, 6th grade → Stage 12. Not done: Burris / DeWalt copy.
+
+## SPELL78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build (done "the same way" 3rd–4th and 5th–6th
+were), piece 7 "Spelling: new stages on the Spelling Path; hard and confused words, words from Greek, Latin and French".
+Test `test_spell78.js`; fixture `test_fixtures/spell78_out.js` (`out` for index.html, `nb` for notebooks.js; controlChain
+"2026-12-28p"; `spell56_out.js` takes it out first, and `test_spell56.js` reads both files through it). The block sits right
+after `// SPELL56_END` and touches no line of SPELLPATH or SPELL56. Nothing in it writes.
+
+- **Stages 17–24 on the same unit** (`spelling_path`, starterVer 2 → 3) and the same **Spelling** deck: 374 words. A child
+  on the path keeps their place and every card. A family's saved copy gets the stages by Mom's ＋ Add the new stages
+  (STARTERUP). 17 Beginnings that blend in (ad + count = account) · 18 Endings that sound alike (cial / tial, cious / tious,
+  ize / ise / yze, cede / ceed / sede, keep the e in noticeable) · 19 Letters that change in the family (receive, reception) ·
+  20 More Greek word parts · 21 More Latin roots · 22 Words from French · 23 Words that get mixed up · 24 Hardest words.
+  Order: Common Core L.7.2b, L.8.2c (with L.7.4b / L.8.4b); Words Their Way's advanced derivational relations sorts 38–61
+  (Latin and Greek word parts 3–4, predictable changes in roots, prefix assimilation, words from French, Greek spellings).
+- **SPELLWORDS78** (inside the block; the same text in notebooks.js NB_SPELL78): `SPL78_STAGES` rows in the SPELLWORDS56
+  form; the only built kind is `add2` (`bio+logy`, `notice+able`), whose parts go into SPELL56's own `SPL56_SPLIT`, so the
+  wrapped `splParts` answers them with no new code. The loader runs only when Stage 16 is there and Stage 17 is not.
+  `SPL78_FROM` = a Stage 19 word → the word it comes from; `SPL78_KIN` = a Stage 19 "ity" word → the family word that lets
+  the vowel be heard; `SPL78_PAIR` = a Stage 23 word → the word it gets mixed up with (all three are for the grown-up's page).
+- **Stage 23 holds only pairs that sound different** when said clearly (loose / lose, advice / advise, college / collage),
+  both words in one group so they are learned side by side. Words that sound the SAME (their / there, principal / principle,
+  affect / effect, accept / except, descent / dissent) are still left out: the card only says the word. The test keeps a
+  list of them. Every word is 12 letters at most (`SPELL_WORD_MAX`), which keeps pronunciation and conscientious out.
+- **The record** is wrapped once more (starterVer 3, new description). No `gradeStart` (the 7th–8th notebook thread owns
+  that table; suggested 7th → Stage 17, 8th → Stage 21), no `flowAfter`, no hook-up row, no kid named.
+- Not done: grade starts / one-tap / feed rows and the 🔁 list's "7-8" row for Spelling (MISSBACK `MB_ON`), both with the
+  7th–8th notebook thread; sound-alike words; Burris / DeWalt copy.
 
 ## SCISTART
 
@@ -3251,6 +3521,40 @@ it first, and `test_science_34.js` takes SCI56 out first, so the older science t
 - Not done: Ellis's, Lucy's and the Pre-K/K notebooks do not take the page; no answer key in the 6th-grade notebook; no
   activity sheets for the new stages; the unit is still titled "Science Starters"; not seen on a device or printed.
 
+
+## SCI78
+
+(New block, 2026-12-28, inside SCISTART, the last thing before `// SCISTART_END`, right after SCI56; and `NB_SCI78` in
+notebooks.js, right after NB_SCI56.) Adrienne 2026-12-28, on the 7th–8th readiness check: the same steps as 3rd–4th and
+5th–6th, lower-level gaps included ("let's get that rolling"). Her answer the same day on the two stages families differ on:
+"I like the parent choice". Test `test_science_78.js`; fixture `test_fixtures/science_78_out.js` (`.out` cuts the index block,
+`.nb` cuts the notebook block; controlChain "2026-12-28s"). `science_56_out.js` calls both first, and `test_science_56.js`
+takes SCI78 out first, so the older science tests still hold the unit as it was.
+
+- Fourteen stages on top of Science Starters, in the same **Science** deck (297 new cards; the deck is now 793):
+  catch-up = 30 Germs & how cells divide (19), 31 Waves, light & sound (18); 7th grade = 32 Chemical reactions (22),
+  33 Energy in the body (20), 34 Photosynthesis & cycles (17), 35 Ecosystems (20), 36 People & resources (22); 8th grade =
+  37 Forces & motion (20), 38 Sound & light waves (25), 39 Electricity & magnetism (24), 40 Earth in space (22),
+  41 Genetics (24); a parent's choice = 42 Natural selection (22), 43 Earth's history (22). starterVer 4 → 5.
+- Grade split: the Core Knowledge science units for grades 7 and 8; words inside each stage: the Next Generation Science
+  Standards' middle school topics. A new 7th grader starts at stage 32, an 8th grader at 37 (the one-tap table belongs to
+  the grade-start block, not to this one).
+- **Parent's choice.** Stages 42 and 43 are `sideOnly` with `openFrom: 37`. ➡ never goes to them, "starts by itself" never
+  goes to them, each has its own "or ➡ Stage …" button from stage 37 on, Mom-only, and the button asks first. Every card on
+  how living things changed over time, the age of Earth or the start of the universe is in those two stages only (the test
+  holds a word list against the open stages, and against the open stages' questions and answers in the notebook).
+- ➡ on this unit is wrapped at the foot of the block (`sci78Is` / `sci78Place` / `sci78PathNext` / `sci78Sides`, wrapping
+  `geoxNext`, `geoxSide`, `geocSides`, `unitStageStatus` for Science Starters only): from a side stage ➡ returns to the
+  stage after the child's own place, read from the cards the child holds, so two side stages in a row do not lose it.
+- No hook-up row changes: none of the four children is in 7th or 8th grade.
+- Notebook: `SC78` rows are pushed onto `SC56`, the table the weekly Science page reads, so no notebook has a new line and
+  no page has a new name. The page still prints only cards the child holds.
+- No name is a card name of the Geography Path's own stages (test_geo56 and test_geo_community hold that): the
+  ecosystems card is "ecological community"; population density and irrigation are left to that unit.
+- Growing-up topics are not here. The one card about making offspring is "asexual reproduction".
+- Not done: no page in Ellis's, Lucy's or the Pre-K/K notebooks; no activity sheets for the new stages; the unit is still
+  titled "Science Starters"; not seen on a device or printed.
+
 ## UNITFAM
 
 - Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
@@ -3326,6 +3630,24 @@ it first, and `test_science_34.js` takes SCI56 out first, so the older science t
   forbids even its plain name elsewhere goes by its title ("language arts: upper steps"); `plcUnitId` finds it.
 - For the setup survey: `plcGradeFor` (it may set this: function(kid, subject row) → the grade Mom planned for that subject, so
   the check starts there) and `plcFoundGrade(kid, row)` (the grade the checks found for a subject row). Each check has `row`.
+
+## PLACE78
+
+- 🧭 The placement checks reach inside the 7th and 8th grade stages (Adrienne 2026-12-28: "placement that can start a stronger
+  child further along" … "Yes, fix those three"). Block in index.html right after PLACECHECK; prefix `p78` / `P78_`.
+- `P78_MORE` = 38 more rungs on five lines, added to `PLC_CHECKS` at load: math/algebra (before algebra 11–17), spelling/dictate
+  (17–24), grammar/grammar (upper grammar 12–17), life/shapes (11–20), life/measure (22–29). Each line's `ends` moves to the
+  unit's last stage, so "knows every step" means the unit is not started. `P78_OLD` keeps each line's old length and old `ends`.
+- A result saved before the block says "top" with no mark: `plcAt` reads it as the first new rung (the stage it started
+  before), and Shapes (whose line named no `ends`) stays "knows it". A result saved from now on carries `x78:1` in the same
+  record (the wrap of `plcWrite` adds it; still one targeted set).
+- Every grade: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
+  (`p78GradeStage`). First 7th and 8th only; widened 2026-12-28 on her "Yes, fix both" (5th: Money 10, 6th: 13, were 8).
+  Below 7th grade Money is the only unit it changes.
+- A parent's-choice stage is never a placement (`p78Open`, by the stage's name or mark; `plcNextStage` skips one).
+- A NEW 7th–8th STAGE on one of the five units: add a rung to `P78_MORE` and move `last`; test_place78.js fails when a line
+  does not ask through the unit's last stage or jumps more than one stage.
+- Tests: test_place78.js; fixture test_fixtures/place78_out.js (place_check_out.js and la_upper78_out.js take it out first).
 
 ## LAFIRST
 
@@ -3441,6 +3763,30 @@ and its three lines; opted into `control_chain.js`, "2026-12-27u").
   paper for the shared rule cards, a Next Steps Grammar page in the 6th-grade notebook, and a step from Upper Steps on to the
   Language Arts unit.
 
+## LAU78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build (the same way 3rd–4th and 5th–6th were done,
+lower-level gaps too), piece 5 of that day's check: Grammar. Language Arts: Upper Steps goes on, Stages 12–17, on the same
+unit (`la_upper_path`) and the same decks. Test `test_la_upper78.js`; fixture `test_fixtures/la_upper78_out.js` (`out` cuts the
+block from index.html, `nb` the notebooks.js block; control chain "2026-12-28g"). test_la_upper, test_la_next and
+test_first_fill take it out first.
+
+- The block sits right after LAUPPER_END and only pushes onto LAUPPER's own lists (`LAU_STAGES`, `LAU_TERMS`, `LAU_PRACTICE`),
+  then wraps the registry row: `starterVer` 2 and a new `desc`. Guarded by `typeof LAU_STAGES`, so a tree with LAUPPER taken
+  out still loads. Every card of stages 1–11 keeps its name, back, family, stage and order.
+- Stage 12 Simple, compound and complex sentences is the lower-level catch-up. Its three grammar words are Next Steps' own
+  cards (deck `Grammar`, same name and back, Next Steps stage 6): shared credit, never a second card. Its practice sentences
+  are new. 13 Phrases and clauses · 14 The four kinds of sentence · 15 Verb moods (and shifts in mood and voice) · 16 The
+  ellipsis · 17 Commas between describing words (added the same day at the coordinator's ask; last, so no number moved).
+  Standards as remembered (L.7.1a, L.7.1b, L.7.2a, L.8.1c, L.8.1d, L.8.2a–b), not from a page opened that day.
+- 137 more cards: 16 grammar words in `Grammar` (13 of them new to every list) and 121 in `Upper Grammar Practice`; per stage
+  19, 30, 19, 36, 19, 14. An ellipsis is typed as three periods; in a card's name each is "․" like every period on this path. A
+  front holds at most about 73 characters after its first words, so it prints on one line of the notebook page.
+- A family that already has the unit gets the stages by ＋ Add the new stages (STARTERUP). No kid's list is written here.
+- Not here: grade starts for 7th and 8th (the 7th–8th grade starts table; suggested stage 9 for both, since stages 9–11 are
+  already 7th–8th work), the answer-card line for the practice deck.
+- **notebooks.js NB_LAU78** — see NOTES_notebook_hub_blocks.md § NB_LAU78.
+
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
 kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after
@@ -3485,6 +3831,30 @@ built and done". Test `test_music_path.js`; fixture `test_fixtures/music_path_ou
 - `family:"arts"` (the Units tab families) and `gradeStart` for PreK, K and 3–8 (the new-family survey reads it). "1" and "2" are
   left off: the 1st–2nd one-tap start (GRADEUNITS) reads those and caps day-one cards. Not on the weekly feed (UNITFEED). A grown-up
   adds the unit in Units ▸ Starter units and starts each child at a stage.
+
+## MUSIC78
+
+(New block, 2026-12-28, index.html: the last thing inside MUSICPATH, right before `// MUSICPATH_END`, so the Music block
+still ends where it did and no neighbour's pin moves. It shares no line with any other feature.) Adrienne 2026-12-28, on 7th–8th
+grade notebooks done the way 3rd–4th and 5th–6th were: "let's get that rolling"; piece 18 of the 7th–8th readiness check's
+build list (Music ended at keys and scales). Test `test_music78.js`; fixture `test_fixtures/music78_out.js` (.out + .nb,
+controlChain "2026-12-28m"); `test_music_path.js` reads the tree through it first and so still checks the ten stages as they were.
+
+- **Stages 11–17 on the Music Path**, same "Music" flip deck, 135 cards after the 181: 11 Romantic music (26) · 12 The blues
+  (12) · 13 Jazz (23) · 14 Opera (20) · 15 Musicals (15) · 16 Instruments of the world (19) · 17 World music styles (20).
+  `mus78Record()` takes `musUnitRecord()`'s record and adds the cards and stages; `starterVer` 2, so a family's copy gets them
+  only by Mom's tap on ＋ Add the new stages. Stages 1–10, their pictures and `gradeStart` are untouched (where a new 7th or
+  8th grader starts belongs to the grade starts table; suggested: 7th at 11, 8th at 14).
+- **A person's back**: says "composer" when the person wrote music. A singer, a player who did not compose, a team and a living
+  person carry the name inside the back instead, so the notebook's look-back box (LBK, which asks "Who was …?" of a composer
+  and "what does … mean?" of anything else, and skips a back that says the name again) leaves the card alone.
+- **The 12-bar blues card's back holds the chord order and the AAB blues verse card the verse shape**, because the notebook
+  page asks for both. Change a back and the page's ask must still be answerable from it.
+- No card name is a word with a built-in back or a name another unit's deck uses (checked against every starter unit when
+  written; the test checks the built-in backs).
+- No picture on the new cards; no recordings, as before. Source read for what belongs in 7th and 8th: the Core Knowledge
+  music teacher guides for grades 7 and 8.
+- Notebook side: NOTES_notebook_hub_blocks.md § NB_MUSIC78.
 
 ## PKVOCAB
 
@@ -3614,6 +3984,35 @@ will get". One card, one home.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
 
+## CIVECON
+
+🏛️ Civics & Economics Path (Adrienne 2026-12-28, the 7th–8th grade readiness check, piece 12 of its build list). A NEW starter
+unit, `civics_econ_path`, for 7th and 8th grade: eleven stages, seven of civics (why we have government · three branches,
+checks and balances · how a law is made · the courts · rights and duties · elections · state and local government) and four of
+economics (scarcity and choices · supply and demand · trade · inflation and the whole economy).
+
+- **index.html `CIVECON`** (right after `BEFOREALG_END`, so outside the STARTER_UNITS region; it registers itself in
+  `STARTER_UNITS` and `STARTER_HOWTO`). Two flip decks of its own, "Government" (125 words, stages 1–7) and "Economics"
+  (75 words, stages 8–11); a card is a word, its back the meaning. Reads only.
+- **Shared, never repeated** (`CE_SHARED`): all 33 "Civics" words and 7 "Amendments" of the United States Path, and 9 "Money"
+  cards of the Money Path, listed on those decks by exact name with exact back, so they are the same cards. The test holds each
+  equal to us.js and to the Money Path's record: if one of those backs is reworded, reword it in `CE_SHARED` too. Imports and
+  exports are left to the Geography Path.
+- **A word here must not be the name of any other unit's card** (a child's backs are kept by card name). That is why some are
+  longer than the textbook's word: "congressional committee", "trial evidence", "labor as a resource", "consumer demand",
+  "market supply", "market shortage", "business competition".
+- **Joins by its own record**: `family:"world"` (Units tab family, survey row "Our country and world"), `gradeStart` 7 and 8 at
+  stage 1, and one row on `PLC_NOCHECK` ("civics econ"). The 🌱 button and the weekly feed stop at 6th grade; the 7th–8th
+  grade starts piece adds the unit there.
+- **notebooks.js `NB_CIVECON`** (right after `NB_WORLDHIST_END`): the weekly "Civics and economics" page, tagged "week" (it
+  takes its turn with pages a day). Match (up to six of the child's words to their meanings) · Think it through (two problems
+  from `CE_ASK`; a problem prints only when the child has every card it leans on) · Use it · Find it in real life. Two hook
+  lines that call `ceNbPages`: the library notebook (every band; the grown-up guide gets the answers) and the 6th grader's own.
+  `CE_NB` is the unit's own words by stage, held equal to `CE_STAGES` by the test: a card added to a stage is added there too.
+- **Side effect to know**: a child who reaches stage 7 holds Money cards, so the notebook's Money sense page can print for them
+  even when the Money Path itself is not on.
+- Tests: `test_civ_econ.js`; fixture `test_fixtures/civ_econ_out.js` (controlChain "2026-12-28c").
+
 ## HSPATH
 ⛑️ Health and Safety Path (Andrew 2026-12-24, the report's "Missing subjects" list: "what would you do" cards, a weekly habits
 page, sensitive stages off unless a parent turns them on, one stage on passwords and staying safe online). index.html, right
@@ -3650,6 +4049,24 @@ units for 5th–6th holes; piece 2). index.html, the last thing inside HSPATH (r
   ("health") already files the unit under the survey's Health and safety row and the Units tab family.
 - The warning-signs words (depression, anxiety, 9-8-8) are in Stage 15 only; the test holds Stages 10–14 free of them.
 
+
+
+## HS78
+⛑️ Health for teens: the health unit goes on for 7th and 8th grade (Adrienne 2026-12-28, the 7th–8th grade build list, piece
+15). index.html, the last thing inside HSPATH (right after HS56_END, before HSPATH_END). Test: test_hs78.js. Fixture:
+test_fixtures/hs78_out.js (hs56_out.js calls it first; test_hs56.js reads the tree without it).
+- `hs78Record` wraps the record as it stood (`hs78RecordWas`): 98 new cards pushed after the 231 (order 232 up), six stages
+  added, starterVer 3. Nothing below Stage 16 changes. A family's copy gets the stages through ＋ Add the new stages.
+- Stages: 16 Taking care of my mind, 17 Healthy friendships, 18 Food, sleep and a growing body, 19 Social media and me
+  (7th–8th) · a parent's choice (`sideOnly`, `openFrom:16`): 20 When someone is in real danger (eating disorders, self-harm,
+  thoughts of suicide, 9-8-8), 21 Pressure, pictures and dating.
+- No function is wrapped: the unit's next-stage rules read sideOnly / openFrom, so ➡ goes 14 → 16 and never to 20 or 21.
+- The hard words (eating disorder, self-harm, suicide, 9-8-8, private picture, dating, consent) are in Stages 20–21 only;
+  the test holds Stages 16–19 free of them, and holds Stage 20 free of any method or number to copy.
+- Grade starts are NOT here: the 7th–8th grade starts block owns those rows (told: both grades start at Stage 16).
+  The record's family ("health") already files the unit under the survey's Health and safety row and the Units tab family.
+- A new card's name must not match a chart row written for a younger child (notebooks.js HSP_NB_HABITS: "online",
+  "scrolling", "screen time", "bedtime", "fall asleep", "calm down" …); the test walks twelve weeks to check.
 
 ## WORLDHIST
 
@@ -3830,6 +4247,30 @@ they shouldn't need to do it again." A marked piece inside `SETUPSURVEY`, after 
 - **A child with books, in a family that already uses the app, counts as already going**: "Start these" is not ticked for them.
 - **Writes** `notebookSettings/<kid>/setup/book/<subject key>` = row | "other" and `…/setup/both/<row>` = true, only for what Mom picked.
 
+## PLANPATH · the Planning path (planning and study skills)
+
+Adrienne 2026-12-28, the 7th–8th build (piece 19 of the readiness report): a NEW notebook-only path, like the Writing path.
+Six steps; the lower ones are the catch-up for younger children.
+
+| Step | Name | Grade guide | Pages a week |
+|---|---|---|---|
+| 1 | My week list | 3rd–4th | Plan my week (list) |
+| 2 | How long will it take? | 4th–5th | Plan my week (guess and real time) |
+| 3 | Plan my week with due dates | 5th–6th | Plan my week (due table) |
+| 4 | Big jobs in small steps | 6th–7th | Plan my week + My big job |
+| 5 | Notes and a summary | 7th–8th | Plan my week (with big job strip) + Notes and summary |
+| 6 | My own progress graph | 7th–8th | Plan my week + Notes and summary + My progress graph |
+
+- notebooks.js `PLANPATH` (prefix `psk` / `PSK_`), right above `WRITEPATH`; one guarded call in `generate()` after the Cursive
+  path's, one export line (`HoweNotebooks.planPath.steps`). Reads the app only through `window.haPlanPathOf(kid)` or `ctx.planPath`.
+- index.html `PLANPATH` right after `NBCURSIVE_END`: the card (wraps `nbAmPathCardHtml`, so it sits under the other path cards),
+  one-field writes to `notebookSettings/<kid>/planPath/{on,step}`, Mom only, `db && !_dryRun()`.
+- Off for every child. The doors `nbPlanPathStartPlan(kid, grade)` / `nbPlanPathStart(kid, grade)` exist for the survey, the
+  one-tap grade start and the weekly feed, and NOTHING calls them yet (her choice: on for every 7th–8th grader, or Mom's switch).
+- The pages are tagged for the tablet by picture-first names ("🗓️ Plan my week", "🧩 My big job", "🗒️ Notes and summary",
+  "📈 My progress graph"), so with pages a day on they print every week and never wait a turn.
+- The page gives the frame and never the plan, the notes or the numbers. `test_plan_path.js`; fixture `test_fixtures/plan_path_out.js`.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
@@ -3846,6 +4287,26 @@ they shouldn't need to do it again." A marked piece inside `SETUPSURVEY`, after 
   card word, check against the grammar cards, keep going on lined paper. The path reads no cards; it stays notebook-only.
 - The pages keep the tablet tag name `✏️ Writing path` (day "week"), so pages a day treats them as before.
 - Tests: `test_writing_path_56.js` (the new steps), `test_writing_path.js` (the first seven, counts moved to 12).
+
+## WRITEPATH · steps 13–16
+
+✏️ The Writing path's 7th–8th grade steps (Adrienne 2026-12-28, the 7th–8th build, piece 9). The path had 12 steps; it has 16.
+
+- All of it is inside the two `WRITEPATH` blocks, plus one rung in `PLACECHECK`. No new block, no new saved field. Steps 1–12
+  are unchanged, 13–16 follow, so a saved step means what it always did.
+- 13 Notes from sources, in my own words (the catch-up, guide "6th–7th grade": two sources, notes kept apart by source, how to
+  reword, how to list a source), 14 Quoting without copying, 15 An argument with a counterclaim, 16 A research paper.
+- Same two page builders. New cards under the plan come from `wrHelpCard`: `data-wr-own` (own words, step 13), `data-wr-src`
+  (how to list a source, steps 13 and 16), `data-wr-quote` (three ways to use a source, step 14), `data-wr-counter` (a fair
+  counterclaim, step 15). They hold rules and blank patterns, never a sentence to copy.
+- A planner row may carry a fourth value, `true`: it is left off on double lines (wide, regular), where a row takes twice the
+  room. Only steps 15 and 16 use it. The writing page has 24 lines, not 25, on single lines for steps past 12.
+- Step 12's parent page no longer says it is the last step; step 16's does.
+- Set up school (`WRITEPATH_GRADE_STEP`): 7th → 13, 8th and up → 14. Younger grades start where they did.
+- Placement: the writing-sample line gained rung `wr13` (8th grade) pointing at step 13; `ends` and `PLC_PATHS.writing.max` are 16.
+- Tests: `test_writing_path_78.js` (new), counts moved to 16 in `test_writing_path.js`, `test_writing_path_56.js`,
+  `test_svy_write.js`, `test_place_check.js`.
+- Not done here: the 🌱 one-tap start and the weekly feed do not switch the path on. A different look for older kids.
 
 ## MEMPATH
 
@@ -4170,3 +4631,177 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
+
+## Five things on Dad's page: MEDDAD, DAYLIVECAL, DADFOOD, DADPAID, DADWORDS (2026-12-28, her "Start all five")
+- MEDDAD: doses due on Today at a glance, the kids' and Dad's own, never Mom's. `wellness/medDad/<id>: true` is the short list, kept by a device that
+  has the whole record (`medDadSync` in meds.js); his link reads that list and then only those medicines, through MEDKID's one-by-one reader. It is a
+  path of its own, not `medKid/dad`: a device on the version before would clear it out of `medKid`, and the two would undo each other.
+  On his link loading meds.js no longer reads the whole record by itself; the Medicines page asks for it (`medListen`). `mrDadHTML` is the door.
+- DAYLIVECAL: a calendar change from another device draws an open Home Base or Dad's page (his Calendar and All too). It waits, looking again every
+  3 seconds, while somebody is typing, has a field half filled in (`dayLiveField`) or is dragging. KCLIVECAL is the same for Kids' Corner.
+- DADFOOD: Mom's own two lines (`grPutAlertHTML`, `grUseSoonHTML`). Locked, Froze it / Using it are left off and one line says where his code goes.
+- DADPAID: Paid on an overdue bill's own row (`dadGlPaid` calls `billMarkPaid`); a second tap within a second does nothing.
+- DADWORDS: "Dad's controls" in every place that said "Star controls". A new hint for a locked Dad says "under Dad's controls".
+- Test `test_dad_five.js`; taken out by `test_fixtures/dad_five_out.js` (`first()` for a test that knows the old words).
+
+## VOCAB78
+
+- First Vocabulary and Word Skills grow up to 7th and 8th grade (Adrienne 2026-12-28, the 7th–8th build list, piece 6). index.html
+  block right after `// LINVOCAB_END`. Like VOCAB56 it adds its rows to VOCAB34's tables (`V34_SETS`, `V34_SKILLS`), and its
+  skill rows to `V56_SKILLS` too so `v56Ask` asks them. One VOCAB34 line changed again: `v34Other`'s grade split (7th and 8th
+  grade each keep to their own wrong choices). starterVer 4 → 5.
+- **Stages 28–32** "7th grade words": ladders/word_of_day.json level g7 (the ladder's one 7th–8th level), 24 groups of five.
+  Four of its words (convey, deliberate, diminish, formidable) are already cards of earlier stages and are not written again.
+- **Stages 33–36** "8th grade words": eighty general study words written for this block (meaning, synonyms, example), four
+  groups of five a stage. Words of one school subject (government, money, story terms) were left out on purpose: a back is
+  saved by the word alone, so the same word in another unit's deck would share it. An example sentence uses the word exactly
+  as it is spelled (the notebook blanks it out).
+- **Word Skills, 7th–8th** (one family a stage, 28–36): stronger and weaker words, kinder and harsher words, allusions from
+  myths, 7th grade analogies, 7th grade synonyms, antonyms and the g7 ladder's two-meaning words, allusions from the Bible and
+  from books, roots that word families share, irony and puns, 8th grade analogies and close words (L.7.4b, L.7.5a–c, L.8.4b,
+  L.8.5a–c). **Lower level:** the g6 ladder's five two-meaning words, in no deck until now, are a second row on Stage 25.
+- **One new card kind:** `the root in a and b` (back `root: meaning`; both words must hold the root). `v78Ask` asks it
+  ("A and b share a root. What does that root mean?") and hands everything else to `v56Ask`. `window.haVocab34.ask` is
+  `v78Ask` from here on.
+- No grade start here. Suggested rows for the shared 7th–8th table: 7th → Stage 28, 8th → Stage 33.
+- Tests: test_vocab78.js; fixture test_fixtures/vocab78_out.js (vocab56_out runs it first; test_vocab56 reads the tree with it out).
+
+## USDEEP — the United States Path's five closer looks for 7th and 8th grade, Stages 11–15 (2026-12-28)
+- Piece 13 of the 7th–8th build list ("American history, deeper"). Stages 8 and 9 cover 1800 to today in about 65 cards; Stages
+  11–15 go over the years after the Civil War again, slowly: 11 Reconstruction · 12 industry, cities & immigration · 13 the
+  Progressive years · 14 boom, Depression & New Deal · 15 the civil rights years. 160 cards, all after the 385 the path had.
+- **us.js** (built by `tools/build_us_js.py`: `DEEP_HISTORY`, `DEEP_PEOPLE`, `DEEP_WHY`, `SIDE_DECKS`): 94 events on the U.S.
+  History deck ("year — what it was"), 37 people on Famous Americans (what they did), 29 cards on a new side deck, "Why It
+  Mattered in America" (front "Why … mattered", back one true reason; one new card at a time). Drawings (`tools/us_runtime.js`
+  `ICON`, 56 new) and maps (15 pins, 2 routes); no new photo, never an invented face.
+- **Rebuilding us.js without downloading photos**: a throwaway wrapper sets `build_us_js.photo_bytes` to hand back the bytes
+  already in `us_pics_1.js` / `us_pics_2.js`, then calls `build(cache, out)`; both photo files come out byte for byte the same.
+  The pins need Natural Earth's states file once (raw.githubusercontent.com).
+- **index.html `USDEEP`** — the last piece inside the USNB block: the deck's name, `usDeepStage(n)`, the how-to note. Five
+  United States Path lines changed above it: `US_PATH_SHIP` (ver 6, stages to 15), the shell's stage rows and card counts, one
+  sentence of the description, and `usUnitRecord` passes a deck's `side` through. A family that has the unit taps ＋ Add the
+  new stages (STARTERUP); no child is moved or given a card. No grade start: the path is still started by a grown-up.
+- **notebooks.js `NB_USDEEP`** — the last piece inside USNB: `usDeepPage`, one "A Closer Look" page for the child's stage
+  (timeline in year order · Who was it? · Why did it matter?, or Cause and effect before the first why card · Take a side from
+  3rd grade up). Only cards the child has in the drill; a thin first week fills to three events and two people from the
+  stage's first cards. Never a back.
+- Test `test_us_deep.js`; fixture `test_fixtures/us_deep_out.js` (`out` + `nb`, controlChain "2026-12-28u";
+  `wh_deep_out.js` takes it out first because it puts the same United States Path lines back).
+- **A parent's choice, Stage 16 (2026-12-28, her words: "Parent's choice for all")**: the eight hardest cards (`DEEP_HARD` in
+  `tools/build_us_js.py`: Assassination of Lincoln, Ku Klux Klan, Enforcement Acts, Wounded Knee, Japanese American
+  incarceration, Murder of Emmett Till, Assassination of Martin Luther King Jr, Ida B Wells) are not in Stages 11–15. They
+  are Stage 16, "Hard chapters of American history (a parent's choice)", a side stage (`sideOnly`, `openFrom` 11, carried
+  from us.js onto the record by `usUnitRecord`). The Geography Path's side-stage rule does the work: ➡ never goes there,
+  nothing starts it by itself, its own Mom-only button on the child's row asks first, and ➡ afterwards goes back to the
+  path. USDEEP adds two rules for this unit only: a child started right on Stage 16 goes to Stage 11 next, and a
+  passed-over stage never lands ➡ on Stage 16. A grade start must never name Stage 16. Its page is the same "A Closer
+  Look" page with "Talk it over" (with a grown-up) in place of Take a side. Card counts now: 11 = 21, 12 = 34, 15 = 31,
+  16 = 8; ready at 14, 24 and 22.
+## GEOM78
+
+📐 Geometry for 7th–8th grade: the Shapes Path grows ten more stages (Adrienne 2026-12-28, the 7th–8th readiness list, piece 3,
+done the way 3rd–4th and 5th–6th were, lower-level holes filled too; her rule 2026-12-18: everything on paper comes from a unit
+that is on and feeds the drill).
+
+- index.html **GEOM78** (right under GEOVOL_END, inside STARTER_UNITS). It edits no other line: it wraps the registry row
+  `STARTER_UNITS.shapes_path` and `spAngVis`. Nothing in it writes.
+- **Shapes Path**, starterVer 5 (`GY8_STAGES`). 11 Parts of a circle and 12 Missing angles (the catch-up the check found
+  missing, 4th–6th) · 13 Angle pairs, 14 Circles and pi, 15 Slices of solids (7th) · 16 Flips, turns and slides, 17 Similar
+  shapes, 18 Parallel lines and angles, 19 The Pythagorean theorem, 20 Volume of cylinders, cones and spheres (8th).
+  183 cards: nineteen picture names in the `Shapes` deck (drawn by `gy8Shape`) and 164 questions in the `Shape Families` flip
+  deck, six of them formula cards named like Ellis's rule cards ("area of a circle", "Pythagorean theorem").
+- Every back with a number is worked out in the block from the numbers in its own question (the builders at the top of
+  `GY8_STAGES`); `test_geom78.js` works each one out again. A name is a database key: no "." in any name, so pi is the word
+  "pi" on a front and π on a back, a decimal is only on a back, and a minus is the plain "-" in "(3, -2)".
+- No `gradeStart`, no `flowAfter`, no hook-up row: the grade tables are the readiness thread's (suggested: 7th = Stage 11,
+  8th = Stage 16), the path already has its family (`measure`), and none of her children is on these stages yet.
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (183 cards, 10 stages; the record only).
+- Fixture `test_fixtures/geom78_out.js` (`out`, `nb`; control chain 2026-12-28). `geo_vol_out.js` takes it out first, because
+  this block grows from GEOVOL's stages. Test `test_geom78.js`. Paper side: NOTES_notebook_hub_blocks.md § NB_GEOM78.
+
+## GRADE78
+
+- 🌱 The start button, the weekly feed and the grade starts for 7th and 8th grade (index.html `GRADE78`, right after
+  `GRADE56_END`; Adrienne 2026-12-28, the 7th–8th build's pieces 20 and 26). Names are `GS78_` / `gs78` (Geography already
+  uses `g78…`).
+- `GS78_AT` gives each unit's 7th and 8th grade stage; units whose own record carries a `gradeStart` for 7 or 8 (ratios,
+  before algebra, lines and functions, civics and economics, world history) keep it. Multiplying & dividing, fractions and
+  adding & subtracting get no 7th–8th start: their last stages are 5th–6th work.
+- A parent's-choice stage is never a start, never on the one tap and never in the weekly feed (`gs78Open`; her rule
+  2026-12-28). The United States Path is not on the button: its cards load from `us.js` after a grown-up opens it.
+- The button also turns on the 📅 Planning path where its doors are there and nothing is saved for the path yet.
+- Same cards: `SAME_CARDS` got 17 rows for the 7th–8th stages (the comment there lists what was left out and why).
+- Placement: no new rung. A child who knows every rung of a line starts at the unit's next stage, which is where the
+  7th–8th stages begin (spelling 17, before algebra 11); finer rungs inside 7th–8th are not built.
+- Fixture `test_fixtures/grade78_out.js` (control chain 2027-01-02a); `grade56_out.js` and `test_plan_path.js` take it out
+  first. Test `test_grade78.js`.
+
+## LIB78
+
+- 🌱 The 📚 7th–8th notebook follows the child's units (notebooks.js `LIB78`, right after `LIB56MATH_END`; pieces 21–23, 25):
+  Memory & Civics, Money & Life Skills and All About Me wait for their units (LIB34RULE's plan); Today's math on the daily
+  page with the Algebra Steps, Slope and Lines, Functions and Solving Equations decks (on `LTM_DECKS` only while a 7th–8th
+  week builds, because the 🔁 Look back box reads that list); `PT_BAND["7-8"]`; Money & Life Skills with a list and sums
+  for a 12 to 14 year old (the builder and `EN_LIFE_SKILLS` are swapped only while a 7th–8th week builds).
+- One word outside the block: MISSBACK's `MB_ON["7-8"]` now reads as the 5th–6th row.
+- Fixture `test_fixtures/lib78_out.js`; `lib56_math_out.js` and `test_page_turns.js` take it out first;
+  `algebra_steps_out.js` looks past it. Test `test_lib78.js`.
+- Not built: harder word problems on the plain daily page; a tablet or paper look by a person.
+
+## PCGATE · a parent's-choice topic goes in only after a parent has seen its cards and said yes
+
+Her rule 2026-12-28: "those should never go in unless a parent has actually seen them and said, yes, please add. And
+they've actually seen what it says." · "It doesn't need to be every card, but just the ones that need to be reviewed." ·
+"If there's some coming up, there needs to be an alert so she knows to read them and the notebooks wouldn't get held up."
+
+- **One block**, index.html right after PLANPATH_END, no shared line: it wraps `_ustApply` (the gate), `geocSides` (no button
+  or menu offers such a stage), `unitStageEnroll` / `unitStageCheckup` (the Start form refuses one), `ckSpanCards` (a
+  several-stage check-up leaves them out), `_suUnitDiff` (＋ Add the new stages gives a child no new card of one),
+  `_ustWrite` (after any stage start: a yes given early goes in), `saMomDayHtml` + `mdCardKidsToday` (alert on Mom's Day and
+  on Dad's link), `ugpCardHtml` (Notebook tab card), `geomPickHtml` (button on the child's row in Units).
+- **Which stages**: `pcgIs(u,n)` = the stage's label says "a parent's choice" or its pick is "parent choice". No unit id in
+  the block. A new parent's-choice stage needs nothing here except that wording in its label.
+- **Which cards are shown**: all of the topic's cards EXCEPT the names in `PCG_PLAIN` (the ordinary ones; one tap shows
+  them). A card not listed is shown, so a card written later is reviewed by default. To mark a card as ordinary, add its
+  exact name to PCG_PLAIN; test_pcgate.js pins the counts per topic and fails on a stale name.
+- **Saved**: `unitStudies/<unit>/pcgAns/<kid>/s<stage>` = `{a:"yes"|"no", sig, ts}`. `pcgSig` is a fingerprint of every card's
+  deck, front and back in order (and the count); an answer with another fingerprint does not count ("asks again").
+- **A yes adds cards, it does not move the child's stage**: `pcgCatchUp` calls the unit's own `_ustApply` for the topic and
+  writes with the child's stage record unchanged. Cards wait behind the deck's new-cards-at-a-time number like any others.
+  Open = the child's place on the path (`pcgPlace`) has reached the stage's `openFrom`; soon = the next stage of the path
+  reaches it. An early yes is kept and goes in from the `_ustWrite` wrap when the place gets there.
+- **Not changed**: the units' own tests still slice the code before this block, so they test the units' rules without the
+  gate (their "or ➡ Stage 20" checks). A child who was started on such a stage before this block keeps it.
+- **Limits**: a stage has no date, so "coming up" is one stage away (not two weeks). A custom path (✎) that names such a
+  stage stops there until the yes. The answer is Mom's (momHere); Dad's link reads.
+- Tests: test_pcgate.js; fixture test_fixtures/pcgate_out.js (controlChain "2026-12-28z").
+- **Cards that stay unless left out** (inside PCGATE; her words 2026-12-28: "there needs to be a note that they should stay,
+  but allow them the option, because some families like to leave things out in history"): `PCG_OPTIONAL` = rows of
+  [card, cards that lean on it…] (Jim Crow laws · Triangle Shirtwaist fire + its why card · Selma to Montgomery march ·
+  Malcolm X). In by default. The sheet shows the note (`PCG_OPT_NOTE`) and Leave out / Put back per child. Saved:
+  `unitStudies/<unit>/pcgOut/<kid>/<card key>` = true. A second `_ustApply` wrap hands the stage out without those cards
+  (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
+  child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
+  Another such card joins by adding its exact name to PCG_OPTIONAL.
+
+## USSTART · United States history starts from the 🌱 button and Set up school (7th and 8th grade)
+
+Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history starting without a mom opening it first).
+- Why it was left out: the unit's cards are in `us.js` (lazy), fetched only for a family that had the unit, so every reader
+  of `STARTER_UNITS.us_path()` saw a shell and skipped it.
+- Block in index.html right after GRADE78_END (prefix `uss` / `USS_`). `USS_AT` puts Stage 11 for "7" and "8" on GST_AT (key
+  `us`). The file is fetched when Mom's button, the feed list or Set up school looks at a 7th or 8th grader not in the unit
+  (`ussWarm`), and a tap before it lands waits for it (`gruGo` wrap; shows the button's own "Starting…", which Set up school
+  polls). `ufAfterDrill` waits for it too when the feed is on. No internet: the rest starts, the row says so.
+- Stage 16 (a parent's choice) is never a start (GRADE78's gs78Open would drop it); its cards go in only through PCGATE.
+- Stay-in cards: Jim Crow laws is a Stage 11 card, and PCGATE gives no Leave out button for a card the child holds. So the row
+  under the button (and one box on the survey's plan screen) shows the stay-in cards of the starting stage BEFORE the tap,
+  from PCG_OPTIONAL by typeof. Family has the unit → `pcgLeave`. Family does not → kept in `ussOut` (memory) and put on the
+  record the button creates (`ussTap`, read by a wrap of STARTER_UNITS.us_path during the tap only), at
+  `unitStudies/us_path/pcgOut/<kid>/<card key>`, so PCGATE's `_ustApply` wrap leaves the card out.
+- Fixture `test_fixtures/us_start_out.js`; `grade78_out.js` and `pcgate_out.js` take it out first. Test `test_us_start.js`
+  (stand-ins for the loader and for PCGATE's list and doors; it checks the stand-in list against PCGATE's own line).
+- SVM_NOSTART no longer names "us". Placement: still no check (PLC_NOCHECK). Family: world, unchanged.
+- Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
+  feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
+  the tap; grades below 7th still start the unit from the Units tab.

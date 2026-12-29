@@ -22,7 +22,7 @@
 //   Slice 7 (MEDREMIND, below and in index.html): reminders, the ding, the 🔴 Now row, "after another medicine", a course ending on
 //   its own. Its lines inside this block end /*MEDREMIND*/.
 //   READING: the whole list only on a parent's device (medListen). A kid's own tablet reads only the medicines a parent marked for that
-//   kid to tap (MEDKID, below).
+//   kid to tap (MEDKID, below). Dad's link reads the kids' and his own, for the doses due on his page (MEDDAD, below).
 var medData={meds:{},log:{}}, medOn=false, medWho=null, medF=null, medFold={};
 function medLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
 // a parent = the Mom switch on, or Dad's own device (her plan §5: "Mom mode, or Dad on his device")
@@ -45,9 +45,10 @@ function medListen(){
   if(medOn||typeof db==="undefined"||!db) return;
   if(!((typeof momHereReal==="function"&&momHereReal())||medParent())) return;   // MEDKID: a kid's device never reads the whole list
   medKidStop(); medOn=true;
-  db.ref("wellness/meds").on("value",function(s){ medData.meds=s.val()||{}; medKidSaw.meds=true; medKidSync(); medRepaint(); });
+  db.ref("wellness/meds").on("value",function(s){ medData.meds=s.val()||{}; medKidSaw.meds=true; medKidSync(); medDadSync(); medRepaint(); });
   db.ref("wellness/medLog").on("value",function(s){ medData.log=s.val()||{}; medRepaint(); });
   db.ref("wellness/medKid").on("value",function(s){ medKidSaw.list=s.val()||{}; medKidSync(); });   // MEDKID
+  db.ref("wellness/medDad").on("value",function(s){ medDadSaw=s.val()||{}; medDadSync(); });   // MEDDAD
 }
 // redraws only a page that shows medicines: ❤️ Health ▸ 💊 Medicines, or a person's Health page (slice 1's healthPageRedraw)
 function medRepaint(){ try{
@@ -414,11 +415,11 @@ function medDueRow(d,named){
     +'<span style="flex:1;min-width:140px;font-size:13px;font-weight:700;word-break:break-word">'+(named?esc(medName(d.who))+' · ':'')+esc(m.what)+'</span>'
     +'<span style="font-size:11px;font-weight:800;color:#c2410c;white-space:nowrap">'+medDueWords(d)+'</span>'+(can?medTakeBtn(d.id,d.slot,d.missed):'')+'</div>';
 }
-// 🔴 Now on Home Base (Mom's own page): every dose due, by person
-function medNowHTML(){
+// 🔴 Now on Home Base (Mom's own page): every dose due, by person. MEDDAD: dad = his page, Mom's left out and no heading (that page has its own)
+function medNowHTML(dad){
   if(!medParent()) return {n:0,html:""};
-  const L=medDueList(); if(!L.length) return {n:0,html:""};
-  return {n:L.length,html:'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">💊 Medicine time</div>'+L.map(function(d){ return medDueRow(d,true); }).join("")};
+  const L=medDueList().filter(function(d){ return dad!==true||medForDad(medOf(d.id)); }); if(!L.length) return {n:0,html:""};
+  return {n:L.length,html:(dad===true?'':'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">💊 Medicine time</div>')+L.map(function(d){ return medDueRow(d,true); }).join("")};
 }
 // the line at the top of a kid's list page. A parent sees the medicine and ✓ Taken; the kid sees their own medicine and ✓ Taken only
 // where Mom switched that on; anything else is one line with no name: "💊 Medicine time. See Mom."
@@ -442,7 +443,7 @@ function medRemind(){
   medRemindArm();
   try{ if(typeof hbAlertsSoon==="function") hbAlertsSoon(); }catch(e){}
   try{ if(!(typeof medShowing==="function"&&medShowing())&&!(typeof hpgShowing==="function"&&hpgShowing())
-    &&(tab==="schedule"||(tab==="kids"&&!(typeof kcPlay!=="undefined"&&kcPlay)&&!(typeof kcStudyKid!=="undefined"&&kcStudyKid))||(typeof giftHomeBase==="function"&&giftHomeBase()))&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
+    &&(tab==="schedule"||(tab==="kids"&&!(typeof kcPlay!=="undefined"&&kcPlay)&&!(typeof kcStudyKid!=="undefined"&&kcStudyKid))||(typeof giftHomeBase==="function"&&giftHomeBase())||(typeof mrDadShowing==="function"&&mrDadShowing()))&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
 }
 // MEDREMIND_END
 // MEDKID_START — a kid's own tablet gets the medicines that kid may tap ("fix those things all go" 2026-12-24: the "can tap Taken" switch
@@ -469,7 +470,7 @@ function medKidOn(at,id){
   const p="wellness/"+(at==="log"?"medLog":"meds")+"/"+id; if(medKidL[p]) return;
   const l=medKidL[p]={ref:db.ref(p),at:at,id:id};
   l.fn=function(s){ if(medKidL[p]!==l) return; let v=s.val();
-    if(at==="meds"&&!(v&&v.kidTap===true&&v.who===medKidWho)) v=null;   // the medicine itself decides, not the list
+    if(at==="meds"&&!(medKidWho==="dad"?medForDad(v):(v&&v.kidTap===true&&v.who===medKidWho))) v=null;   // the medicine itself decides, not the list
     if(v) medData[at][id]=v; else delete medData[at][id];
     if(at==="meds") medKidWire(); medRepaint(); };
   l.ref.on("value",l.fn);
@@ -486,7 +487,25 @@ function medKidFeed(kid,ids){
   medKidWho=kid; medKidIds=ids.slice(); medKidWire(); medRepaint();
 }
 // MEDKID_END
-medListen();   // the file loads only when a page asks for it: a parent's device starts reading the lists now (once per device)
+// MEDDAD_START — Dad's own link gets the kids' medicines and his own, never Mom's (her "Start all five", 2026-12-28).
+//   · wellness/medDad/<id> = true: which ones he may see. No name, no time. Kept by a device that has the whole record (medDadSync), the same way as
+//     medKid: written only when it differs, one update of just those leaves. It is a path of its own, not medKid/dad, because a device still on
+//     the version before this one would clear entries it doesn't know out of medKid, and the two would undo each other for as long as both are open.
+//   · His link hands the list to medKidFeed("dad", ids), which reads those medicines and their ticks one path at a time.
+//   · What he can do is unchanged (medParent): his own link ticks ✓ Taken as "dad".
+var medDadSaw=null;
+function medForDad(m){ return !!m&&(m.who==="dad"||medIsKid(m.who)); }
+function medDadSync(){
+  if(!medOn||!medKidSaw.meds||!medDadSaw||!medLive()) return;
+  const u={};
+  Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id); if(medForDad(m)&&!m.stopped&&!medDadSaw[id]) u[id]=true; });
+  Object.keys(medDadSaw).forEach(function(id){ const m=medOf(id); if(!medForDad(m)||m.stopped) u[id]=null; });
+  if(Object.keys(u).length) db.ref("wellness/medDad").update(u);
+}
+// MEDDAD_END
+// The file loads only when a page asks for it: a parent's device starts reading the lists now (once per device). MEDDAD: not Dad's link, where the
+// file loads for the short list; there the whole record is read only by the Medicines page itself (medPage and medCardHTML ask for it).
+if(!(typeof _kioskD==="function"&&_kioskD()&&!(typeof momHereReal==="function"&&momHereReal()))) medListen();
 Object.assign(window,{medDueList,medNowHTML,medLineHTML,medAlertList,medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage,medListen,medKidFeed});   /*MEDREMIND*/
 // MEDS_END
 if(typeof window!=="undefined") window._haLazy_meds=true;   // haLazyReady("meds")
