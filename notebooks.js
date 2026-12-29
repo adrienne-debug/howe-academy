@@ -8466,9 +8466,6 @@
       pool = HSTN_READ[key]; q = pool[wk % pool.length];
       full('<div class="hstn-p" style="font-size:13.5px;line-height:1.45;font-weight:500;border-left:4px solid #cbd5e1;padding:2px 0 2px 10px;">' + q[0] + '</div>');
       mc(1, q[1], seed); mc(2, q[2], seed + 1);
-      if (v === "b") { q = pool[(wk + 3) % pool.length];
-        full('<div class="hstn-p" style="font-size:13.5px;line-height:1.45;font-weight:500;border-left:4px solid #cbd5e1;padding:2px 0 2px 10px;">' + q[0] + '</div>');
-        mc(3, q[1], seed + 2); mc(4, q[2], seed + 3); }
     } else if (stage >= 6 && stage <= 8) {
       label = { 6: "choose the answer. Show your work beside it.", 7: "choose the answer. Show your work beside it.", 8: "choose the answer. No formula sheet: use what you know by heart." }[stage];
       for (i = 0; i < 4; i++) math(i + 1, stage + v, i, seed + i * 17);
