@@ -138,22 +138,31 @@ function give(w, kid, key, right) {
     give(w, "nine", "geometry_start", (t, i) => t.key === "algebra_equation" ? i < 2 : t.key !== "algebra_squares");
     const h = w.G.content.innerHTML, eqN = ev('hcuNew("nine",hcuThings(hcuClass("geometry_start"))[4].to[0]).length'), sqN = ev('hcuNew("nine",hcuThings(hcuClass("geometry_start"))[5].to[0]).length');
     ok(/Nine is missing 2 of the 6 things this class leans on\./.test(h) && (h.match(/✓ Nine knows it/g) || []).length === 4 && (h.match(/To catch up/g) || []).length === 2, "one line per thing: four known, two to catch up", h);
-    ok(eqN === 31 && sqN === 48 && h.indexOf("Catch-up cards: 31 from Before Algebra, Equations and inequalities.") > 0 && h.indexOf("Catch-up cards: 48 from Before Algebra, Square numbers and square roots.") > 0 && /id="hcu-add"[^>]*>Add the 79 catch-up cards</.test(h), "each missed thing names its unit, its stage and how many cards; one button adds them all", h);
+    ok(eqN === 31 && sqN === 48 && h.indexOf("Catch-up cards: the first 10 of 31 from Before Algebra, Equations and inequalities.") > 0 && h.indexOf("Catch-up cards: the first 10 of 48 from Before Algebra, Square numbers and square roots.") > 0 && /id="hcu-add"[^>]*>Add the 20 catch-up cards</.test(h), "each missed thing names its unit and stage and offers its first 10 cards, not all of them; the one button says the smaller number", h);
+    const first10 = ev('_ustCards(hcuSrc(hcuThings(hcuClass("geometry_start"))[4].to[0]),9).slice(0,10).map(function(c){ return c.name; })');
     const before = w.G.writes.length; const n = ev("hcuAdd()"); const wr = w.G.writes.slice(before);
-    ok(n === 79 && /Added\. 79 catch-up cards are in Nine’s drills now, a few new ones at a time\. Nothing else changed/.test(w.G.content.innerHTML), "Add says what it did", w.G.content.innerHTML.slice(0, 600));
+    ok(n === 20 && /Added\. 20 catch-up cards are in Nine’s drills now, a few new ones at a time\. If Nine still misses something when you give this check again, its next cards are offered then\. Nothing else changed/.test(w.G.content.innerHTML), "Add says what it did, and when more would come", w.G.content.innerHTML.slice(0, 600));
     ok(wr.length > 4 && wr.every((x) => /^mastery\/nine(_custom_items|_settings\/[a-z_]+)?$/.test(x[1]) || /^notebookSettings\/nine\/setup\/catchup\/geometry_start\/add\/(algebra_equation|algebra_squares)$/.test(x[1])), "every write is to the teen's cards or to this check's own mark", wr.map((x) => x[1]));
     ok(!wr.some((x) => /unitStudies|courses/.test(x[1])) && w.G.tx.length === 0 && Object.keys(w.units()).length === 0 && J(ev('hscSaved("nine")')) === "{}", "nothing under unitStudies and no class ticked: the teen's place in a unit is not moved");
     const items = w.G.masteryData.nine || [], bank = w.G.masteryData.nine_custom_items || [];
-    ok(bank.length === 79 && items.length > 0 && items.length <= 9 && items.every((i) => i.status === "introduction"), "all 79 wait in the teen's list; only a few start as learning cards (the teen's new-cards-at-a-time number holds)", [items.length, bank.length]);
+    ok(bank.length === 20 && items.length > 0 && items.length <= 9 && items.every((i) => i.status === "introduction"), "20 cards in the teen's list, 10 for each gap; only a few start as learning cards (the teen's new-cards-at-a-time number holds)", [items.length, bank.length]);
+    ok(J(bank.filter((b) => b.cat === "Before Algebra").map((b) => b.name)) === J(first10) && ev("HCU_FIRST") === 10, "a gap's 10 are the first cards of its stage, in the order the unit teaches them", bank.map((b) => b.name).slice(0, 12));
     ok(wr.filter((x) => /\/add\//.test(x[1])).length === 2 && wr.filter((x) => /\/add\//.test(x[1])).every((x) => x[0] === "set" && x[2] > 0), "one mark per thing added");
     const h2 = w.G.content.innerHTML;
     ok(!/id="hcu-add"/.test(h2) && (h2.match(/Catch-up cards added /g) || []).length === 2, "the button goes once the cards are in");
-    const b2 = w.G.writes.length; ok(ev("hcuAdd()") === 0 && w.G.writes.length === b2 && (w.G.masteryData.nine_custom_items || []).length === 79, "a second tap adds nothing");
+    const b2 = w.G.writes.length; ok(ev("hcuAdd()") === 0 && w.G.writes.length === b2 && (w.G.masteryData.nine_custom_items || []).length === 20, "a second tap adds nothing: more comes only after a new check");
     ev("hcuClose()"); const row = w.G.content.innerHTML;
     ok(/🧭 Checked [A-Z][a-z]{2} \d+: Nine knows 4 of 6\. Catch-up cards were added\./.test(row) && /See the check/.test(row), "back on the picker the class's line says what was found");
-    // the same check given again for another class shares a thing: the cards are not offered twice
-    give(w, "nine", "algebra1_a", (t, i) => t.key !== "algebra_equation");
-    ok(/Taught in Before Algebra, Equations and inequalities\. Nine already has these cards\./.test(w.G.content.innerHTML) && !/id="hcu-add"/.test(w.G.content.innerHTML), "a thing whose cards the teen already has is said so, with nothing to add");
+    // the check given again: equations now known, squares still missed → the next 10 of that one gap only
+    const b3 = w.G.writes.length; give(w, "nine", "geometry_start", (t) => t.key !== "algebra_squares");
+    const rec2 = w.G.writes[b3][2], h3 = w.G.content.innerHTML;
+    ok(w.G.writes.length === b3 + 1 && rec2.r.algebra_equation === 1 && rec2.r.algebra_squares === 0 && rec2.had.algebra_equation > 0 && rec2.had.algebra_squares > 0 && !rec2.add, "a new check keeps on record what was added after the earlier one", rec2);
+    ok(h3.indexOf("Still missed. The next 10 of 38 from Before Algebra, Square numbers and square roots.") > 0 && /id="hcu-add"[^>]*>Add the 10 catch-up cards</.test(h3) && !/Equations and inequalities/.test(h3), "still missed on a new check: the next 10 for that gap are offered; a gap that closed gets no more", h3);
+    ok(ev("hcuAdd()") === 10 && (w.G.masteryData.nine_custom_items || []).length === 30 && new Set(w.G.masteryData.nine_custom_items.map((b) => b.cat + "|" + b.name)).size === 30, "they are ten new cards, none twice");
+    // a gap with few cards left offers what is left, then nothing
+    const w5 = boot(), e5 = w5.ev; e5('hscOpen("nine")'); let rounds = 0, total = 0;
+    for (let k = 0; k < 6; k++) { give(w5, "nine", "geometry_start", (t) => t.key !== "algebra_equation"); const got = e5("hcuAdd()"); if (!got) break; rounds++; total += got; }
+    ok(rounds === 4 && total === 31 && /Taught in Before Algebra, Equations and inequalities\. Nine already has these cards\./.test(w5.G.content.innerHTML) && !/id="hcu-add"/.test(w5.G.content.innerHTML), "check after check the gap's 31 cards come 10, 10, 10, 1; then the result says the teen has them all", [rounds, total]);
     // the replay: the same cards through the Units tab's own write, line by line, minus its two unitStudies lines
     const w2 = boot(), e2 = w2.ev;
     const mine = e2(`(function(){ const t=hcuThings(hcuClass("algebra1_a"))[1].to[0]; const w=_ustApply(hcuSrc(t),"nine",t.stage,"","",""); hcuWriteCards("nine",w); const a=G.writes.slice(); G.writes.length=0; _ustWrite(t.id,"nine",w,{stage:t.stage}); const b=G.writes.slice(); G.writes.length=0; return [a,b]; })()`);
