@@ -13607,7 +13607,7 @@ function momAwayOrder(list,from,W,o){ const q=list.slice(), out=[]; let at=from,
     const t=q.splice(i<q.length?i:0,1)[0]; at=step(at,o.dur(t)); if(i>=q.length+1) W.forEach(w=>{ if(momAwayHits(t,at,o.dur(t),[w])) at=w[1]; }); at+=o.dur(t); out.push(t); }
   return out; }
 // ── the settings (School Day Times card) · one leaf per change, then the one re-lay door, like every other time there ──
-function momAwaySet(id,rec){ if(!momHere()||!id||/[.#$\[\]\/]/.test(id)) return false;
+function momAwaySet(id,rec){ if(!(momHere()||(typeof wvDadIn==="function"&&wvDadIn())/*CHGDAD*/)||!id||/[.#$\[\]\/]/.test(id)) return false;
   if(typeof rulesData==="undefined"||!rulesData) rulesData={};
   const prev=JSON.parse(JSON.stringify(rulesData)); const r=JSON.parse(JSON.stringify(rulesData)); r.schoolDay=r.schoolDay||{}; const m=r.schoolDay.away=Object.assign({},r.schoolDay.away||{});
   if(rec) m[id]=rec; else delete m[id]; if(!Object.keys(m).length) delete r.schoolDay.away;
@@ -49270,7 +49270,7 @@ function stApplyLocal(path,val){
   if(val===null) delete o[parts[parts.length-1]]; else o[parts[parts.length-1]]=val;
 }
 function stWrite(upd){
-  if(!momHere()) return false; const keys=Object.keys(upd||{}); if(!keys.length) return false;
+  if(!(momHere()||(typeof wvDadIn==="function"&&wvDadIn())/*CHGDAD*/)) return false; const keys=Object.keys(upd||{}); if(!keys.length) return false;
   keys.forEach(function(p){ stApplyLocal(p,upd[p]); });
   if(db&&!_dryRun()){ try{ db.ref().update(upd); }catch(e){ dbg("settime write: "+e); } }   // one multi-path update, never a whole node
   return true;
@@ -83799,7 +83799,14 @@ svySave=function(){ const r=svyWriteSave0();
 // on Mom's Day ▸ School ▸ 🎚 Pace, the note on Mom's Day for a family that has not set up, and the new family's first open after Start.
 // A family already going keeps everything: the plan reads what is there and says so. Nothing is written when the app loads.
 HA_LAZY_FILES.setup="setup.js";
-function wvOpen(part){ if(!momHere()||!wvPartOns().length) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+// CHGDAD: "Something changed?" is Dad's too (her "Yes, Dad's page too", 2026-12-28), on his own link with his controls on: the gate the cleaning
+// button uses. wvDadIn() is true only while one of his answers is being saved (wvcGo in setup.js), so the two doors that ask it (a date's
+// school times, and who is busy every week) stay shut to him everywhere else.
+let _wvDadGo=false;
+function wvMay(){ return momHere()||(_kioskD()&&dadAwardOk()); }
+function wvDadIn(){ return _wvDadGo&&wvMay(); }
+function wvDadSave(fn){ const was=_wvDadGo; _wvDadGo=true; try{ return fn(); } finally { _wvDadGo=was; } }
+function wvOpen(part){ if(!(momHere()||(wvMay()&&(part==="change"||part==="back")))||!wvPartOns().length) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
 function wvPartMine(x){ return typeof partOn!=="function"||partOn(x); }   // FAMPARTS: a part the family doesn't have is never named or offered
 function wvPartOns(){ return ["curriculum","notebooks","drills","chores","meals"].filter(wvPartMine); }
 function wvPartWords(b){ const L=wvPartOns().map(function(x){ return x==="curriculum"&&b?b:x; }); if(L.length<2) return "A few questions to get started."; const t=L.slice(0,-1).join(", ")+(b&&L.length===2&&L[0]===b?", and ":" and ")+L[L.length-1]; return t.charAt(0).toUpperCase()+t.slice(1)+(b?". Start with one. The rest waits until you\u2019re ready.":", one part at a time."); }
@@ -83870,9 +83877,9 @@ function wvBreakOn(){ const V=(typeof calendarData!=="undefined"&&calendarData&&
 // the first week lays everything. When another device really holds the schedule the words stay.
 const wvFire0=(typeof _rlwFire==="function")?_rlwFire:null;
 if(wvFire0){ _rlwFire=function(att){ if(att>=20&&_rlwPend&&typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded&&!(typeof lockHeldByOther==="function"&&lockHeldByOther())){ _rlwPend=null; return; } return wvFire0(att); }; }
-function wvStillOut(){ if(momHere()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
+function wvStillOut(){ if(wvMay()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
 function wvAnyOn(){ const S=(typeof currData!=="undefined"&&currData&&currData.subjects)||{}, J=(typeof householdData!=="undefined"&&householdData&&householdData.jobs)||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).length>0; })||Object.keys(J).length>0; }   // nothing set up yet = nothing to change
-function wvChgHtml(){ if(!momHere()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+function wvChgHtml(){ if(!wvMay()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
   if(!b) return "";   // no break on: the button is in the banner (CHGTOP)
   const near=(gwParseDate(b.end||b.start)-gwParseDate(_todayStr()))/86400000<=7, sick=/sick/i.test(b.name||"");
   return '<div id="wv-chg" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:12px;padding:10px 12px"><span style="flex:1 1 180px;font-size:13.5px;color:#17252A;line-height:1.45"><b>'+esc(b.name||"A break")+'.</b> School is waiting for you, with your place kept.'+(near?' Are you still resting?':'')+'</span>'+btn("wvOpen('back')",sick?"Feeling better":"We\u2019re back",true)+(near?btn("wvStillOut()","Not yet"):'')+'</div>'; }
@@ -83881,10 +83888,20 @@ svyInviteHtml=function(){ let a=""; try{ a=wvChgHtml(); }catch(e){} return wvInv
 // CHGTOP — the same button at the top of Home Base, in the banner beside "Mom's Day" (walked 2026-12-28: on her page the one under the plan line was
 // about ten phone screens down). It hangs in the banner's empty corner, so nothing below moves. One button, three words: "Something changed?" · "We're
 // back" while a break she started here is on (its card below stays, it says more) · "Set up" for a family with nothing going yet. Display only.
-function wvTopHtml(){ if(!momHere()||!svyKids().length) return ""; const b=wvBreakOn(), t=b?["back",/sick/i.test(b.name||"")?"Feeling better":"We\u2019re back"]:wvAnyOn()?["change","Something changed?"]:["","Set up"];
+function wvTopWord(){ const b=wvBreakOn(); return b?["back",/sick/i.test(b.name||"")?"Feeling better":"We\u2019re back"]:wvAnyOn()?["change","Something changed?"]:["","Set up"]; }
+function wvTopHtml(){ if(!momHere()||!svyKids().length) return ""; const t=wvTopWord();
   return '<button id="wv-top" onclick="wvOpen('+(t[0]?"'"+t[0]+"'":"")+')" style="position:absolute;top:5px;right:8px;z-index:2;min-height:44px;padding:0 4px;border:none;background:none;cursor:pointer;font-family:\'DM Sans\',sans-serif"><span style="display:block;background:#fff;color:#2B7A78;border-radius:18px;padding:8px 13px;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap">'+t[1]+'</span></button>'; }
 const wvBan0=(typeof mwBanner==="function")?mwBanner:null;
 if(wvBan0) mwBanner=function(sub){ const h=wvBan0(sub); if(sub!=="Today at a glance") return h; let b=""; try{ b=wvTopHtml(); }catch(e){} return b?h.replace('<div style="position:relative;z-index:1">',function(m){ return b+m; }):h; };
+// CHGDAD — the same button on Dad's page, beside "Today at a glance", where it takes no height of its own; while a break is on, the same card under the
+// date. On his link with his controls off, the button has a lock and a tap takes him to where his code goes. Display only.
+function wvDadTopHtml(){ if(!(momHere()||_kioskD())||!wvPartOns().length||!svyKids().length||!wvAnyOn()) return ""; const t=wvTopWord(), on=wvMay();
+  return '<button id="wv-dad" onclick="'+(on?"wvOpen('"+t[0]+"')":"wvDadCode()")+'" style="flex:0 0 auto;min-height:44px;margin:-6px 0;border:none;background:none;padding:0;cursor:pointer;font-family:\'DM Sans\',sans-serif"><span style="display:block;background:#fff;color:#2B7A78;border:1.5px solid #2B7A78;border-radius:18px;padding:7px 11px;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap">'+(on?"":"\u{1F512} ")+t[1]+'</span></button>'; }
+function wvDadCode(){ const has=!!document.getElementById("dad-pin-input"); try{ gwShowToast(has?"Put your code in here first. Then tap the button again.":"This needs a Dad code. Mom can set one in Settings, under PIN Settings."); }catch(e){}   // the message draws the page, so the box is found after it
+  const i=document.getElementById("dad-pin-input"); if(i){ try{ i.scrollIntoView({block:"center"}); i.focus({preventScroll:true}); }catch(e){} } else ssJumpTo("kids"); }
+const wvGl0=(typeof dadGlanceHTML==="function")?dadGlanceHTML:null;
+if(wvGl0) dadGlanceHTML=function(iso,dn){ const h=wvGl0(iso,dn); let b="", c=""; try{ b=wvDadTopHtml(); c=b?wvChgHtml():""; }catch(e){ return h; } if(!b) return h;
+  return h.replace(/(<div style="[^"]*">Today at a glance<\/div>)(<div style="[^"]*">[^<]*<\/div>)/,function(m,t,d){ return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px">'+t+b+'</div>'+d+c; }); };
 // A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
 function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
 if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
