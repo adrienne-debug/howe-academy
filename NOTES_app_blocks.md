@@ -3984,6 +3984,38 @@ will get". One card, one home.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
 
+## GOVECON · Government and economics, a high school class built the way Algebra 1 was
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, built the same way as Algebra 1). Her rules: a class
+is practice beside a family's own course and is never called a credit; classes in any order (a "usually after" note never
+blocks); the drills hold only what is memorized, and a how-to or thinking question is taught on the class's notebook page
+("Yes, move those 38"); a topic families differ on is a parent's-choice stage, off until a parent has seen its cards.
+
+- index.html `GOVECON` (right in front of SAMECARD_START), prefix gec / GEC_. One unit `gov_econ_class`, title "Government
+  and economics", family world, no gradeStart, 17 stages, ONE flip deck "Government and Economics" of 447 cards: a word or a
+  by-heart question on the front, its meaning or fact on the back. No how-to card.
+- Stages 1 and 2 are catch-up and come BEFORE the class: course.stage is 3 and course.needs is
+  [{own:0,stage:1},{own:0,stage:2}], so the class list's short check asks four cards of each and hands out the first ten.
+  They hold earlier units' cards only. A teen who ticks the class starts at stage 3.
+- Stage 10, "Points of view and debated court cases (a parent's choice)", is held by the see-it-first gate through its
+  label alone. 21 cards, none a twin. Everything families differ on is there and nowhere else on the deck.
+- 157 twins: the same front and back as a card of the 7th and 8th grade unit's two decks, the country unit's Civics and
+  Amendments decks, three Money cards and one Story Words card. gecTwins() pushes them to HS_CLASS_REG.twins. Five rows
+  carry a third member (GEC_ALSO), because their home card already stood on the same-cards table beside a Geography or
+  Vocabulary card and the table keeps the last row it reads for a card.
+- The 7th and 8th grade class "Civics and economics" stays on the class list; this class names it as "usually after".
+- notebooks.js `NB_GOVECON` (right after NB_CIVECON_END), prefix gen / GEN_. Weekly page "Government and economics", pushed
+  onto HS_CLASS_PAGES. Three boxes: two kinds from the newest stage the teen holds a card of, one looking back. Kinds:
+  a = Think it through (GEN_ASK, each case names the cards it leans on and prints only when the teen holds them all),
+  b = Sort it (GEN_SORT) or, for stages 5, 9 and 11 to 17, Work it out with numbers (genNum, new numbers each week),
+  c = Write about it (GEN_WRITE). GEN_HOW holds the how-to lines by "stage.kind". Boxes and writing lines stretch to fill
+  the page. genLbGuide returns one row per answer.
+- The card list (GECDATA_START … GECDATA_END) is the same text in both files.
+- Door for a missed problem: genBox(stage, kind, seed) and data-gen="govecon.s12.b" on each box. Nothing is kept.
+- Tests: test_gov_econ.js; fixture test_fixtures/gov_econ_out.js (hsClass: true, controlChain "2027-01-03m").
+- Not done: seen on a device or on paper; the Look-back box tables do not know the deck; sorting and writing boxes go by the
+  stage, not by each card held.
+
 ## CIVECON
 
 🏛️ Civics & Economics Path (Adrienne 2026-12-28, the 7th–8th grade readiness check, piece 12 of its build list). A NEW starter
