@@ -58990,14 +58990,19 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
 // boy-ish designs … more universal type designs", named Sweet and sparkly, Bold and adventurous, A little of everything ("Those names
 // work"); "having 3 options was better than the 2 options"; and the examples "should match" what was picked). Mom only, on the 🎛
 // Customize card of a ready-made notebook (the 📚 library ones and the Pre-K / K looks; a child's own notebook never shows it):
-//  1. the look (little kids, big kids, teens: already on the one for the child's grade, so it costs no tap; Adrienne 2026-12-28: "I feel
-//     like it's a little bit young at a certain point … I think the first setting should be younger kid or older kid") and the style, 2. what the child loves (the ones that go with that style; "See them all" is always there), 3. the page: three designs
-//     that go with it, each one drawn as this child's own next page, 4. a big look, front and back, with the color, Deep color and the
-//     buddy's name if she wants to change them, and "Use this notebook". Four taps when she changes nothing. Looking saves nothing.
+//  1. what the child likes best (the three styles; the grade says whether little kid, big kid or teen pictures are shown, and the other age
+//     is one tap away: "I feel like it's a little bit young at a certain point"), 2. the look: cartoon, watercolor or color it yourself
+//     (Pre-K to 2nd); full color, poster or color it yourself (3rd to 6th); clean, travel poster, ink sketch or doodle to color (7th and
+//     up) ("Okay, do you want cartoon or watercolor?", "3rd and 12th shouldnt be the same", "without color so they can color"), 3. what
+//     the child loves, 4. three pages that go with it (three places or patterns in the looks that draw those), 5. the finished notebook,
+//     with the color, Deep color and the buddy's name where the look has them, and "Use this notebook". Five taps when she changes
+//     nothing, and every step shows real little pages, so a child who can't read yet can pick. Looking saves nothing.
+//  • The painted, pen-drawn and doodle looks have picture files (notebook-art/). Only the ones a child's design needs are loaded, before a
+//    notebook is built (nbDesArtReady); when they can't be, Mom is told and the drawings that are built in stand in.
 //  • While a design is on, the plain looks are put away on the card and in Kids' Corner (the design has the colors); "Use a plain look"
 //    brings them back just as they were.
 // Saved only on "Use this notebook" / "Use a plain look", Mom only, one path: notebookSettings/<kid>/notebookDesign = { design, fav, and
-// only when changed: look, color, full: true, buddy }. haNbContext hands it to notebooks.js NBTRAIL as ctx.nbDesign. It changes the next
+// only when changed: look, art, where, color, full: true, buddy }. haNbContext hands it to notebooks.js NBTRAIL as ctx.nbDesign. It changes the next
 // notebook that is built; nothing printed or sent changes. Test: test_nb_design.js.
 const NBDES_STYLES=[["sweet","Sweet and sparkly","✨"],["bold","Bold and adventurous","⚡"],["every","A little of everything","🌈"]];
 const NBDES_LOOKS={little:["Cartoon","Most like Pre-K to 2nd grade"],big:["Cool","Most like 3rd to 6th grade"],teen:["Clean","Most like 7th grade and up"]};
