@@ -28,6 +28,7 @@ const INDEX = [
 "      if(st.next) h+='<button onclick=\"unitStageMoveUp(\\''+esc(u.id)+'\\',\\''+esc(k)+'\\')\" style=\"margin-left:auto;'+(st.ready?btn(\"#2d6a4f\",\"#fff\",\"#2d6a4f\"):btn(\"#fff\",\"#2d6a4f\",\"var(--border)\"))+'\">➡ Start Stage '+st.next.n+': '+esc(st.next.label)+'</button>';\n      ((typeof geocSides===\"function\")?geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side):(st.side?[st.side]:[])).forEach((sd,si)=>{ h+='<button onclick=\"unitStageMoveUp(\\''+esc(u.id)+'\\',\\''+esc(k)+'\\',undefined,'+Number(sd.n)+')\" style=\"'+((st.next||si)?'':'margin-left:auto;')+btn(\"#fff\",\"#1f2937\",\"var(--border)\")+'\">or ➡ Stage '+sd.n+': '+esc(sd.label)+(sd.sideOnly?'':' (early)')+'</button>'; });   // 🗽 GEOEXTRA · 🏘️ GEOCOMM: every side stage offered, each its own button\n      h+='</div>';"]
 ];
 function out(s) {
+  s = require("./pcgate_out.js").out(s);   // 👀 PCGATE (2026-12-28) wraps this block's menu by name: taken out first
   s = require("./geo56_out.js").out(s);   // 🌐 GEO56 (Stages 16–21, 2026-12-25) is newer and sits right after this block: taken out first
   if (s.indexOf("// GEOMAPS_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
