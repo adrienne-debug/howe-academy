@@ -4821,3 +4821,28 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## GEOMETRY · Geometry, a high school class built the same way as Algebra 1
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, built the same way as Algebra 1). Her rules as in
+§ ALGEBRA1: practice beside a family's own course, never called a credit; any order; drills hold only words, rules and
+formulas; a how-to is a line on the notebook page; problems are practiced in the notebook.
+
+- index.html `GEOMETRY` (right after ALGEBRA1_END), prefix gmc / GMC_. One unit `geometry_class`, title "Geometry", family
+  measure, NO gradeStart, 12 stages, ONE flip deck "Geometry" of 237 cards, every front a question answered by heart.
+  `course:{key:"geometry", usual:["10"], after:["algebra1"], needs:[…]}` puts it on the class list; the stand-in row
+  "Geometry, the first steps" is gone from HSC_LIST (one note line there says so).
+- 47 cards are word for word a card of the shapes unit's "Shape Families" deck (mark "SF" in the data): twins through
+  `gmcTwins` → `HS_CLASS_REG.twins` → SAME_CARDS. The shapes unit's work-it-out cards are not brought in. The formulas are
+  asked in letters here ("…, in letters?" → A = πr²); the shapes unit's and the Measurements deck's formula cards say them in
+  words and are not twins.
+- notebooks.js `NB_GEOMETRY` (right after NB_ALGEBRA1_END), prefix gmn / GMN_. Same card list text (`GMCDATA`, held equal by
+  the test). `gmnWeek` counts only cards on deck "Geometry". 29 kinds of box (`GMN_VARS`), each with a how-to line
+  (`GMN_HOW`, 38 lines). Three drawings: `gmnCross` (two parallel lines, angles 1–8, 1/4/5/8 acute), `gmnRt` (right triangle,
+  right angle at C), `gmnGrid` (blank, −6 to 6). Prints through `HS_CLASS_PAGES`; edits no shared line.
+- The door for a missed problem (NOT built): `gmnBox(stage, kind, seed)` → `{concept:"geometry.s7.a", …}`; `data-gmn`.
+- Tests: `test_geometry.js` (80; works every printed answer out a second time, 754 boxes). Fixture
+  `test_fixtures/geometry_out.js`, `hsClass: true` (algebra1_out takes later classes out first), controlChain "2027-01-03b".
+  test_hs_courses takes later classes out first (the shared one-line fix), so it still sees the stand-in row.
+- Limits: not seen on a device or on paper; no proofs of geometry theorems to write (reasons of an algebra proof only); no
+  constructions with compass and ruler; trigonometry stops at the three ratios as fractions (no calculator work).

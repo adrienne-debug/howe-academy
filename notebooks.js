@@ -8076,6 +8076,457 @@
   HS_CLASS_PAGES.push({ name: "Algebra 1", week: function (c, wn) { return a1nWeek(c, wn); }, page: function (o, w) { return a1nLbPage(o, w); }, guide: function (w) { return a1nLbGuide(w); } });
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Algebra 1"] = "🧮";   // its picture on the day menu
   // NB_ALGEBRA1_END
+  // NB_GEOMETRY_START — 📐 the weekly "Geometry" page of the high school class (Adrienne 2026-12-29: "Yes, build all 17", to
+  // whether the other high school classes should be built the same way as Algebra 1; her rule for every class the same day
+  // ("Yes, move those 38"): the drills hold only the words, rules and formulas, a how-to or thinking question is taught on the
+  // class's notebook page, and the problems are practiced there; her rule 2026-12-18: everything on a notebook page comes from
+  // a unit that is on for the child, and the notebook does not run ahead of the drill). The class is index.html GEOMETRY: its
+  // cards are facts, definitions and formulas only. This page is where they are used: problems made new each week, with room
+  // for the work, only from the stages the teen holds a card of (gmnStage reads a card's stage off the class's own card list,
+  // the same text as in index.html). Up to three boxes: two kinds of problem from the newest stage, then one that looks back
+  // at an earlier stage, each in its turn; the boxes grow to fill the page. Under a box's title is one short how-to line. The
+  // parent guide has every answer on a line of its own, worked out here from the same numbers. No card of the class → null
+  // and no page: every notebook prints exactly as before, and none of the Howe children's own notebooks has it.
+  // A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once). The door is ready: each
+  // box carries its concept (data-gmn="geometry.s7.a") and gmnBox(stage, kind, seed) makes a fresh box of that same concept.
+  // Writes nothing. More: NOTES_app_blocks.md § GEOMETRY.
+  // GMCDATA_START — the class's cards by stage (the same text in index.html GEOMETRY and notebooks.js NB_GEOMETRY; test_geometry.js holds the two together).
+  // A card is [front, back], or [front, back, "SF"] when an earlier unit already teaches it, word for word (SF = which deck: index.html GMC_FROM).
+  var GMC_DECK = "Geometry";
+  var GMC_STAGES = [
+    { n: 1, label: "Catch-up: angles, triangles and shape names", fams: [
+      ["Angle pairs", [["What do we call two angles that add up to 90 degrees?", "Complementary angles", "SF"], ["What do we call two angles that add up to 180 degrees?", "Supplementary angles", "SF"], ["What do we call the angles across from each other where two lines cross?", "Vertical angles", "SF"], ["What do we call two angles that share a side and a corner point?", "Adjacent angles", "SF"], ["Are vertical angles always equal?", "Yes", "SF"], ["What is a linear pair?", "Two angles side by side that make a straight line: they add up to 180 degrees"]]],
+      ["Angle sums", [["What do the angles on a straight line add up to?", "180 degrees", "SF"], ["What do the angles around a point add up to?", "360 degrees", "SF"], ["What do the 3 angles of a triangle add up to?", "180 degrees", "SF"], ["What do the 4 angles of a quadrilateral add up to?", "360 degrees", "SF"], ["How big is each angle of an equilateral triangle?", "60 degrees", "SF"], ["What do the two acute angles of a right triangle add up to?", "90 degrees: they are complementary"]]],
+      ["Kinds of triangle", [["What is a triangle with 3 equal sides called?", "Equilateral", "SF"], ["What is a triangle with only 2 equal sides called?", "Isosceles", "SF"], ["What is a triangle with no equal sides called?", "Scalene", "SF"], ["What is a triangle with 1 right angle called?", "A right triangle", "SF"], ["What is a triangle with 3 angles smaller than a right angle called?", "An acute triangle", "SF"], ["What is a triangle with 1 angle bigger than a right angle called?", "An obtuse triangle", "SF"]]],
+      ["Polygons", [["What is a flat closed shape with straight sides called?", "A polygon", "SF"], ["What is a polygon with all sides equal and all angles equal called?", "A regular polygon", "SF"], ["How many sides does a quadrilateral have?", "4", "SF"], ["What does the small square drawn in the corner of an angle mean?", "It is a right angle: 90 degrees"], ["What do matching tick marks on two sides of a drawing mean?", "The two sides are the same length"]]]
+    ] },
+    { n: 2, label: "Points, lines and planes", fams: [
+      ["The building blocks", [["What are the three undefined terms of geometry?", "Point, line and plane"], ["What is a point, in geometry?", "A place with no size, named with a capital letter"], ["What is a line, in geometry?", "A straight path with no thickness that goes on forever both ways"], ["What is a plane, in geometry?", "A flat surface with no thickness that goes on forever"], ["What are collinear points?", "Points that lie on the same line"], ["What are coplanar points?", "Points that lie in the same plane"], ["Where do two lines that cross meet?", "At one point"], ["Where do two planes that cross meet?", "Along a line"]]],
+      ["Segments and bisectors", [["What is the midpoint of a segment?", "The point that cuts it into two equal segments"], ["What does it mean to bisect?", "To cut into two equal parts"], ["What is a segment bisector?", "A point, line, ray or segment that crosses a segment at its midpoint"], ["What is an angle bisector?", "A ray that cuts an angle into two equal angles"], ["What are congruent segments?", "Segments with the same length"], ["What are congruent angles?", "Angles with the same measure"]]],
+      ["Postulates and formulas", [["What is a postulate?", "A statement accepted as true without proof"], ["What is a theorem?", "A statement that has been proved true"], ["What does the segment addition postulate say?", "When B is between A and C on a segment, AB + BC = AC"], ["What does the angle addition postulate say?", "When a ray splits an angle into two parts, the two parts add up to the whole angle"], ["What is the midpoint formula?", "M = ((x₁ + x₂) ÷ 2, (y₁ + y₂) ÷ 2): the average of the x’s and the average of the y’s"], ["What is the distance formula?", "d = √((x₂ − x₁)² + (y₂ − y₁)²)"]]]
+    ] },
+    { n: 3, label: "Reasoning and proof", fams: [
+      ["Kinds of reasoning", [["What is a conjecture?", "A statement you think is true, from a pattern you saw, but have not proved"], ["What is a counterexample?", "One example that shows a statement is false"], ["What is inductive reasoning?", "Seeing a pattern in examples and guessing that it always holds"], ["What is deductive reasoning?", "Using facts, definitions and rules already known to prove that something must be true"]]],
+      ["If-then statements", [["What is a conditional statement?", "An if-then statement: if p, then q"], ["What is the hypothesis of a conditional statement?", "The part after the word if"], ["What is the conclusion of a conditional statement?", "The part after the word then"], ["What is the converse of if p, then q?", "If q, then p: the two parts trade places"], ["What is the inverse of if p, then q?", "If not p, then not q: both parts are negated"], ["What is the contrapositive of if p, then q?", "If not q, then not p: the parts trade places and both are negated"], ["Which statement is always true when a conditional is true?", "Its contrapositive"], ["What is a biconditional statement?", "A statement with the words if and only if: it is true both ways"], ["What is the negation of a statement?", "Its opposite: the statement with the word not"]]],
+      ["Proof", [["What is a proof?", "A chain of statements, each with a reason, that shows something must be true"], ["What are the two columns of a two-column proof?", "Statements on the left, reasons on the right"], ["What can be used as a reason in a proof?", "What is given, a definition, a postulate, a property, or a theorem already proved"], ["What is the usual first statement of a proof?", "What is given"]]],
+      ["Properties", [["What does the reflexive property say?", "Anything is equal to itself: a = a"], ["What does the symmetric property say?", "If a = b, then b = a"], ["What does the transitive property say?", "If a = b and b = c, then a = c"], ["What does the substitution property say?", "If a = b, then b can take the place of a in any expression"], ["What does the addition property of equality say?", "Adding the same number to both sides keeps them equal"], ["What does the division property of equality say?", "Dividing both sides by the same number, not zero, keeps them equal"]]]
+    ] },
+    { n: 4, label: "Parallel and perpendicular lines", fams: [
+      ["Lines and transversals", [["What do we call a line that crosses two or more other lines?", "A transversal", "SF"], ["What are skew lines?", "Lines that are not in the same plane: they never cross, and they are not parallel"], ["What are corresponding angles?", "Angles in the same corner position at each crossing of a transversal"], ["What are alternate interior angles?", "Angles between the two lines, on opposite sides of the transversal"], ["What are alternate exterior angles?", "Angles outside the two lines, on opposite sides of the transversal"], ["What are same-side interior angles?", "Angles between the two lines, on the same side of the transversal"]]],
+      ["When the lines are parallel", [["A transversal crosses two parallel lines: are corresponding angles equal?", "Yes", "SF"], ["A transversal crosses two parallel lines: are alternate interior angles equal?", "Yes", "SF"], ["A transversal crosses two parallel lines: what do the two inside angles on the same side add up to?", "180 degrees", "SF"], ["A transversal crosses two parallel lines: are alternate exterior angles equal?", "Yes"], ["A transversal crosses two lines and the corresponding angles are equal: what does that prove?", "The two lines are parallel"]]],
+      ["Perpendicular lines", [["What is a perpendicular bisector?", "A line that crosses a segment at its midpoint and at a right angle"], ["What is the distance from a point to a line?", "The length of the perpendicular segment from the point to the line"], ["A line is perpendicular to one of two parallel lines: what is true of it and the other one?", "It is perpendicular to the other one too"], ["Two lines are each parallel to a third line: what is true of the two?", "They are parallel to each other"]]]
+    ] },
+    { n: 5, label: "Congruent triangles", fams: [
+      ["Congruence", [["What do we call two shapes that are the same shape and the same size?", "Congruent", "SF"], ["What are corresponding parts of two triangles?", "The sides and angles that match, in the same position in each triangle"], ["What does CPCTC stand for?", "Corresponding parts of congruent triangles are congruent"], ["What is the included angle of two sides?", "The angle between them, at the corner where they meet"], ["What is the included side of two angles?", "The side between their two corners"]]],
+      ["The congruence rules", [["What does SSS stand for?", "Side-side-side: three pairs of equal sides prove two triangles congruent"], ["What does SAS stand for?", "Side-angle-side: two pairs of equal sides and the equal angles between them prove two triangles congruent"], ["What does ASA stand for?", "Angle-side-angle: two pairs of equal angles and the equal sides between them prove two triangles congruent"], ["What does AAS stand for?", "Angle-angle-side: two pairs of equal angles and a pair of equal sides not between them prove two triangles congruent"], ["What does HL stand for?", "Hypotenuse-leg: in right triangles, equal hypotenuses and one pair of equal legs prove them congruent"], ["Which two letter patterns do not prove triangles congruent?", "AAA and SSA"]]],
+      ["Triangle theorems", [["What are the legs of an isosceles triangle?", "Its two equal sides"], ["What are the base angles of an isosceles triangle?", "The two angles across from the equal sides"], ["What does the isosceles triangle theorem say?", "The angles across from the two equal sides are equal"], ["What does the triangle inequality theorem say?", "Any two sides of a triangle add up to more than the third side"], ["In a triangle, which side is across from the biggest angle?", "The longest side"], ["What does an outside angle of a triangle equal?", "The two far inside angles added", "SF"], ["What does the third angles theorem say?", "When two angles of one triangle equal two angles of another, the third angles are equal too"], ["What is an equiangular triangle?", "A triangle with three equal angles: it is equilateral too"]]]
+    ] },
+    { n: 6, label: "Lines inside a triangle", fams: [
+      ["Special segments", [["What is a median of a triangle?", "A segment from a corner to the midpoint of the side across from it"], ["What is an altitude of a triangle?", "A segment from a corner straight to the line of the side across from it, at a right angle"], ["What is a midsegment of a triangle?", "A segment that joins the midpoints of two sides"], ["What does the triangle midsegment theorem say?", "A midsegment is parallel to the third side and half as long"], ["What does concurrent mean?", "Three or more lines that meet at one point"]]],
+      ["The four centers", [["What is the centroid of a triangle?", "The point where the three medians meet"], ["What is the circumcenter of a triangle?", "The point where the perpendicular bisectors of the three sides meet"], ["What is the incenter of a triangle?", "The point where the three angle bisectors meet"], ["What is the orthocenter of a triangle?", "The point where the three altitudes meet"], ["How does the centroid split each median?", "It is two thirds of the way from the corner: the long part is twice the short part"], ["Which center of a triangle is the same distance from all three corners?", "The circumcenter"], ["Which center of a triangle is the same distance from all three sides?", "The incenter"], ["Which center of a triangle is its balance point?", "The centroid"]]],
+      ["Bisector theorems", [["What is true of any point on the perpendicular bisector of a segment?", "It is the same distance from the two ends of the segment"], ["What is true of any point on the bisector of an angle?", "It is the same distance from the two sides of the angle"]]]
+    ] },
+    { n: 7, label: "Quadrilaterals and polygons", fams: [
+      ["Angles of polygons", [["What do the outside angles of any polygon add up to?", "360 degrees", "SF"], ["What is the formula for the sum of the inside angles of a polygon with n sides?", "(n − 2) × 180 degrees"], ["How big is each outside angle of a regular polygon with n sides?", "360 degrees ÷ n"], ["What is a diagonal of a polygon?", "A segment that joins two corners that are not next to each other"], ["What is a convex polygon?", "A polygon with no corner pushed in: every inside angle is less than 180 degrees"]]],
+      ["Parallelograms", [["What is true of the opposite sides of a parallelogram?", "They are parallel and equal"], ["What is true of the opposite angles of a parallelogram?", "They are equal"], ["What is true of two angles next to each other in a parallelogram?", "They add up to 180 degrees"], ["What is true of the diagonals of a parallelogram?", "They bisect each other"], ["What is true of the diagonals of a rectangle?", "They are equal, and they bisect each other"], ["What is true of the diagonals of a rhombus?", "They are perpendicular, and each one bisects a pair of angles"], ["What is true of the diagonals of a square?", "They are equal and perpendicular, and they bisect each other"]]],
+      ["Trapezoids and kites", [["What are the bases of a trapezoid?", "Its two parallel sides"], ["What is an isosceles trapezoid?", "A trapezoid whose two legs are equal"], ["What is true of the diagonals of an isosceles trapezoid?", "They are equal"], ["What is the midsegment of a trapezoid?", "The segment that joins the midpoints of the legs: its length is the average of the two bases"], ["What is true of the diagonals of a kite?", "They are perpendicular"]]]
+    ] },
+    { n: 8, label: "Similar shapes", fams: [
+      ["Similarity", [["What do we call two shapes that are the same shape but not always the same size?", "Similar", "SF"], ["What do we call a move that makes a shape bigger or smaller but keeps its shape?", "A dilation", "SF"], ["What do we call the number every side is multiplied by in a dilation?", "The scale factor", "SF"], ["Do similar shapes have equal angles?", "Yes", "SF"], ["What is true of the matching sides of similar shapes?", "They are all in the same ratio: the scale factor"], ["What is the center of a dilation?", "The fixed point that every other point moves toward or away from"]]],
+      ["Proving triangles similar", [["Two triangles have two pairs of equal angles: are they similar?", "Yes", "SF"], ["What does AA similarity say?", "Two pairs of equal angles prove two triangles similar"], ["What does SSS similarity say?", "Three pairs of sides in the same ratio prove two triangles similar"], ["What does SAS similarity say?", "Two pairs of sides in the same ratio, with equal angles between them, prove two triangles similar"], ["What does the triangle proportionality theorem say?", "A line parallel to one side of a triangle cuts the other two sides in the same ratio"]]],
+      ["Proportions and scale", [["What does the cross products property say?", "In a proportion a ÷ b = c ÷ d, ad = bc"], ["Two similar shapes have a scale factor of k: what is the ratio of their perimeters?", "k"], ["Two similar shapes have a scale factor of k: what is the ratio of their areas?", "k²"], ["Two similar solids have a scale factor of k: what is the ratio of their volumes?", "k³"], ["What is the geometric mean of two numbers a and b?", "The square root of a times b"]]]
+    ] },
+    { n: 9, label: "Right triangles and trigonometry", fams: [
+      ["The Pythagorean theorem", [["What do we call the longest side of a right triangle?", "The hypotenuse", "SF"], ["Where is the hypotenuse of a right triangle?", "Across from the right angle", "SF"], ["Does the Pythagorean theorem work for every triangle?", "No: right triangles only", "SF"], ["What does the Pythagorean theorem say?", "a² + b² = c²: the squares of the two legs add up to the square of the hypotenuse"], ["What are the legs of a right triangle?", "The two sides that make the right angle"], ["What is a Pythagorean triple?", "Three whole numbers that fit a² + b² = c², like 3, 4 and 5"], ["What does the converse of the Pythagorean theorem say?", "When a² + b² = c², the triangle is a right triangle"], ["In a triangle with longest side c, c² is more than a² + b²: what kind of triangle is it?", "Obtuse"], ["In a triangle with longest side c, c² is less than a² + b²: what kind of triangle is it?", "Acute"]]],
+      ["Special right triangles", [["What are the sides of a 45-45-90 triangle with legs of x?", "x, x and x√2"], ["What are the sides of a 30-60-90 triangle with a short leg of x?", "x, x√3 and 2x"], ["In a 30-60-90 triangle, which side is across from the 30 degree angle?", "The short leg: half of the hypotenuse"]]],
+      ["Trigonometry", [["What is the sine of an angle in a right triangle?", "Opposite over hypotenuse"], ["What is the cosine of an angle in a right triangle?", "Adjacent over hypotenuse"], ["What is the tangent of an angle in a right triangle?", "Opposite over adjacent"], ["What does SOH CAH TOA stand for?", "Sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, tangent is opposite over adjacent"], ["What do the calculator keys sin⁻¹, cos⁻¹ and tan⁻¹ find?", "The angle, when you know the ratio"], ["What is an angle of elevation?", "The angle from a level line up to something above"], ["What is an angle of depression?", "The angle from a level line down to something below"], ["What is the sine of 30 degrees?", "¹⁄₂"], ["What is the tangent of 45 degrees?", "1"]]]
+    ] },
+    { n: 10, label: "Circles", fams: [
+      ["Parts of a circle", [["What do we call the distance from the center of a circle to its edge?", "The radius", "SF"], ["What do we call the distance across a circle through its center?", "The diameter", "SF"], ["What do we call the distance around a circle?", "The circumference", "SF"], ["What do we call a line segment that joins two points on a circle?", "A chord", "SF"], ["Which chord of a circle is the longest?", "The diameter", "SF"], ["What number do you get when you divide the circumference of any circle by its diameter?", "Pi (π)", "SF"], ["What is a circle, in geometry?", "All the points in a plane that are the same distance from one point, the center"], ["What is a tangent to a circle?", "A line that touches the circle at exactly one point"], ["What is a secant of a circle?", "A line that crosses the circle at two points"], ["What is a sector of a circle?", "A slice between two radii and the arc that joins them"]]],
+      ["Arcs and angles", [["What is an arc of a circle?", "A part of the circle between two points on it"], ["What is a central angle?", "An angle whose corner is the center of the circle"], ["What is an inscribed angle?", "An angle whose corner is on the circle and whose sides are chords"], ["How big is an arc, next to its central angle?", "The same number of degrees"], ["How big is an inscribed angle, next to its arc?", "Half of the arc"], ["How big is an angle inscribed in a half circle?", "90 degrees: a right angle"], ["What is a minor arc?", "An arc smaller than half the circle: less than 180 degrees"], ["What is a major arc?", "An arc bigger than half the circle: more than 180 degrees"]]],
+      ["Circle theorems and formulas", [["What is true of a tangent and the radius drawn to the point where it touches?", "They are perpendicular"], ["What is true of two tangents drawn to a circle from the same outside point?", "They are the same length"], ["What is true of the opposite angles of a quadrilateral inscribed in a circle?", "They add up to 180 degrees"], ["What is the formula for the circumference of a circle, in letters?", "C = 2πr, or C = πd"], ["What is the formula for the area of a circle, in letters?", "A = πr²"], ["What is the formula for the length of an arc?", "The arc’s degrees ÷ 360, times 2πr"], ["What is the formula for the area of a sector?", "The arc’s degrees ÷ 360, times πr²"], ["What is the equation of a circle with center (h, k) and radius r?", "(x − h)² + (y − k)² = r²"]]]
+    ] },
+    { n: 11, label: "Area and volume", fams: [
+      ["Area formulas", [["What is the formula for the area of a triangle, in letters?", "A = ½bh"], ["What is the formula for the area of a parallelogram, in letters?", "A = bh"], ["What is the formula for the area of a trapezoid?", "A = ½(b₁ + b₂)h: half the sum of the two bases, times the height"], ["What is the formula for the area of a rhombus or a kite?", "A = ½d₁d₂: half the product of the two diagonals"], ["What is the apothem of a regular polygon?", "The distance from its center straight to the middle of a side"], ["What is the formula for the area of a regular polygon?", "A = ½aP: half the apothem times the perimeter"]]],
+      ["Volume formulas", [["What is the formula for the volume of a prism?", "V = Bh: the area of the base times the height"], ["What is the formula for the volume of a pyramid?", "V = ⅓Bh: one third of the area of the base times the height"], ["What is the formula for the volume of a cylinder, in letters?", "V = πr²h"], ["What is the formula for the volume of a cone, in letters?", "V = ⅓πr²h"], ["What is the formula for the volume of a sphere, in letters?", "V = ⁴⁄₃πr³"], ["A cone and a cylinder have the same base and the same height: how many cones of water fill the cylinder?", "3", "SF"]]],
+      ["Surface area and solids", [["What is the lateral area of a solid?", "The area of its sides, without its bases"], ["What is the formula for the surface area of a cylinder?", "2πr² + 2πrh: the two circles plus the side"], ["What is the formula for the surface area of a sphere?", "4πr²"], ["What is the slant height of a pyramid or a cone?", "The distance from the tip down a side to the edge of the base"], ["What is a cross section?", "The flat shape a slice shows", "SF"], ["What is a polyhedron?", "A solid whose faces are all polygons"], ["What does Euler’s formula for a polyhedron say?", "Faces + vertices − edges = 2"], ["What does Cavalieri’s principle say?", "Two solids with the same height and the same cross section area at every level have the same volume"]]]
+    ] },
+    { n: 12, label: "Moves on the grid", fams: [
+      ["Words for moves", [["What is the math word for a slide?", "A translation", "SF"], ["What is the math word for a flip?", "A reflection", "SF"], ["What is the math word for a turn?", "A rotation", "SF"], ["Does a slide, flip or turn change the size of a shape?", "No", "SF"], ["Which move makes a mirror picture of a shape?", "A reflection", "SF"], ["What is a transformation?", "A move or change of a shape: each point goes to a new point"], ["What is the preimage in a transformation?", "The shape before the move"], ["What is the image in a transformation?", "The shape after the move"], ["What does the mark on A′ mean?", "A prime: the image of point A after a move"], ["What is a rigid motion?", "A move that keeps every length and every angle: a translation, a reflection or a rotation"], ["Which transformation is not a rigid motion?", "A dilation: it changes the size"], ["What is a composition of transformations?", "One transformation followed by another"]]],
+      ["Rules on the grid", [["Where does (x, y) go in a reflection over the x-axis?", "(x, −y)"], ["Where does (x, y) go in a reflection over the y-axis?", "(−x, y)"], ["Where does (x, y) go in a reflection over the line y = x?", "(y, x)"], ["Where does (x, y) go in a quarter turn counterclockwise about the origin?", "(−y, x)"], ["Where does (x, y) go in a half turn about the origin?", "(−x, −y)"], ["Where does (x, y) go in a quarter turn clockwise about the origin?", "(y, −x)"], ["Where does (x, y) go in a dilation from the origin with scale factor k?", "(kx, ky)"]]],
+      ["Congruence, similarity and symmetry", [["When are two shapes congruent, in terms of moves?", "When rigid motions can carry one exactly onto the other"], ["When are two shapes similar, in terms of moves?", "When rigid motions and a dilation can carry one onto the other"], ["What is rotational symmetry?", "A shape looks the same after a turn of less than one full turn"]]]
+    ] }
+  ];
+  // GMCDATA_END
+  // which stage of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same words on the earlier shapes unit's deck belong to that unit, not to this class.
+  var GMN_AT = null;
+  function gmnStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== GMC_DECK) return 0;
+    if (!GMN_AT) { GMN_AT = {}; GMC_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { GMN_AT[c[0]] = st.n; }); }); }); }
+    return GMN_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a stage's kinds of box (its "pages"), in the order they take turns
+  var GMN_VARS = { 1: ["a", "b"], 2: ["a", "b"], 3: ["a", "b"], 4: ["a", "b", "c"], 5: ["a", "b", "c"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b"], 9: ["a", "b", "c"], 10: ["a", "b", "c"], 11: ["a", "b", "c"], 12: ["a", "b"] };
+  // the week's numbers: the same week always prints the same page
+  function gmnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function gmnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(gmnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var GMN_M = "\u2212", GMN_INK = "#1e293b", GMN_SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", GMN_SUB = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", GMN_D = "\u00b0", GMN_A = "\u2220", GMN_T = "\u25b3", GMN_PI = "\u03c0", GMN_P = "\u2032";
+  function gmnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid ' + GMN_INK + ';vertical-align:bottom;"></span>'; }
+  function gmnCell(inner, w) { return '      <div class="gmn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:' + GMN_INK + ';">' + inner + '</div>'; }
+  function gmnBig(s) { return '<span style="font-size:18px;font-weight:800;">' + s + '</span>'; }
+  function gmnSay(s) { return '<div style="font-weight:600;line-height:1.35;text-align:left;align-self:stretch;">' + s + '</div>'; }
+  function gmnWork(n, w) { var s = "", i; for (i = 0; i < n; i++) s += '<div>' + gmnBlank(w || 200) + '</div>'; return s; }
+  function gmnAsk(what, w) { return '<div>' + what + ' ' + gmnBlank(w || 70) + '</div>'; }
+  function gmnN(v) { return (v < 0 ? GMN_M : "") + Math.abs(v).toLocaleString("en-US"); }
+  function gmnPair(x, y) { return "(" + gmnN(x) + ", " + gmnN(y) + ")"; }
+  function gmnGcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  // n over d in lowest terms, written small as the drill cards write it (6, 4 → "³⁄₂" · 6, 3 → "2")
+  function gmnQ(n, d) {
+    if (d < 0) { n = -n; d = -d; } var g = gmnGcd(n, d); n /= g; d /= g; if (d === 1) return gmnN(n);
+    return (n < 0 ? GMN_M : "") + String(Math.abs(n)).split("").map(function (c) { return GMN_SUP.charAt(c); }).join("") + "\u2044" + String(d).split("").map(function (c) { return GMN_SUB.charAt(c); }).join("");
+  }
+  // ax + b as the page prints it: (3, 10) → "3x + 10" · (1, −4) → "x − 4"
+  function gmnLin(a, b) { return (a === 1 ? "" : a) + "x" + (b > 0 ? " + " + b : b < 0 ? " " + GMN_M + " " + (-b) : ""); }
+  // √n in simplest form: 50 → "5√2" · 36 → "6" · 7 → "√7"
+  function gmnRoot(n) { var s = 1, i; for (i = Math.floor(Math.sqrt(n)); i > 1; i--) if (n % (i * i) === 0) { s = i; break; } var m = n / (s * s); return m === 1 ? String(s) : (s === 1 ? "" : s) + "\u221a" + m; }
+  // a blank coordinate grid from −6 to 6 both ways, with only the numbers on its two axes
+  function gmnGrid(w) {
+    var c = 20, m = 20, S = 12 * c + m * 2, s = "", v, X = function (x) { return m + (x + 6) * c; }, Y = function (y) { return m + (6 - y) * c; }, F = ' font-family="\'DM Sans\',sans-serif"';
+    for (v = -6; v <= 6; v++) {
+      s += '<line x1="' + X(v) + '" y1="' + Y(-6) + '" x2="' + X(v) + '" y2="' + Y(6) + '" stroke="' + (v ? "#cbd5e1" : GMN_INK) + '" stroke-width="' + (v ? 1 : 2.4) + '"/><line x1="' + X(-6) + '" y1="' + Y(v) + '" x2="' + X(6) + '" y2="' + Y(v) + '" stroke="' + (v ? "#cbd5e1" : GMN_INK) + '" stroke-width="' + (v ? 1 : 2.4) + '"/>';
+      if (v) s += '<text x="' + X(v) + '" y="' + (Y(0) + 12) + '" text-anchor="middle"' + F + ' font-size="9" font-weight="700" fill="#475569">' + gmnN(v) + '</text><text x="' + (X(0) - 4) + '" y="' + (Y(v) + 3) + '" text-anchor="end"' + F + ' font-size="9" font-weight="700" fill="#475569">' + gmnN(v) + '</text>'; }
+    s += '<text x="' + (X(6) + 11) + '" y="' + (Y(0) + 5) + '" text-anchor="middle"' + F + ' font-size="13" font-weight="800" font-style="italic" fill="' + GMN_INK + '">x</text><text x="' + X(0) + '" y="' + (Y(6) - 7) + '" text-anchor="middle"' + F + ' font-size="13" font-weight="800" font-style="italic" fill="' + GMN_INK + '">y</text>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + w + '" height="' + w + '" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // two parallel lines and a line across them, the eight angles numbered 1 to 8 (1, 4, 5 and 8 are the acute ones)
+  function gmnCross() {
+    var F = ' font-family="\'DM Sans\',sans-serif" font-size="13" font-weight="800" fill="' + GMN_INK + '" text-anchor="middle"', s = "", i, ys = [48, 108], cx, n = 0;
+    var pos = [[-19, -7], [9, -7], [-8, 17], [21, 17]];
+    for (i = 0; i < 2; i++) { cx = Math.round(70 + (ys[i] - 10) / 130 * 80);
+      s += '<line x1="14" y1="' + ys[i] + '" x2="226" y2="' + ys[i] + '" stroke="' + GMN_INK + '" stroke-width="2.4"/><path d="M196 ' + (ys[i] - 5) + ' l7 5 l-7 5" fill="none" stroke="' + GMN_INK + '" stroke-width="2"/>';
+      pos.forEach(function (p) { n++; s += '<text x="' + (cx + p[0]) + '" y="' + (ys[i] + p[1]) + '"' + F + '>' + n + '</text>'; }); }
+    s += '<line x1="70" y1="10" x2="150" y2="140" stroke="' + GMN_INK + '" stroke-width="2.4"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" width="240" height="150" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // a right triangle with its right angle at C: the labels of BC, AC and AB
+  function gmnRt(la, lb, lc) {
+    var F = ' font-family="\'DM Sans\',sans-serif" font-weight="800" fill="' + GMN_INK + '"';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 124" width="200" height="124" style="max-width:100%;height:auto;display:block;flex-shrink:0">' +
+      '<path d="M34 96 L164 96 L34 22 Z" fill="none" stroke="' + GMN_INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M34 84 h12 v12" fill="none" stroke="' + GMN_INK + '" stroke-width="1.6"/>' +
+      '<text x="24" y="110"' + F + ' font-size="14" text-anchor="middle">C</text><text x="174" y="110"' + F + ' font-size="14" text-anchor="middle">A</text><text x="26" y="18"' + F + ' font-size="14" text-anchor="middle">B</text>' +
+      '<text x="26" y="64"' + F + ' font-size="13" text-anchor="end">' + la + '</text><text x="99" y="114"' + F + ' font-size="13" text-anchor="middle">' + lb + '</text><text x="108" y="52"' + F + ' font-size="13" text-anchor="start">' + lc + '</text></svg>';
+  }
+  // a two-column proof with the reasons left blank
+  function gmnProof(rows) {
+    var td = function (v, head, w) { return '<td style="border:2px solid ' + GMN_INK + ';padding:4px 9px;height:27px;width:' + w + 'px;text-align:left;font-weight:800;' + (head ? 'background:#e2e8f0;' : 'background:#fff;') + '">' + v + '</td>'; };
+    return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:15px;color:' + GMN_INK + ';"><tr>' + td("Statements", true, 120) + td("Reasons", true, 190) + '</tr>' + rows.map(function (r) { return '<tr>' + td(r, false, 120) + td("", false, 190) + '</tr>'; }).join("") + '</table>';
+  }
+  // HOW-TO LINES — her rule for every class (2026-12-29, "Yes, move those 38"): a how-to or thinking question is not a drill
+  // card, because a how-to is practiced, not said by heart. Each is taught here instead, as one short line under the title of
+  // the box whose problems use it; a box with more than one line takes them in turn, week by week. By box kind (stage.kind):
+  var GMN_HOW = {
+    "1.a": ["How to: complements add up to 90\u00b0 and supplements to 180\u00b0. The angles of a triangle add up to 180\u00b0 and of a quadrilateral to 360\u00b0: subtract what you know."],
+    "1.b": ["Remember: equal angles sit across from equal sides, so two equal angles mean two equal sides."],
+    "2.a": ["How to: for the midpoint, average the two x\u2019s and average the two y\u2019s. For the length, use the distance formula."],
+    "2.b": ["How to: write AB + BC = AC, put the expressions in, and solve for x. Then put x back in."],
+    "3.a": ["Remember: the converse trades the two parts. The inverse puts not in both parts. The contrapositive does both.", "Careful: a true statement can have a false converse. Every square is a rectangle, but not every rectangle is a square."],
+    "3.b": ["How to: ask what was done to both sides to get from one line to the next. That is the property to name."],
+    "4.a": ["Remember: with parallel lines, corresponding angles are equal, alternate interior angles are equal, and same-side interior angles add up to 180\u00b0.", "Tip: with parallel lines every angle is one of two sizes, and the two sizes add up to 180\u00b0."],
+    "4.b": ["How to: decide first whether the two angles are equal or add up to 180\u00b0. Write that as an equation and solve it."],
+    "4.c": ["Remember: parallel lines have equal slopes. Perpendicular lines have slopes that multiply to \u22121, like 2 and \u2212\u00b9\u2044\u2082."],
+    "5.a": ["Tip: sketch the two triangles and mark what is equal. Then see where the marked parts sit.", "Careful: in SAS the angle must be between the two sides. Two sides and some other angle are not enough.", "Careful: three pairs of equal angles prove the shape is the same, not the size."],
+    "5.b": ["Remember: the base angles of an isosceles triangle are equal, and an outside angle equals the two far inside angles added."],
+    "5.c": ["How to: add the two shortest lengths. They must come to more than the longest one.", "How to: the third side is more than the difference of the other two and less than their sum."],
+    "6.a": ["Remember: a midsegment is half as long as the side it is parallel to.", "Remember: the centroid is two thirds of the way along each median, starting from the corner."],
+    "6.b": ["How to: on the grid the centroid is the average of the three corners. Add the three x\u2019s and divide by 3, then do the same with the y\u2019s."],
+    "7.a": ["How to: the inside angles add up to (n \u2212 2) \u00d7 180\u00b0. In a regular polygon divide by n for one angle. One outside angle is 360\u00b0 \u00f7 n."],
+    "7.b": ["Remember: in a parallelogram opposite sides and opposite angles are equal, angles next to each other add up to 180\u00b0, and the diagonals cut each other in half."],
+    "8.a": ["How to: write matching sides as a proportion, like AB \u00f7 DE = BC \u00f7 EF, then cross multiply.", "Remember: the order of the letters tells which sides match. In \u25b3ABC ~ \u25b3DEF, AB matches DE."],
+    "8.b": ["Remember: when every length is multiplied by k, the perimeter is multiplied by k, the area by k\u00b2 and the volume by k\u00b3."],
+    "9.a": ["How to: for the hypotenuse, square the two legs, add, and take the square root. For a leg, square the hypotenuse, subtract the square of the other leg, and take the square root."],
+    "9.b": ["Remember: in a 45-45-90 triangle the hypotenuse is a leg times \u221a2. In a 30-60-90 triangle the hypotenuse is twice the short leg, and the long leg is the short leg times \u221a3."],
+    "9.c": ["How to: stand at the angle. Opposite is the side across from it, adjacent is the leg that touches it, and the hypotenuse is across from the right angle.", "To find a side with trigonometry: pick the ratio that uses the side you know and the side you want, then solve.", "To find an angle: work out the ratio, then use the sin\u207b\u00b9, cos\u207b\u00b9 or tan\u207b\u00b9 key."],
+    "10.a": ["Remember: a central angle equals its arc. An inscribed angle is half of its arc."],
+    "10.b": ["How to: find the fraction of the circle first, the angle \u00f7 360. Then take that fraction of the circumference, or of the area."],
+    "10.c": ["Careful: the signs flip. (x \u2212 3)\u00b2 means the center\u2019s x is 3, and (x + 3)\u00b2 means it is \u22123. The number on the right is the radius squared."],
+    "11.a": ["Remember: the height of a shape is measured straight up from the base, at a right angle, not along a slanted side."],
+    "11.b": ["Remember: a pyramid or a cone holds one third of the prism or cylinder with the same base and height."],
+    "11.c": ["How to: for a box add the areas of all six faces. For a cylinder add the two circles and the side, which unrolls into a rectangle."],
+    "12.a": ["Tip: say the rule first, then put the numbers in. A reflection over the x-axis keeps x and changes the sign of y."],
+    "12.b": ["Tip: move one corner at a time, then join the three new corners."]
+  };
+  function gmnHow(stage, v, seed) { var h = GMN_HOW[stage + "." + v]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  // the if-then statements of the reasoning box: [who, who again, p, q, not p, not q] → If <who> <p>, then <who again> <q>.
+  var GMN_IF = [["a shape", "it", "is a square", "is a rectangle", "is not a square", "is not a rectangle"], ["two angles", "they", "are vertical angles", "are equal", "are not vertical angles", "are not equal"], ["a number", "it", "is even", "can be divided by 2", "is not even", "cannot be divided by 2"], ["a triangle", "it", "is equilateral", "is isosceles", "is not equilateral", "is not isosceles"], ["a shape", "it", "is a rhombus", "is a parallelogram", "is not a rhombus", "is not a parallelogram"], ["two lines", "they", "are perpendicular", "cross at a right angle", "are not perpendicular", "do not cross at a right angle"], ["an angle", "it", "measures 90 degrees", "is a right angle", "does not measure 90 degrees", "is not a right angle"], ["a polygon", "it", "has three sides", "is a triangle", "does not have three sides", "is not a triangle"], ["a person", "that person", "lives in Texas", "lives in the United States", "does not live in Texas", "does not live in the United States"], ["an animal", "it", "is a dog", "is a mammal", "is not a dog", "is not a mammal"]];
+  function gmnCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  // ONE BOX of the page: the class's stage + which of its kinds + the week's seed → { stage, v, concept, label, how, cells
+  // (html), ans (the grown-up's line) }. Every number is made here and every answer is worked out here from those numbers.
+  // THE DOOR for a missed problem coming back as a new one of the same concept: gmnBox(stage, v, any new seed) is a fresh box
+  // of the very same concept (its name is in .concept and on the box as data-gmn). Nothing here keeps what was missed: that
+  // system is being designed for every grade at once and is not built in this block.
+  function gmnBox(stage, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, d, e, g, k, m, x, y, n, t, pool, q, p, r, h, s;
+    var R = function (j, lo, hi) { return lo + Math.floor(gmnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var nz = function (j, lo, hi) { var z = R(j, lo, hi - 1); return z >= 0 ? z + 1 : z; };   // lo to hi, never 0
+    var two = function (inner) { cells.push(gmnCell(inner, "47%")); }, three = function (inner) { cells.push(gmnCell(inner, "31%")); };
+    if (stage === 1) {
+      if (v === "a") { label = "find each missing angle.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5]);
+        for (i = 0; i < 6; i++) { k = pool[i]; n = R(i, 2, 15) * 5 + R(i + 7, 1, 4);
+          if (k === 0) { t = "The complement of " + n + GMN_D; x = 90 - n; }
+          else if (k === 1) { n += 40; t = "The supplement of " + n + GMN_D; x = 180 - n; }
+          else if (k === 2) { n += 30; t = "Two lines cross and one angle is " + n + GMN_D + ": the angle across from it"; x = n; }
+          else if (k === 3) { n += 30; t = "Two lines cross and one angle is " + n + GMN_D + ": the angle next to it"; x = 180 - n; }
+          else if (k === 4) { a = R(i + 11, 25, 80); b = R(i + 13, 25, 70); t = "A triangle has angles of " + a + GMN_D + " and " + b + GMN_D + ": the third angle"; x = 180 - a - b; }
+          else { a = R(i + 11, 60, 110); b = R(i + 13, 60, 100); c = R(i + 17, 70, 95); t = "A quadrilateral has angles of " + a + GMN_D + ", " + b + GMN_D + " and " + c + GMN_D + ": the fourth angle"; x = 360 - a - b - c; }
+          three(gmnSay(t) + '<div>= ' + gmnBlank(60) + GMN_D + '</div>'); ans.push(t + " = " + x + GMN_D); } }
+      else { label = "name each triangle two ways: by its sides (equilateral, isosceles or scalene) and by its angles (acute, right or obtuse).";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5]).slice(0, 4);
+        for (i = 0; i < 4; i++) { k = pool[i];
+          if (k === 0) q = [60, 60, 60];
+          else if (k === 1) { a = R(i, 50, 85); if (a === 60) a = 65; q = [a, a, 180 - 2 * a]; }           // isosceles, acute
+          else if (k === 2) { a = R(i, 20, 40); q = [a, a, 180 - 2 * a]; }                                  // isosceles, obtuse
+          else if (k === 3) { a = R(i, 15, 40); q = [90, a, 90 - a]; }                                      // scalene, right
+          else if (k === 4) { a = R(i, 95, 125); b = R(i + 3, 15, 25); q = [a, b, 180 - a - b]; if (q[2] === b) { q[1] = b + 2; q[2] = 180 - a - b - 2; } }   // scalene, obtuse
+          else q = [[50, 60, 70], [55, 60, 65], [48, 62, 70], [52, 58, 70], [44, 66, 70], [40, 65, 75], [35, 70, 75], [50, 55, 75], [45, 55, 80]][R(i, 0, 8)];                         // scalene, acute
+          q = gmnShuf(seed + i, q); t = "angles of " + q[0] + GMN_D + ", " + q[1] + GMN_D + " and " + q[2] + GMN_D;
+          two(gmnSay("A triangle has " + t + ".") + gmnAsk("By its sides:", 130) + gmnAsk("By its angles:", 130));
+          ans.push(t + ": " + ["equilateral", "isosceles", "isosceles", "scalene", "scalene", "scalene"][k] + ", " + ["acute", "acute", "obtuse", "right", "obtuse", "acute"][k]); } }
+    } else if (stage === 2) {
+      if (v === "a") { label = "find the midpoint of the segment that joins the two points. Then find its length.";
+        pool = gmnShuf(seed, [[6, 8, 10], [8, 6, 10], [12, 16, 20], [16, 12, 20], [10, 24, 26], [24, 10, 26]]);
+        for (i = 0; i < 3; i++) { q = pool[i]; a = q[0] * (R(i, 0, 1) ? 1 : -1); b = q[1] * (R(i + 3, 0, 1) ? 1 : -1); x = R(i + 5, -6, 6); y = R(i + 7, -6, 6);
+          t = gmnPair(x, y) + " and " + gmnPair(x + a, y + b);
+          three('<div>' + gmnBig(t) + '</div>' + gmnWork(2, 170) + '<div>midpoint ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>' + gmnAsk("length =", 60));
+          ans.push(t + ": midpoint " + gmnPair(x + a / 2, y + b / 2) + ", length " + q[2]); } }
+      else { label = "B is between A and C on a segment. Find x. Then find the length of AB.";
+        for (i = 0; i < 3; i++) { x = R(i, 2, 9); a = R(i + 3, 1, 4); b = R(i + 5, -3, 9); if (a * x + b < 2) b = 2; c = R(i + 7, 1, 3); d = R(i + 9, 1, 12);
+          t = "AB = " + gmnLin(a, b) + ", BC = " + gmnLin(c, d) + ", AC = " + ((a + c) * x + b + d);
+          three('<div>' + gmnBig(t) + '</div>' + gmnWork(2, 170) + '<div>' + gmnBig("x =") + ' ' + gmnBlank(46) + ' ' + gmnBig("AB =") + ' ' + gmnBlank(46) + '</div>');
+          ans.push(t + ": x = " + x + ", AB = " + (a * x + b)); } }
+    } else if (stage === 3) {
+      if (v === "a") { label = "write the converse, the inverse and the contrapositive of each statement.";
+        pool = gmnShuf(seed, GMN_IF).slice(0, 2);
+        pool.forEach(function (f) { var say = function (u, w) { return "If " + f[0] + " " + f[u] + ", then " + f[1] + " " + f[w] + "."; }; t = say(2, 3);
+          two(gmnSay(gmnBig(t)) + gmnSay("Converse:") + gmnWork(1, 300) + gmnSay("Inverse:") + gmnWork(1, 300) + gmnSay("Contrapositive:") + gmnWork(1, 300));
+          ans.push(t + " Converse: " + say(3, 2) + " Inverse: " + say(4, 5) + " Contrapositive: " + say(5, 4)); }); }
+      else { label = "give the reason for each step: Given, or a property of equality (addition, subtraction, multiplication or division).";
+        for (i = 0; i < 2; i++) { x = R(i, 2, 9); a = R(i + 3, 2, 6); b = nz(i + 5, -9, 9);
+          if (i === 0) { q = [a + "x" + (b > 0 ? " + " + b : " " + GMN_M + " " + (-b)) + " = " + gmnN(a * x + b), a + "x = " + (a * x), "x = " + x]; r = ["Given", (b > 0 ? "Subtraction" : "Addition") + " property of equality", "Division property of equality"]; }
+          else { x = x * a; q = ["x \u00f7 " + a + (b > 0 ? " + " + b : " " + GMN_M + " " + (-b)) + " = " + gmnN(x / a + b), "x \u00f7 " + a + " = " + (x / a), "x = " + x]; r = ["Given", (b > 0 ? "Subtraction" : "Addition") + " property of equality", "Multiplication property of equality"]; }
+          two(gmnProof(q)); ans.push(q.map(function (z, j) { return z + ": " + r[j]; }).join("; ")); } }
+    } else if (stage === 4) {
+      if (v === "a") { label = "the two lines with arrows are parallel. One angle is given: find the others.";
+        n = R(1, 9, 16) * 5 + R(2, 0, 4); g = R(3, 1, 8); var acute = function (z) { return z === 1 || z === 4 || z === 5 || z === 8; }, val = function (z) { return acute(z) ? n : 180 - n; };
+        pool = gmnShuf(seed, [1, 2, 3, 4, 5, 6, 7, 8].filter(function (z) { return z !== g; })).slice(0, 5).sort(function (p1, p2) { return p1 - p2; });
+        cells.push(gmnCell(gmnCross(), "44%"));
+        two('<div>' + gmnBig("m" + GMN_A + g + " = " + val(g) + GMN_D) + '</div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;">' + pool.map(function (z) { return '<span>' + gmnBig("m" + GMN_A + z + " =") + ' ' + gmnBlank(46) + '</span>'; }).join("") + '</div>');
+        ans.push(GMN_A + g + " = " + val(g) + GMN_D + ": " + pool.map(function (z) { return GMN_A + z + " = " + val(z) + GMN_D; }).join(", ")); }
+      else if (v === "b") { label = "two parallel lines are cut by a transversal. Write an equation, solve for x, then find the two angles.";
+        pool = gmnShuf(seed, [0, 1, 2]);
+        for (i = 0; i < 3; i++) { k = pool[i]; x = R(i, 6, 20); n = R(i + 3, 9, 27) * 5; a = R(i + 5, 2, 5); c = a + R(i + 7, 1, 3); m = k === 2 ? 180 - n : n; b = n - a * x; d = m - c * x;
+          t = ["Alternate interior angles", "Corresponding angles", "Same-side interior angles"][k] + ": (" + gmnLin(a, b) + ")" + GMN_D + " and (" + gmnLin(c, d) + ")" + GMN_D;
+          three(gmnSay(t) + gmnWork(3, 170) + '<div>' + gmnBig("x =") + ' ' + gmnBlank(40) + '</div><div>angles ' + gmnBlank(40) + GMN_D + ' and ' + gmnBlank(40) + GMN_D + '</div>');
+          ans.push(t + ": x = " + x + ", the angles are " + n + GMN_D + " and " + m + GMN_D); } }
+      else { label = "find the slope of each line. Then write parallel, perpendicular or neither.";
+        pool = gmnShuf(seed, [[2, 1], [1, 2], [3, 1], [1, 3], [3, 2], [2, 3], [-2, 1], [-1, 2], [-3, 2], [-1, 3]]); q = gmnShuf(seed + 5, [0, 1, 2]);
+        for (i = 0; i < 3; i++) { p = pool[i]; k = q[i]; r = k === 0 ? [p[0], p[1]] : k === 1 ? [-p[1], p[0]] : [p[1], p[0]]; if (r[1] < 0) r = [-r[0], -r[1]];
+          x = R(i, -3, 1); y = R(i + 3, -3, 3); a = R(i + 5, -3, 1); b = R(i + 7, -3, 3);
+          t = gmnPair(x, y) + ", " + gmnPair(x + p[1], y + p[0]) + " and " + gmnPair(a, b) + ", " + gmnPair(a + r[1], b + r[0]);
+          three(gmnSay("Line 1 goes through " + gmnPair(x, y) + " and " + gmnPair(x + p[1], y + p[0]) + ". Line 2 goes through " + gmnPair(a, b) + " and " + gmnPair(a + r[1], b + r[0]) + ".") + '<div>slopes ' + gmnBlank(46) + ' and ' + gmnBlank(46) + '</div>' + gmnAsk("The lines are", 110));
+          ans.push(t + ": slopes " + gmnQ(p[0], p[1]) + " and " + gmnQ(r[0], r[1]) + ", " + ["parallel", "perpendicular", "neither"][k]); } }
+    } else if (stage === 5) {
+      if (v === "a") { label = "which rule proves " + GMN_T + "ABC and " + GMN_T + "DEF congruent: SSS, SAS, ASA or AAS? If none does, write not enough.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5]).slice(0, 4); var PERM = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]];
+        for (i = 0; i < 4; i++) { k = pool[i]; p = PERM[R(i, 0, 5)];
+          var sd = function (u, w) { var L1 = [p[u], p[w]].sort(), A = "ABC", D = "DEF"; return A[L1[0]] + A[L1[1]] + " = " + D[L1[0]] + D[L1[1]]; }, an = function (u) { return GMN_A + "ABC"[p[u]] + " = " + GMN_A + "DEF"[p[u]]; };
+          q = [[sd(0, 1), sd(1, 2), sd(0, 2)], [sd(0, 1), an(1), sd(1, 2)], [an(0), sd(0, 1), an(1)], [an(0), an(1), sd(1, 2)], [sd(0, 1), sd(1, 2), an(2)], [an(0), an(1), an(2)]][k]; t = q.join(", ");
+          two('<div>' + gmnBig(t) + '</div>' + gmnAsk("Rule:", 130));
+          ans.push(t + ": " + ["SSS", "SAS", "ASA", "AAS", "not enough (the angle is not between the two sides)", "not enough (equal angles fix the shape, not the size)"][k]); } }
+      else if (v === "b") { label = "find each missing angle.";
+        a = R(1, 10, 50) * 2; three(gmnSay(GMN_T + "ABC has AB = AC and " + GMN_A + "A = " + a + GMN_D + ".") + gmnWork(2, 170) + gmnAsk(gmnBig(GMN_A + "B =")) ); ans.push("AB = AC, " + GMN_A + "A = " + a + GMN_D + ": " + GMN_A + "B = " + (180 - a) / 2 + GMN_D);
+        b = R(3, 30, 75); c = R(5, 35, 70); three(gmnSay("In " + GMN_T + "ABC, " + GMN_A + "A = " + b + GMN_D + " and " + GMN_A + "B = " + c + GMN_D + ". Find the outside angle at C.") + gmnWork(2, 170) + gmnAsk("outside angle =")); ans.push(GMN_A + "A = " + b + GMN_D + ", " + GMN_A + "B = " + c + GMN_D + ": the outside angle at C = " + (b + c) + GMN_D);
+        x = R(7, 30, 50); d = R(9, 1, 5) * 3; e = 180 - 3 * x - d; if (e <= 0 || e === d) { d = 15; x = 40; e = 45; }
+        t = "x" + GMN_D + ", (x + " + d + ")" + GMN_D + " and (x + " + e + ")" + GMN_D; three(gmnSay("The angles of a triangle are " + t + ".") + gmnWork(2, 170) + '<div>' + gmnBig("x =") + ' ' + gmnBlank(40) + '</div><div>angles ' + gmnBlank(34) + ' ' + gmnBlank(34) + ' ' + gmnBlank(34) + '</div>');
+        ans.push(t + ": x = " + x + ", the angles are " + x + GMN_D + ", " + (x + d) + GMN_D + " and " + (x + e) + GMN_D); }
+      else { label = "can the three lengths be the sides of a triangle? Write yes or no. For the last one, find how long the third side can be.";
+        pool = gmnShuf(seed, [0, 1, 2]);
+        for (i = 0; i < 3; i++) { k = pool[i]; a = R(i, 3, 9); b = a + R(i + 3, 0, 6); c = k === 0 ? b + R(i + 5, 0, a - 1) : k === 1 ? a + b : a + b + R(i + 5, 1, 5);
+          t = a + ", " + b + " and " + c; two('<div>' + gmnBig(t) + '</div>' + gmnAsk("Triangle?", 60));
+          ans.push(t + ": " + (k === 0 ? "yes (" + a + " + " + b + " is more than " + c + ")" : "no (" + a + " + " + b + " is not more than " + c + ")")); }
+        a = R(11, 3, 9); b = a + R(13, 1, 8); two(gmnSay("Two sides of a triangle are " + a + " and " + b + ". The third side is between") + '<div>' + gmnBlank(46) + ' and ' + gmnBlank(46) + '</div>');
+        ans.push("sides " + a + " and " + b + ": the third side is between " + (b - a) + " and " + (a + b)); }
+    } else if (stage === 6) {
+      if (v === "a") { label = "use the midsegment theorem and the centroid.";
+        pool = gmnShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < 4; i++) { k = pool[i]; n = R(i, 3, 14);
+          if (k === 0) { t = "BC = " + 2 * n; two(gmnSay("M and N are the midpoints of AB and AC in " + GMN_T + "ABC, and " + t + ".") + gmnAsk(gmnBig("MN ="))); ans.push(t + ": MN = " + n); }
+          else if (k === 1) { t = "MN = " + n; two(gmnSay("M and N are the midpoints of AB and AC in " + GMN_T + "ABC, and " + t + ".") + gmnAsk(gmnBig("BC ="))); ans.push(t + ": BC = " + 2 * n); }
+          else if (k === 2) { t = "AD = " + 3 * n; two(gmnSay("AD is a median of " + GMN_T + "ABC and G is the centroid. " + t + ".") + '<div>' + gmnBig("AG =") + ' ' + gmnBlank(46) + ' ' + gmnBig("GD =") + ' ' + gmnBlank(46) + '</div>'); ans.push(t + ": AG = " + 2 * n + ", GD = " + n); }
+          else { t = "GD = " + n; two(gmnSay("AD is a median of " + GMN_T + "ABC and G is the centroid. " + t + ".") + '<div>' + gmnBig("AG =") + ' ' + gmnBlank(46) + ' ' + gmnBig("AD =") + ' ' + gmnBlank(46) + '</div>'); ans.push(t + ": AG = " + 2 * n + ", AD = " + 3 * n); } } }
+      else { label = "find the centroid of each triangle. Then find the midpoint of side AB.";
+        for (i = 0; i < 2; i++) { a = [R(i, -5, 2), R(i + 3, -5, 2)]; b = [a[0] + 2 * R(i + 5, 1, 3), a[1] + 2 * R(i + 7, 0, 2)]; c = [R(i + 9, -4, 4), R(i + 11, 1, 5)];
+          c[0] += (3 - ((a[0] + b[0] + c[0]) % 3 + 3) % 3) % 3; c[1] += (3 - ((a[1] + b[1] + c[1]) % 3 + 3) % 3) % 3;
+          if ((b[0] - a[0]) * (c[1] - a[1]) === (c[0] - a[0]) * (b[1] - a[1])) c[1] += 3;   // never three corners in a line
+          t = "A" + gmnPair(a[0], a[1]) + ", B" + gmnPair(b[0], b[1]) + ", C" + gmnPair(c[0], c[1]);
+          two('<div>' + gmnBig(t) + '</div>' + gmnWork(2, 220) + '<div>centroid ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div><div>midpoint of AB ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>');
+          ans.push(t + ": centroid " + gmnPair((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3) + ", midpoint of AB " + gmnPair((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); } }
+    } else if (stage === 7) {
+      if (v === "a") { label = "for each regular polygon find the sum of the inside angles, then one inside angle, then one outside angle.";
+        pool = gmnShuf(seed, [5, 6, 8, 9, 10, 12, 15, 18, 20]);
+        for (i = 0; i < 3; i++) { n = pool[i]; t = "regular " + ({ 5: "pentagon", 6: "hexagon", 8: "octagon", 10: "decagon" }[n] || "polygon") + " (" + n + " sides)";
+          three('<div>' + gmnBig(gmnCap(t)) + '</div>' + gmnAsk("sum =", 60) + gmnAsk("one inside angle =", 50) + gmnAsk("one outside angle =", 50));
+          ans.push(t + ": sum " + gmnN((n - 2) * 180) + GMN_D + ", one inside angle " + ((n - 2) * 180 / n) + GMN_D + ", one outside angle " + (360 / n) + GMN_D); } }
+      else { label = "ABCD is a parallelogram. Find what is asked.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4]).slice(0, 4);
+        for (i = 0; i < 4; i++) { k = pool[i]; n = R(i, 4, 15);
+          if (k === 0) { a = R(i + 3, 9, 25) * 5; if (a === 90) a = 95; t = GMN_A + "A = " + a + GMN_D; two(gmnSay(gmnBig(t)) + '<div>' + [GMN_A + "B =", GMN_A + "C =", GMN_A + "D ="].map(function (z) { return gmnBig(z) + ' ' + gmnBlank(40); }).join(" ") + '</div>'); ans.push(t + ": " + GMN_A + "B = " + (180 - a) + GMN_D + ", " + GMN_A + "C = " + a + GMN_D + ", " + GMN_A + "D = " + (180 - a) + GMN_D); }
+          else if (k === 1) { a = R(i + 3, 2, 5); b = R(i + 5, 1, 9); x = R(i + 7, 2, 9); t = "AB = " + gmnLin(a, b) + ", CD = " + (a * x + b); two(gmnSay(gmnBig(t)) + gmnWork(1, 200) + gmnAsk(gmnBig("x ="))); ans.push(t + ": x = " + x); }
+          else if (k === 2) { t = "AE = " + n; two(gmnSay("The diagonals meet at E, and " + gmnBig(t) + ".") + gmnAsk(gmnBig("AC ="))); ans.push(t + ": AC = " + 2 * n); }
+          else if (k === 3) { t = "rectangle, AC = " + 2 * n; two(gmnSay("ABCD is also a rectangle. Its diagonals meet at E, and " + gmnBig("AC = " + 2 * n) + ".") + gmnAsk(gmnBig("BE ="))); ans.push(t + ": BE = " + n); }
+          else { q = [[6, 8, 5], [10, 24, 13], [12, 16, 10], [16, 30, 17], [18, 24, 15]][R(i + 3, 0, 4)]; t = "rhombus, diagonals " + q[0] + " and " + q[1]; two(gmnSay("ABCD is also a rhombus. Its diagonals are " + q[0] + " and " + q[1] + " long.") + gmnWork(1, 200) + gmnAsk("one side =")); ans.push(t + ": one side = " + q[2]); } } }
+    } else if (stage === 8) {
+      if (v === "a") { label = GMN_T + "ABC ~ " + GMN_T + "DEF. Find the scale factor from " + GMN_T + "ABC to " + GMN_T + "DEF, then the missing side.";
+        pool = gmnShuf(seed, [[2, 1], [3, 1], [3, 2], [5, 2], [1, 2], [4, 1], [4, 3], [2, 3]]);
+        for (i = 0; i < 3; i++) { p = pool[i]; m = R(i, 2, 5); n = m + R(i + 3, 1, 4);
+          t = "AB = " + p[1] * m + ", BC = " + p[1] * n + ", DE = " + p[0] * m;
+          three('<div>' + gmnBig(t) + '</div>' + gmnWork(2, 170) + gmnAsk("scale factor =", 46) + gmnAsk(gmnBig("EF ="), 50));
+          ans.push(t + ": scale factor " + gmnQ(p[0], p[1]) + ", EF = " + p[0] * n); } }
+      else { label = "use similar shapes and the scale factor.";
+        pool = gmnShuf(seed, [0, 1, 2, 3]).slice(0, 3);
+        for (i = 0; i < 3; i++) { k = pool[i]; m = R(i, 2, 4); n = R(i + 3, 3, 12);
+          if (k === 0) { a = R(i + 5, 4, 6); b = R(i + 7, 2, 5); c = b * R(i + 9, 3, 8); three(gmnSay("A post " + a + " feet tall casts a shadow " + b + " feet long. At the same time a tree casts a shadow " + c + " feet long. How tall is the tree?") + gmnWork(2, 170) + gmnAsk("", 60)); ans.push("post " + a + " feet, shadows " + b + " and " + c + " feet: the tree is " + (a * c / b) + " feet tall"); }
+          else { q = [0, ["perimeter", "", 1], ["area", " square", 2], ["volume", " cubic", 3]][k];
+            three(gmnSay("Two similar " + (k === 3 ? "solids" : "shapes") + " have a scale factor of " + m + ". The small one has " + (k === 2 ? "an " : "a ") + q[0] + " of " + n + q[1] + " units. What is the " + q[0] + " of the big one?") + gmnWork(2, 170) + gmnAsk("", 60));
+            ans.push("scale factor " + m + ", " + q[0] + " " + n + ": " + gmnN(n * Math.pow(m, q[2])) + q[1] + " units"); } } }
+    } else if (stage === 9) {
+      if (v === "a") { label = "find the missing side of each right triangle. If the answer is not a whole number, leave a square root in simplest form.";
+        pool = gmnShuf(seed, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25]]); q = gmnShuf(seed + 3, [[2, 4], [2, 6], [3, 6], [4, 8], [1, 3], [2, 2], [3, 3], [4, 4], [5, 5], [1, 7]]);
+        for (i = 0; i < 4; i++) {
+          if (i === 0) { p = pool[0]; t = "legs " + p[0] + " and " + p[1]; e = "hypotenuse " + p[2]; }
+          else if (i === 1) { p = pool[1]; t = "hypotenuse " + p[2] + ", leg " + p[0]; e = "other leg " + p[1]; }
+          else if (i === 2) { p = q[0]; t = "legs " + p[0] + " and " + p[1]; e = "hypotenuse " + gmnRoot(p[0] * p[0] + p[1] * p[1]); }
+          else { p = q[1]; c = p[1] + R(5, 1, 3); t = "hypotenuse " + c + ", leg " + p[1]; e = "other leg " + gmnRoot(c * c - p[1] * p[1]); }
+          two(gmnSay("A right triangle has " + (i % 2 ? "a " + t.replace(", leg", " and a leg of").replace("hypotenuse", "hypotenuse of") : t.replace("legs", "legs of")) + ".") + gmnWork(2, 220) + gmnAsk(i % 2 ? "other leg =" : "hypotenuse =", 80));
+          ans.push(t + ": " + e); } }
+      else if (v === "b") { label = "use the special right triangles. Leave square roots in your answers.";
+        pool = gmnShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < 4; i++) { k = pool[i]; n = R(i, 2, 12);
+          if (k === 0) { t = "45-45-90, legs " + n; two(gmnSay("A 45-45-90 triangle has legs of " + n + ".") + gmnAsk("hypotenuse =", 80)); ans.push(t + ": hypotenuse " + n + "\u221a2"); }
+          else if (k === 1) { t = "45-45-90, hypotenuse " + n + "\u221a2"; two(gmnSay("A 45-45-90 triangle has a hypotenuse of " + n + "\u221a2.") + gmnAsk("each leg =", 80)); ans.push(t + ": each leg " + n); }
+          else if (k === 2) { t = "30-60-90, short leg " + n; two(gmnSay("A 30-60-90 triangle has a short leg of " + n + ".") + gmnAsk("long leg =", 80) + gmnAsk("hypotenuse =", 80)); ans.push(t + ": long leg " + n + "\u221a3, hypotenuse " + 2 * n); }
+          else { t = "30-60-90, hypotenuse " + 2 * n; two(gmnSay("A 30-60-90 triangle has a hypotenuse of " + 2 * n + ".") + gmnAsk("short leg =", 80) + gmnAsk("long leg =", 80)); ans.push(t + ": short leg " + n + ", long leg " + n + "\u221a3"); } } }
+      else { label = "write each ratio as a fraction in lowest terms.";
+        pool = gmnShuf(seed, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15], [7, 24, 25], [20, 21, 29]]);
+        for (i = 0; i < 2; i++) { p = pool[i]; a = Math.min(p[0], p[1]); b = Math.max(p[0], p[1]); c = p[2];   // the level side is the longer leg, as it is drawn
+          g = i ? "B" : "A"; q = i ? [b, a] : [a, b];   // [opposite, adjacent] of the angle asked
+          two(gmnRt(a, b, c) + '<div>' + ["sin", "cos", "tan"].map(function (z) { return gmnBig(z + " " + g + " =") + ' ' + gmnBlank(36); }).join(" ") + '</div>');
+          ans.push("BC = " + a + ", AC = " + b + ", AB = " + c + ": sin " + g + " = " + gmnQ(q[0], c) + ", cos " + g + " = " + gmnQ(q[1], c) + ", tan " + g + " = " + gmnQ(q[0], q[1])); } }
+    } else if (stage === 10) {
+      if (v === "a") { label = "find each angle or arc of the circle.";
+        pool = gmnShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < 4; i++) { k = pool[i]; n = R(i, 12, 80) * 2;
+          if (k === 0) { t = "central angle " + n + GMN_D; two(gmnSay("A central angle is " + n + GMN_D + ".") + gmnAsk("its arc =", 50) + gmnAsk("an inscribed angle on the same arc =", 50)); ans.push(t + ": arc " + n + GMN_D + ", inscribed angle " + n / 2 + GMN_D); }
+          else if (k === 1) { n = R(i, 12, 85); t = "inscribed angle " + n + GMN_D; two(gmnSay("An inscribed angle is " + n + GMN_D + ".") + gmnAsk("its arc =", 50)); ans.push(t + ": arc " + 2 * n + GMN_D); }
+          else if (k === 2) { n = R(i, 30, 170); t = "minor arc " + n + GMN_D; two(gmnSay("A minor arc is " + n + GMN_D + ".") + gmnAsk("the major arc with the same ends =", 50)); ans.push(t + ": major arc " + (360 - n) + GMN_D); }
+          else { n = R(i, 55, 125); if (n === 90) n = 85; t = "inscribed quadrilateral, one angle " + n + GMN_D; two(gmnSay("A quadrilateral is inscribed in a circle. One of its angles is " + n + GMN_D + ".") + gmnAsk("the angle across from it =", 50)); ans.push(t + ": the angle across from it " + (180 - n) + GMN_D); } } }
+      else if (v === "b") { label = "find the length of the arc and the area of the sector. Leave " + GMN_PI + " in your answers.";
+        pool = gmnShuf(seed, [[90, 4], [90, 8], [90, 12], [60, 6], [60, 12], [120, 3], [120, 6], [120, 9], [45, 8], [30, 6], [30, 12], [180, 4], [180, 10], [45, 16], [90, 6]]);
+        for (i = 0; i < 3; i++) { p = pool[i]; t = "radius " + p[1] + ", central angle " + p[0] + GMN_D;
+          three('<div>' + gmnBig(gmnCap(t)) + '</div>' + gmnWork(2, 170) + gmnAsk("arc length =", 60) + gmnAsk("sector area =", 60));
+          ans.push(t + ": arc length " + gmnQ(p[0] * 2 * p[1], 360) + GMN_PI + ", sector area " + gmnQ(p[0] * p[1] * p[1], 360) + GMN_PI); } }
+      else { label = "circles on the grid: write the center and the radius, or write the equation.";
+        var sq = function (L, hh) { return hh === 0 ? L + "\u00b2" : "(" + L + (hh > 0 ? " " + GMN_M + " " + hh : " + " + (-hh)) + ")\u00b2"; };
+        for (i = 0; i < 4; i++) { h = R(i, -6, 6); k = R(i + 5, -6, 6); if (!h && !k) h = 2; r = R(i + 9, 2, 9); e = sq("x", h) + " + " + sq("y", k) + " = " + r * r;
+          if (i < 2) { two('<div>' + gmnBig(e) + '</div><div>center ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>' + gmnAsk("radius =", 46)); ans.push(e + ": center " + gmnPair(h, k) + ", radius " + r); }
+          else { t = "center " + gmnPair(h, k) + ", radius " + r; two('<div>' + gmnBig(gmnCap(t)) + '</div>' + gmnWork(1, 250)); ans.push(t + ": " + e); } } }
+    } else if (stage === 11) {
+      var U2 = " square units", U3 = " cubic units";
+      if (v === "a") { label = "find the area of each shape. Leave " + GMN_PI + " in the answer for a circle.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5]).slice(0, 4);
+        for (i = 0; i < 4; i++) { k = pool[i]; a = R(i, 3, 12); b = R(i + 3, 2, 9); c = R(i + 5, 2, 8);
+          if (k === 0) { a *= 2; t = "triangle, base " + a + ", height " + b; e = a * b / 2 + U2; }
+          else if (k === 1) { t = "parallelogram, base " + a + ", height " + b; e = a * b + U2; }
+          else if (k === 2) { c *= 2; t = "trapezoid, bases " + b + " and " + (a + b) + ", height " + c; e = (a + 2 * b) * c / 2 + U2; }
+          else if (k === 3) { t = "circle, radius " + a; e = a * a + GMN_PI + U2; }
+          else if (k === 4) { b *= 2; t = "rhombus, diagonals " + b + " and " + (b + 2 * c); e = b * (b + 2 * c) / 2 + U2; }
+          else { t = "circle, diameter " + 2 * a; e = a * a + GMN_PI + U2; }
+          two(gmnSay(gmnBig(gmnCap(t))) + gmnWork(2, 220) + gmnAsk("area =", 110)); ans.push(t + ": " + e); } }
+      else if (v === "b") { label = "find the volume of each solid. Leave " + GMN_PI + " in the answer for a round solid.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5]).slice(0, 4);
+        for (i = 0; i < 4; i++) { k = pool[i]; a = R(i, 2, 6); b = R(i + 3, 2, 9); c = R(i + 5, 2, 7);
+          if (k === 0) { t = "box " + a + " by " + b + " by " + c; e = a * b * c + U3; }
+          else if (k === 1) { t = "prism, base area " + (a * b) + ", height " + c; e = a * b * c + U3; }
+          else if (k === 2) { a *= 3; t = "square pyramid, base side " + a + ", height " + c; e = a * a * c / 3 + U3; }
+          else if (k === 3) { t = "cylinder, radius " + a + ", height " + b; e = a * a * b + GMN_PI + U3; }
+          else if (k === 4) { b *= 3; t = "cone, radius " + a + ", height " + b; e = a * a * b / 3 + GMN_PI + U3; }
+          else { a = [3, 6, 9][R(i + 7, 0, 2)]; t = "sphere, radius " + a; e = gmnN(4 * a * a * a / 3) + GMN_PI + U3; }
+          two(gmnSay(gmnBig(gmnCap(t))) + gmnWork(2, 220) + gmnAsk("volume =", 110)); ans.push(t + ": " + e); } }
+      else { label = "find the surface area of each solid. Leave " + GMN_PI + " in the answer for a round solid.";
+        a = R(1, 2, 6); b = R(2, 2, 8); c = R(3, 3, 9); r = R(4, 2, 6); h = R(5, 3, 10); n = R(6, 2, 9);
+        q = [["box " + a + " by " + b + " by " + c, 2 * (a * b + a * c + b * c) + U2], ["cylinder, radius " + r + ", height " + h, (2 * r * r + 2 * r * h) + GMN_PI + U2], ["sphere, radius " + n, 4 * n * n + GMN_PI + U2]];
+        gmnShuf(seed, q).forEach(function (z) { three(gmnSay(gmnBig(gmnCap(z[0]))) + gmnWork(3, 170) + gmnAsk("surface area =", 70)); ans.push(z[0] + ": " + z[1]); }); }
+    } else {   // 12, moves on the grid
+      var MOVES = [["reflected over the x-axis", function (z) { return [z[0], -z[1]]; }], ["reflected over the y-axis", function (z) { return [-z[0], z[1]]; }], ["reflected over the line y = x", function (z) { return [z[1], z[0]]; }], ["turned a quarter turn counterclockwise about the origin", function (z) { return [-z[1], z[0]]; }], ["turned a half turn about the origin", function (z) { return [-z[0], -z[1]]; }], ["turned a quarter turn clockwise about the origin", function (z) { return [z[1], -z[0]]; }]];
+      if (v === "a") { label = "write where each point lands.";
+        pool = gmnShuf(seed, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 6);
+        for (i = 0; i < 6; i++) { k = pool[i]; p = [nz(i, -6, 6), nz(i + 5, -6, 6)]; if (Math.abs(p[0]) === Math.abs(p[1])) p[1] += p[1] > 0 ? 1 : -1;
+          if (k < 6) { t = gmnPair(p[0], p[1]) + " " + MOVES[k][0]; q = MOVES[k][1](p); }
+          else if (k === 6) { a = nz(i + 9, -5, 5); b = nz(i + 11, -5, 5); t = gmnPair(p[0], p[1]) + " slid " + Math.abs(a) + (a > 0 ? " right" : " left") + " and " + Math.abs(b) + (b > 0 ? " up" : " down"); q = [p[0] + a, p[1] + b]; }
+          else { m = R(i + 9, 2, 4); t = gmnPair(p[0], p[1]) + " dilated from the origin by a scale factor of " + m; q = [p[0] * m, p[1] * m]; }
+          three(gmnSay(t) + '<div>' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>'); ans.push(t + ": " + gmnPair(q[0], q[1])); } }
+      else { label = "draw the triangle on the grid. Do the move, draw the image, and write its corners.";
+        a = [R(1, 1, 2), R(2, 1, 2)]; b = [a[0] + R(3, 2, 3), a[1] + R(4, 0, 1)]; c = [a[0] + R(5, 0, 2), a[1] + R(6, 2, 3)]; k = R(7, 0, 6);
+        if (k < 6) { t = MOVES[k][0]; g = MOVES[k][1]; } else { d = -R(8, 3, 7); e = -R(9, 3, 7); t = "slid " + (-d) + " left and " + (-e) + " down"; g = function (z) { return [z[0] + d, z[1] + e]; }; }
+        q = "A" + gmnPair(a[0], a[1]) + ", B" + gmnPair(b[0], b[1]) + ", C" + gmnPair(c[0], c[1]);
+        two(gmnSay(gmnBig(GMN_T + "ABC: " + q)) + gmnSay("It is " + t + ".") + ["A", "B", "C"].map(function (z) { return '<div>' + gmnBig(z + GMN_P + " ( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>'; }).join(""));
+        cells.push(gmnCell(gmnGrid(250), "46%"));
+        ans.push(q + " " + t + ": " + [["A", a], ["B", b], ["C", c]].map(function (z) { var w = g(z[1]); return z[0] + GMN_P + gmnPair(w[0], w[1]); }).join(", ")); }
+    }
+    var st0 = GMC_STAGES.filter(function (z) { return z.n === stage; })[0];
+    return { stage: stage, v: v, concept: "geometry.s" + stage + "." + v, label: "\ud83d\udcd0 " + (st0 ? st0.label.replace(/^Catch-up: a/, "A") : "Geometry") + " \u2014 " + label, how: gmnHow(stage, v, seed), cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // this week's boxes — up to three, only from the stages the teen holds a card of: two kinds of box from the stage being
+  // learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn by week. No
+  // card of the class → null, no page.
+  function gmnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = gmnStage(it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = GMN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = GMN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    else if (V.length > 2) picks.push([top, V[(n + 2) % V.length]]);
+    return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return gmnBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function gmnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="gmn-box" data-gmn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="gmn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + GMN_INK + ';margin-bottom:8px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-start;align-content:space-evenly;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function gmnLbPage(o, w) {
+    return lbPage("Geometry — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Geometry", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + gmnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Geometry", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own
+  function gmnLbGuide(w) {
+    var rows = [["\ud83d\udcd0", "Geometry \u2014 problems to work on paper, only from the parts of the class that have cards in the drills (Units \u25b8 Geometry), with new numbers each week. The drill cards hold the words, rules and formulas; this page is where they are used, and where the how-to is taught. The answers, box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.split(" \u00b7 ").forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the next line is the same in every class block; the first one to run
+  // makes the list): its weekly page. One line in the 📚 library notebook reads this, so a class written later changes no
+  // shared line. Each entry asks for its functions by name when the page is built.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Geometry", week: function (c, wn) { return gmnWeek(c, wn); }, page: function (o, w) { return gmnLbPage(o, w); }, guide: function (w) { return gmnLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Geometry"] = "📐";   // its picture on the day menu
+  // NB_GEOMETRY_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
