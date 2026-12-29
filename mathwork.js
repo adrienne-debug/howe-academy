@@ -1333,9 +1333,10 @@
       else if (!soft) { s.st = "again"; s.run = 0; s.tried = 0; s.back = day; }
       return;
     }
+    // a kind missed last time has to come round again and be right, however many right days the others had ("if they get wrong in notebooks they keep being practiced and not moved on")
     s.tried++; s.run = all ? s.run + 1 : 0;
-    if (s.st === "again") { if (s.run >= NEED_AGAIN) learnIt(s, day); }
-    else if (s.run >= NEED && Object.keys(s.ok).length >= nk) learnIt(s, day);
+    if (s.st === "again") { if (s.run >= NEED_AGAIN && !s.miss.length) learnIt(s, day); }
+    else if (s.run >= NEED && !s.miss.length && Object.keys(s.ok).length >= nk) learnIt(s, day);
   }
   function rowOfDay(x) { var p = String(x).split("|"); return { s: p[0], k: +p[1], c: +p[2], ok: p[3] === "1" }; }
   function fold(rec) {   // → { skill: { st: "new" | "learned" | "again", … , stuck, moved } }
