@@ -3641,8 +3641,9 @@ takes SCI78 out first, so the older science tests still hold the unit as it was.
 - A result saved before the block says "top" with no mark: `plcAt` reads it as the first new rung (the stage it started
   before), and Shapes (whose line named no `ends`) stays "knows it". A result saved from now on carries `x78:1` in the same
   record (the wrap of `plcWrite` adds it; still one targeted set).
-- 7th and 8th graders only: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
-  (`p78GradeStage`). Seen and left alone: the same drop to Money stage 8 happens to a 5th or 6th grader who knows coins.
+- Every grade: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
+  (`p78GradeStage`). First 7th and 8th only; widened 2026-12-28 on her "Yes, fix both" (5th: Money 10, 6th: 13, were 8).
+  Below 7th grade Money is the only unit it changes.
 - A parent's-choice stage is never a placement (`p78Open`, by the stage's name or mark; `plcNextStage` skips one).
 - A NEW 7th–8th STAGE on one of the five units: add a rung to `P78_MORE` and move `last`; test_place78.js fails when a line
   does not ask through the unit's last stage or jumps more than one stage.
@@ -4627,6 +4628,18 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
+
+## Five things on Dad's page: MEDDAD, DAYLIVECAL, DADFOOD, DADPAID, DADWORDS (2026-12-28, her "Start all five")
+- MEDDAD: doses due on Today at a glance, the kids' and Dad's own, never Mom's. `wellness/medDad/<id>: true` is the short list, kept by a device that
+  has the whole record (`medDadSync` in meds.js); his link reads that list and then only those medicines, through MEDKID's one-by-one reader. It is a
+  path of its own, not `medKid/dad`: a device on the version before would clear it out of `medKid`, and the two would undo each other.
+  On his link loading meds.js no longer reads the whole record by itself; the Medicines page asks for it (`medListen`). `mrDadHTML` is the door.
+- DAYLIVECAL: a calendar change from another device draws an open Home Base or Dad's page (his Calendar and All too). It waits, looking again every
+  3 seconds, while somebody is typing, has a field half filled in (`dayLiveField`) or is dragging. KCLIVECAL is the same for Kids' Corner.
+- DADFOOD: Mom's own two lines (`grPutAlertHTML`, `grUseSoonHTML`). Locked, Froze it / Using it are left off and one line says where his code goes.
+- DADPAID: Paid on an overdue bill's own row (`dadGlPaid` calls `billMarkPaid`); a second tap within a second does nothing.
+- DADWORDS: "Dad's controls" in every place that said "Star controls". A new hint for a locked Dad says "under Dad's controls".
+- Test `test_dad_five.js`; taken out by `test_fixtures/dad_five_out.js` (`first()` for a test that knows the old words).
 
 ## VOCAB78
 

@@ -73,9 +73,9 @@ function staticChecks(T, mjs, idx) {
     /function mrHere\(\)\{ try\{ return !hbNotMomDevice\(\)&&momHereReal\(\)&&!\(typeof lgLite==="function"&&lgLite\(\)\)&&areaOn\("health"\); \}catch\(e\)\{ return false; \} \}/.test(B));
   const code = codeOnly(mjs);
   const sites = code.match(/db\.ref\([^;]*?\)\.(set|update|remove|transaction|push)\(/g) || [];
-  T.ok("reminders save nothing: meds.js saves at slice 6's 7 places and MEDKID's one (wellness/medKid), and its MEDREMIND block has no db at all",
-    sites.length === 8 && sites.filter(x => x === 'db.ref("wellness/medKid").update(').length === 1 && !/\bdb\b/.test(codeOnly(MB)), sites);
-  T.ok("four listeners in meds.js: a parent's three (meds, medLog, medKid) and MEDKID's one, per marked medicine", (code.match(/\.on\(/g) || []).length === 4);
+  T.ok("reminders save nothing: meds.js saves at slice 6's 7 places, MEDKID's one (wellness/medKid) and MEDDAD's one (wellness/medDad), and its MEDREMIND block has no db at all",
+    sites.length === 9 && ["medKid", "medDad"].every(n => sites.filter(x => x === 'db.ref("wellness/' + n + '").update(').length === 1) && !/\bdb\b/.test(codeOnly(MB)), sites);
+  T.ok("five listeners in meds.js: a parent's four (meds, medLog, medKid, medDad) and MEDKID's one, per marked medicine", (code.match(/\.on\(/g) || []).length === 5);
   T.ok("one timer, no repeating interval (perf budget)", !/setInterval/.test(codeOnly(ALL)) && count(codeOnly(MB), "setTimeout(") === 1);
   // no medicine name or number anywhere in the code
   const sw = screenWords(ALL), extra = sw.words.filter(w => WORDS.indexOf(w) < 0);
@@ -113,7 +113,7 @@ async function world(idxPath, mjs) {
 }
 const medsOf = W => W.db.get("wellness/meds") || {};
 const idOf = (W, what) => Object.keys(medsOf(W)).find(id => medsOf(W)[id].what === what);
-const TARGET = /^wellness\/(meds\/m[a-z0-9]+(\/stopped)?|medLog\/m[a-z0-9]+\/t[a-z0-9]+|medKid(\/kid_b(\/m[a-z0-9]+)?)?)$/;
+const TARGET = /^wellness\/(meds\/m[a-z0-9]+(\/stopped)?|medLog\/m[a-z0-9]+\/t[a-z0-9]+|medKid(\/kid_b(\/m[a-z0-9]+)?)?|medDad)$/;
 // what a device paints: Home Base's alert list (after every repaint), the 🔴 Now card, a kid's list page line
 const kidReads = W => W.db.listeners.filter(l => l.dev === "dev_kid" && /^wellness(\/med|$)|^$/.test(l.path)).map(l => l.path).sort();
 const PAINT = 'hbAlertItems(); mrNowHTML(); mrLineHTML("kid_b"); mrLineHTML("kid_a")';
@@ -135,7 +135,7 @@ async function scenario(T, mjs, idxPath) {
   [A, K, Dd, TV, G, HO, PL].forEach(X => X.run(PAINT)); await W.flush(500); [A, K, Dd, TV, G, HO, PL].forEach(X => X.run(PAINT)); await W.flush(500);
   T.ok("Mom's device: the first paint asks for meds.js once, and it lands (medDueList is there)", J(A.run("__asked")) === J(["meds"]) && A.run('typeof medDueList') === "function");
   OTHERS.forEach(([n, X]) => T.ok(n + ": never asks for meds.js, has no medicine code, and answers nothing", J(X.run("__asked")) === "[]" && X.run('typeof medDueList') === "undefined" && X.run('mrLineHTML("kid_b")') === "" && X.run("mrNowHTML().n") === 0 && X.run('mrAlerts().length') === 0, X.run("__asked")));
-  T.ok("…and no device but Mom's reads wellness/meds or wellness/medLog", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).every(l => l.dev === "dev_mom" || (l.dev === "dev_kid" && l.path === "wellness/medKid/kid_b")) && W.db.listeners.filter(l => l.dev === "dev_mom" && /^wellness\/med/.test(l.path)).length === 3);
+  T.ok("…and no device but Mom's reads wellness/meds or wellness/medLog", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).every(l => l.dev === "dev_mom" || (l.dev === "dev_kid" && l.path === "wellness/medKid/kid_b")) && W.db.listeners.filter(l => l.dev === "dev_mom" && /^wellness\/med/.test(l.path)).length === 4);
 
   // ── 2 · entering: the "after another" choice; every box empty ──
   A.run('medAdd("kid_b")');
@@ -243,7 +243,7 @@ async function scenario(T, mjs, idxPath) {
     T.ok("…only D, which Mom switched on, can be tapped by Kid B: one entry, by the kid", tD === true && W.since(m).filter(l => l.dev === "dev_kid").length === 1 && Object.values(W.db.get("wellness/medLog/" + ID)).some(e => e.by === "kid_b")); }
 
   // ── 7 · Dad's link, once he opens 💊 Medicines (as slice 6 allows): never a ding ──
-  Dd.run('haLazyLoad("meds")'); await W.flush(1000);
+  Dd.run('haLazyLoad("meds")'); await W.flush(1000); Dd.run('medCardHTML("dad")'); await W.flush(1000);   // MEDDAD: the file alone reads no list on his link; the page asks
   await W.at(D3, 19, 31); await W.flush(1000); Dd.run(PAINT); Dd.run("hbAlertsTick()");
   T.ok("Dad's link with the medicines open: a dose is due there too, but it never dings", Dd.run("medDueList().length") > 0 && Dd.run("__ding") === 0);
 
@@ -269,11 +269,11 @@ T.ok("…and the kid's tablet still reads only its own short list, D and D's tic
     T.ok("a wrong entry on the short list never shows an unmarked medicine", K.run('medOf('+J(IA)+')') === null);
     await W.flush(1000);
     K.run('haMomOn(); mrOn()'); await W.flush(1000);
-    T.ok("Mom's code on that tablet: it reads the whole list from then on, once", K.run("medOn") === true && K.run("Object.keys(medData.meds).length") === Object.keys(medsOf(W)).length && J(kidReads(W).filter(p => !/^wellness\/medKid\//.test(p))) === J(["wellness/medKid", "wellness/medLog", "wellness/meds"]), kidReads(W)); }
+    T.ok("Mom's code on that tablet: it reads the whole list from then on, once", K.run("medOn") === true && K.run("Object.keys(medData.meds).length") === Object.keys(medsOf(W)).length && J(kidReads(W).filter(p => !/^wellness\/medKid\//.test(p))) === J(["wellness/medDad", "wellness/medKid", "wellness/medLog", "wellness/meds"]), kidReads(W)); }
 
   // ── 8 · what was saved ──
   const all = W.db.log.filter(l => /^wellness\/med/.test(l.path)), bad = all.filter(l => !TARGET.test(l.path) || l.whole);
-  T.ok("every save in this run (" + all.length + ") was one of slice 6's targeted paths, or MEDKID's short list", all.length >= 10 && bad.length === 0, bad);
+  T.ok("every save in this run (" + all.length + ") was one of slice 6's targeted paths, or MEDKID's or MEDDAD's short list", all.length >= 10 && bad.length === 0, bad);
   const keys = {}; Object.values(medsOf(W)).forEach(m => Object.keys(m).forEach(k => { keys[k] = 1; }));
   T.ok("a medicine's fields are slice 6's plus only after and gap", Object.keys(keys).every(k => ["who", "what", "how", "every", "times", "long", "days", "start", "end", "note", "kidTap", "by", "ts", "edited", "stopped", "after", "gap"].indexOf(k) >= 0), Object.keys(keys));
 }
@@ -303,7 +303,7 @@ const FAULTS0 = [
   ["Home Base has no 💊 row", "i", "  try{ if(typeof mrNowHTML===\"function\"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken\n", ""],
   ["no line on a kid's list page", "i", "if(day===_todayDay&&kid!==\"all\"&&kid!==\"mom\"&&tab!==\"kids\"&&typeof mrLineHTML===\"function\"){ try{ h+=mrLineHTML(kid); }catch(e){} }", ""],
   ["a kid's tablet reads the whole list", "m", "  if(!((typeof momHereReal===\"function\"&&momHereReal())||medParent())) return;", "  "],
-  ["a stale short list shows a medicine that is not marked", "m", "if(at===\"meds\"&&!(v&&v.kidTap===true&&v.who===medKidWho)) v=null;", ""],
+  ["a stale short list shows a medicine that is not marked", "m", "if(at===\"meds\"&&!(medKidWho===\"dad\"?medForDad(v):(v&&v.kidTap===true&&v.who===medKidWho))) v=null;", ""],
   ["no line on Kids' Corner", "i", "if(typeof mrCornerHTML===\"function\") h+=mrCornerHTML(k);", ""],
   ["a medicine may wait for one that waits for it", "m", "    if(F.id&&medAfterHits(id,F.id)) return false;\n", ""],
 ];
