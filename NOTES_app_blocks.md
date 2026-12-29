@@ -4271,6 +4271,21 @@ Six steps; the lower ones are the catch-up for younger children.
   "📈 My progress graph"), so with pages a day on they print every week and never wait a turn.
 - The page gives the frame and never the plan, the notes or the numbers. `test_plan_path.js`; fixture `test_fixtures/plan_path_out.js`.
 
+## ENGWRITE · the high school class "English: writing" (WRITEPATH steps 17–26)
+
+Adrienne 2026-12-29 ("Yes, build all 17"). A class with **no cards**: writing is practiced, not memorized.
+- **The pages** are steps 17–26 of the Writing path, inside the two `WRITEPATH` blocks (same `wrPagePlan` / `wrPageWrite`, tables
+  keyed by step, plus `WR_HOW` = the 💡 how-to card, `wrFill` = the last card grows to the foot of the page, `WR_RUBRIC` = the
+  parent page's grading guide). `WR_HS = 17`. The parent page lists steps 1–16 for a younger child and 17–26 for a teen.
+- **The class** is block `ENGWRITE` in index.html (right before `WRITEPATH_START`, prefix `ew` / `EW_`). It changes no other
+  line: it wraps `hscAll` (adds the class with one part whose stand-in unit has no decks, the ten steps as stages, and
+  `course:{key:"english_writing", bundle:"english", needs:[]}`), `hscStart` (a new tick switches the path on through
+  `nbWrPathWrite`: step 17 then on; a path already on keeps its step) and `hscSet` (notes a tick taken away, to say the path
+  stays). Nothing is written to unitStudies or mastery; it pushes nothing onto `HS_CLASS_REG` / `HS_CLASS_PAGES`.
+- Set up school: `WRITEPATH_GRADE_STEP` 9th–12th → 17. The placement check's writing line still ends at step 16.
+- Tests: `test_english_writing.js`; fixture `test_fixtures/english_writing_out.js` (controlChain "2027-01-03f", hsClass). The
+  three Writing path tests and `test_hs_courses.js` take it out first.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.

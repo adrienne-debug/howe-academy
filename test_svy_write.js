@@ -69,10 +69,10 @@ const J = JSON.stringify;
 
 console.log("\nthe starting step, by grade");
 { const { S } = boot(); const st = g => { const p = S.D.nbWrPathStartPlan("nora", g); return p ? p.step : 0; }, cu = g => { const p = S.D.nbCursiveStartPlan("nora", g); return p ? p.step : 0; };
-  ok("Writing path: 1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th → 10, 7th → 13 (the catch-up), 8th and up → 14; none for Pre-K and Kindergarten", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "12", "", "x"].map(st).join() === "0,0,1,3,3,6,8,10,13,14,14,0,0");
+  ok("Writing path: 1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th → 10, 7th → 13 (the catch-up), 8th → 14, 9th and up → 17 (the first high school step, 2026-12-29); none for Pre-K and Kindergarten", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "12", "", "x"].map(st).join() === "0,0,1,3,3,6,8,10,13,14,17,0,0");
   const gradesOf = lab => { const m = String(lab).match(/\d+/g).map(Number); return [m[0], m[m.length - 1]]; };
   ok("each starting step is the FIRST step whose grade guide reaches the grade (the guide printed on the card)", ["1", "2", "3", "4", "5", "6", "7", "8"].every(g => { const n = Number(g), first = NB.writingPath.steps.filter(s => { const r = gradesOf(s.grade); return n >= r[0] && n <= r[1]; })[0]; return first && first.n === st(g); }));
-  ok("a grade past the guide starts on the first step of the last band", st("9") === NB.writingPath.steps.filter(s => s.grade === NB.writingPath.steps[NB.writingPath.steps.length - 1].grade)[0].n);
+  ok("9th grade and up start on the first high school step, whatever the year (a class is taken in any year)", st("9") === NB.writingPath.steps.filter(s => /^9th/.test(s.grade))[0].n && ["10", "11", "12"].every(g => st(g) === st("9")));
   ok("every starting step is a real step", Object.keys(S.D.WRITEPATH_GRADE_STEP).every(g => S.D.WRITEPATH_GRADE_STEP[g] >= 1 && S.D.WRITEPATH_GRADE_STEP[g] <= NB.writingPath.steps.length));
   ok("Cursive path: 3rd to 6th grade, on step 1; no other grade", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", ""].map(cu).join() === "0,0,0,0,1,1,1,1,0,0,0" && J(S.D.NBCURSIVE_GRADES) === '["3","4","5","6"]');
   ok("the plan carries the step's own name", S.D.nbWrPathStartPlan("nora", "5").label === "Notes and a summary" && S.D.nbCursiveStartPlan("nora", "5").label === NB.cursivePath.steps[0].label);

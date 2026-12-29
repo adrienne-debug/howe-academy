@@ -86632,17 +86632,89 @@ function nbCustomCardHtml(kid,p){
   return h+'</div>';
 }
 // NB_CUSTOM_END
+// ENGWRITE_START — ✍️ "English: writing", a high school CLASS made of notebook pages only (Adrienne 2026-12-29, asked whether the
+// other 17 high school classes should be built the way Algebra 1 was: "Yes, build all 17". Her rules for every class: drills
+// hold only what is memorized, concepts and how-to are practiced in the notebook; high school is "picking and choosing to
+// customize which classes ... in any order", practice "Beside their courses", never called a credit). Writing is practiced, not
+// memorized, so this class has NO cards and no unit of cards: its pages are the high school steps of the ✏️ Writing path,
+// steps 17 to 26 (block WRITEPATH here and in notebooks.js). Nothing new is saved and no second way to write is built.
+// What this block does, Mom only:
+//  • the class joins 🎓 Pick <name>'s classes under English, key english_writing, usual in 9th and 10th grade, after nothing.
+//    It is one of the four English classes that share bundle:"english" on their record (a design call, not her words);
+//  • Save with the class newly ticked switches the Writing path on for that teen through the path's own one-field writes
+//    (nbWrPathWrite: notebookSettings/<kid>/writingPath/step, then …/on; Mom only, db && !_dryRun()). A path that is already
+//    on stays on the step it is on, whatever that step is (a child already on an earlier step is never moved). A path that is
+//    off starts on step 17, unless a high school step was saved before: that one stands;
+//  • the words after Save say what happened to the path, and no longer say cards were added when only this class was ticked;
+//  • a tick taken away leaves the Writing path as it is (said after Save): the switch is on the ✏️ Writing path card.
+// For the other high school pieces the class carries one part with a stand-in for a unit: no decks, the ten steps as its
+// stages, the step each teen is on as their place, and the class's own record (course: bundle, needs:[] = no card check; a
+// writing check is a piece of writing, read with the parent page). hscPartState answers "none" for it, so nothing ever tries
+// to start a unit or add a card. Nothing here is written to unitStudies or mastery.
+const EW_KEY="english_writing", EW_PART="english_writing_class", EW_FIRST=17;
+const EW_COURSE={key:EW_KEY,name:"English: writing",subject:"english",bundle:"english",usual:["9","10"],after:[],stage:EW_FIRST,needs:[],
+  what:"essays with a thesis, writing about books, arguments, research with citations, timed essays, real-life writing. Notebook pages only: no cards"};
+let _ewSeen=null;      // [the class list as it came, the list with this class in it]
+let _ewDropped=false;  // this class's tick was taken away in the Save that is running
+function ewSteps(){ try{ const P=window.HoweNotebooks&&window.HoweNotebooks.writingPath; return (P&&Array.isArray(P.steps))?P.steps.filter(function(s){ return s&&s.n>=EW_FIRST; }):[]; }catch(e){ return []; } }
+function ewUnit(){
+  const u={title:"Writing path",course:EW_COURSE,decks:[],stages:ewSteps().map(function(s){ return {n:s.n,label:String(s.label||"")}; })};
+  Object.defineProperty(u,"kidStage",{enumerable:false,get:function(){ const o={}; try{ Object.keys(notebookSettings||{}).forEach(function(k){ if(nbWrPathOn(k)&&nbWrPathStep(k)>=EW_FIRST) o[k]={stage:nbWrPathStep(k)}; }); }catch(e){} return o; }});
+  return u;
+}
+const ewAll0=hscAll;
+hscAll=function(){
+  const base=ewAll0(); if(!Array.isArray(base)||!ewSteps().length||base.some(function(c){ return c.key===EW_KEY; })) return base;
+  if(_ewSeen&&_ewSeen[0]===base&&_ewSeen[2]===base.length) return _ewSeen[1];
+  const out=base.concat([{key:EW_KEY,name:EW_COURSE.name,subject:EW_COURSE.subject,usual:EW_COURSE.usual.slice(),after:[],what:EW_COURSE.what,parts:[{id:EW_PART,stage:EW_FIRST,name:"Writing path",u:ewUnit()}]}]);
+  out.sort(function(a,b){ const ia=HSC_SUBJECTS.findIndex(function(s){ return s[0]===a.subject; }), ib=HSC_SUBJECTS.findIndex(function(s){ return s[0]===b.subject; }); return ia-ib; });
+  _ewSeen=[base,out,base.length];
+  return out;
+};
+// Switch the Writing path on for a teen whose class was just ticked → the words for Mom ("" when nothing could be done).
+function ewBegin(kid){
+  if(!momHere()||!kid) return "";
+  const nm=cap(kid), lab=function(n){ const s=ewSteps().filter(function(x){ return x.n===n; })[0]; return s?(", "+s.label):""; };
+  if(nbWrPathOn(kid)){ const n=nbWrPathStep(kid);
+    return n>=EW_FIRST?("The Writing path is already on at step "+n+lab(n)+", so the writing pages keep coming.")
+      :("The Writing path is already on at step "+n+" and stays there. The high school steps start at step "+EW_FIRST+": tap one on the \u270F\uFE0F Writing path card when "+nm+" is ready."); }
+  const had=nbWrPathSaved(kid).step!==undefined?nbWrPathStep(kid):0, n=had>=EW_FIRST?had:EW_FIRST;
+  if(n!==had&&!nbWrPathWrite(kid,"step",n)) return "";
+  if(!nbWrPathWrite(kid,"on",true)) return "";
+  return "The Writing path is now on at step "+n+lab(n)+". Its pages print at the end of "+nm+"\u2019s notebook, with new topics each week. Change the step on the \u270F\uFE0F Writing path card, in any order.";
+}
+const ewSet0=hscSet;
+hscSet=function(kid,key,val){ const r=ewSet0(kid,key,val); if(r&&key===EW_KEY&&!val) _ewDropped=true; return r; };
+const ewStart0=hscStart;
+hscStart=function(kid,courses,then){
+  const mine=(courses||[]).some(function(c){ return c&&c.key===EW_KEY; }), only=mine&&courses.length===1, dropped=_ewDropped; _ewDropped=false;
+  const note=mine?ewBegin(kid):"";
+  ewStart0(kid,courses,function(done){
+    then(done);
+    try{ if(!_hsc||_hsc.kid!==kid||(!note&&!dropped)) return;
+      let m=String(_hsc.msg||"");
+      if(only&&note) m=m.replace(" "+cap(kid)+" already had these cards, so nothing new was added.","");
+      if(note) m+=" "+note;
+      if(dropped) m+=" English: writing has no cards: the Writing path stays as it is until you switch it off on the \u270F\uFE0F Writing path card.";
+      _hsc.msg=m; hscDraw(); if(note) hscRepaint();
+    }catch(e){}
+  });
+};
+// ENGWRITE_END
 // WRITEPATH_START — ✏️ the Writing path card (Andrew 2026-12-24: the 3rd–4th build list's choice 4, "writing path yes
 // (notebook-only)", lower steps from 1st grade; "send out tons of sessions and get all the things built and done"). A notebook-only
 // path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
 // ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
 // pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–16) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–26) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
 // Steps 8–12 are the 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10): notes and a summary, paragraphs that link, an opinion piece with
 // evidence, a report from sources, a story with dialogue. They follow step 7, so a child already on the path keeps the same step; no saved value changes.
 // Steps 13–16 are the 7th–8th grade steps (Adrienne 2026-12-28, the 7th–8th build, piece 9: "let's get that rolling"): the catch-up, notes from sources in
 // your own words with a source list, then quoting without copying, an argument with a counterclaim, a research paper. They follow step 12; no saved value changes.
-const WRITEPATH_STEPS=16;
+// Steps 17–26 are the high school steps, the pages of the class "English: writing" (Adrienne 2026-12-29: "Yes, build all 17"; the class's own block puts it on the
+// 🎓 class list): a thesis and an outline, writing about what I read, an argument essay, an essay that explains, revising for style, how a writer persuades, a
+// research paper with citations, an essay on the clock, a personal essay, writing for real life. They follow step 16; no saved value changes.
+const WRITEPATH_STEPS=26;
 function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
 function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
 function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
@@ -86669,7 +86741,7 @@ function nbWrPathCardHtml(kid){
   const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
   let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work, then on to notes and a summary, linked paragraphs, an opinion piece with evidence, a report from sources and a story with dialogue, and last to notes from sources in your own words, quoting without copying, an argument with a counterclaim and a research paper. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work, then on to notes and a summary, linked paragraphs, an opinion piece with evidence, a report from sources and a story with dialogue, and last to notes from sources in your own words, quoting without copying, an argument with a counterclaim and a research paper. Steps 17 and up are the high school steps, from a thesis and an outline to writing for real life. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
   if(on){
     h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
         return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
@@ -86709,10 +86781,10 @@ function nbWriteLinesCardHtml(kid){
 // higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists Writing and handwriting as ours, but
 // picking it switched on no writing step). nbWrPathStartPlan(kid, grade) → {step, kept, label}: the step a child of that grade
 // starts on, the first step whose grade guide reaches the grade (1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th → 10, 7th → 13,
-// the catch-up on notes and sources, 8th and up → 14, since the 7th–8th steps of 2026-12-28; "start where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
+// the catch-up on notes and sources, 8th → 14, since the 7th–8th steps of 2026-12-28, 9th and up → 17, the first high school step, since 2026-12-29; "start where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
 // 1st grade). A step Mom saved before stands (kept). nbWrPathStart(kid, grade) switches it on through this block's own one-field
 // writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save on the survey, for a child with "Start these" ticked.
-const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":13,"8":14,"9":14,"10":14,"11":14,"12":14};
+const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":13,"8":14,"9":17,"10":17,"11":17,"12":17};
 function nbWrPathStartPlan(kid,grade){
   if(!kid||nbWrPathOn(kid)) return null;
   const st=WRITEPATH_GRADE_STEP[String(grade==null?"":grade)]; if(!st) return null;
