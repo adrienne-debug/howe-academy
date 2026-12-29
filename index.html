@@ -21343,8 +21343,8 @@ function llExtraIds(){ const X=llExtras(); return Object.keys(X).sort(function(a
 // and the roll clears it the day after it went in.
 function llOnce(){ const O=(laundryLine&&laundryLine.once)||{}, out={}; Object.keys(O).forEach(function(k){ if(O[k]&&O[k].label) out[k]=O[k]; }); return out; }
 function llOnceIds(){ const O=llOnce(); return Object.keys(O).sort(function(a,b){ return (String(O[a].from||"")<String(O[b].from||"")?-1:String(O[a].from||"")>String(O[b].from||"")?1:0)||((O[a].order||0)-(O[b].order||0))||(a<b?-1:1); }); }
-function llAll(){ return Object.assign({},llItems(),llExtras(),llOnce()); }
-function llKnown(id){ return llOrder().indexOf(id)>=0||!!llExtras()[id]||!!llOnce()[id]; }
+function llAll(){ const A=Object.assign({},llItems(),llExtras(),llOnce()); return (typeof twAdd==="function")?twAdd(A):A; }   // TWOLOADS: a load made into two has its second one here
+function llKnown(id){ /*TWOLOADS*/if(typeof twBase==="function") id=twBase(id);/*TWOLOADS_*/ return llOrder().indexOf(id)>=0||!!llExtras()[id]||!!llOnce()[id]; }
 // 🔗 Wash with (step 2, her ask 2026-10-17: "maybe its not bad to have an option to combine loads"): items/<id>/with = <host>. A rider never
 // stands in the line on its own — it goes in with its host's load, in the host's slot, and 🫧 Start logs both.
 // 🛏 BEDDING (her plan 2026-10-19/20: "if not the blanket week then both beds sheets can fit in one load … i think if there is even one
@@ -21363,9 +21363,9 @@ function llPairSplit(host,iso){ if(llBlanketsDueOn(host,iso).length) return true
 function llWith(id,iso){ const I=llItems(), x=I[id], h=x&&x.with; if(!(h&&h!==id&&I[h]&&!I[h].with)) return ""; if(x.splitBlanket&&llPairSplit(h,iso||llToday())) return ""; return h; }
 function llRiders(id,iso){ return llOrder().filter(function(r){ return llWith(r,iso)===id; }); }
 function llLineOrder(iso){ return llOrder().filter(function(id){ return !llWith(id,iso); }); }
-function llLabelFull(id,iso){ const A=llAll(), d=iso||llToday(), bl=llBlanketsDueOn(id,d).concat([].concat.apply([],llRiders(id,d).map(function(r){ return llBlanketsDueOn(r,d); })));
+function llLabelFull(id,iso,raw){ /*TWOLOADS*/if(raw!==true&&typeof twNum==="function"){ const n=twNum(id,iso); if(n) return twNm(llLabelFull(twBase(id),iso,true),n,twBase(id)); }/*TWOLOADS_*/ const A=llAll(), d=iso||llToday(), bl=llBlanketsDueOn(id,d).concat([].concat.apply([],llRiders(id,d).map(function(r){ return llBlanketsDueOn(r,d); })));
   return [id].concat(llRiders(id,d)).map(function(r){ return ((A[r]&&A[r].label)||r)+((typeof llLabelTag==="function")?llLabelTag(r):""); }).concat(bl.map(function(b){ return A[b].label; })).join(" + "); }   // LAUNDRY_SYNC: "· Wed" / "· Sat" on a twin
-function llShortFull(id,iso){ const A=llAll(), d=iso||llToday(), bl=llBlanketsDueOn(id,d).concat([].concat.apply([],llRiders(id,d).map(function(r){ return llBlanketsDueOn(r,d); })));
+function llShortFull(id,iso,raw){ /*TWOLOADS*/if(raw!==true&&typeof twNum==="function"){ const n=twNum(id,iso); if(n) return twNm(llShortFull(twBase(id),iso,true),n,twBase(id)); }/*TWOLOADS_*/ const A=llAll(), d=iso||llToday(), bl=llBlanketsDueOn(id,d).concat([].concat.apply([],llRiders(id,d).map(function(r){ return llBlanketsDueOn(r,d); })));
   return [id].concat(llRiders(id,d)).map(function(r){ return llShort(A[r])+((typeof llLabelTag==="function")?llLabelTag(r):""); }).concat(bl.map(function(b){ return llShort(A[b]); })).join(" + "); }   // LAUNDRY_SYNC
 // 🗓 every N days | weeks | months (her ask 2026-10-18: "more detailed on the how many weeks months days").
 const LL_UNIT_MAX={d:365,w:52,m:24}, LL_UNIT_DEF={d:14,w:8,m:6};
@@ -21381,10 +21381,10 @@ function llPeople(){ const R=(typeof ROSTER!=="undefined"&&ROSTER&&(ROSTER.lengt
 // "Mom or Dad" everywhere, whoever taps 🫧 Start has it, and 🤒 Mom's sick asks nobody (Dad has it).
 function llDoerChoices(){ const P=llPeople(); return P.slice(0,2).concat(["both"],P.slice(2)); }
 function llName(w){ /* 🏡 HHNAMES */ return w==="both"?(typeof haAdult==="function"?haAdult("mom","Mom")+" or "+haAdult("dad","Dad"):"Mom or Dad"):w==="mom"?(typeof haAdult==="function"?haAdult("mom","Mom"):"Mom"):w==="dad"?(typeof haAdult==="function"?haAdult("dad","Dad"):"Dad"):((typeof KID_NAME!=="undefined"&&KID_NAME[w])||cap(w)); }
-function llDoer(id){ const x=llAll()[id]||{}; if(x.doer&&llDoerChoices().indexOf(x.doer)>=0) return x.doer; return llPeople().indexOf(id)>=2?id:"mom"; }
+function llDoer(id){ /*TWOLOADS*/if(typeof twBase==="function") id=twBase(id);/*TWOLOADS_*/ const x=llAll()[id]||{}; if(x.doer&&llDoerChoices().indexOf(x.doer)>=0) return x.doer; return llPeople().indexOf(id)>=2?id:"mom"; }
 function llOut(who,iso){ if(who==="both") return false; if(who==="mom") return !!(laundryLine&&laundryLine.momSick&&laundryLine.momSick[iso]);
   const C=(typeof calendarData!=="undefined"&&calendarData)||{}, o=C.kidOverrides&&C.kidOverrides[who]&&C.kidOverrides[who][iso]; return !!(o&&o.school===false); }   // 😷 Kid off — the per-kid day off, not a holiday
-function llCoverOf(id,iso){ const c=laundryLine&&laundryLine.cover&&laundryLine.cover[iso]; return (c&&c[id])||""; }
+function llCoverOf(id,iso){ const c=laundryLine&&laundryLine.cover&&laundryLine.cover[iso]; return (c&&(c[id]||/*TWOLOADS*/(typeof twBase==="function"&&c[twBase(id)])/*TWOLOADS_*/))||""; }
 // Who's doing it that day: a pick if there is one, else the doer. need = the doer is out and nobody's been picked.
 function llWho(id,iso){ const c=llCoverOf(id,iso); if(c&&c!=="wait") return {who:c,covered:true}; const d=llDoer(id); return {who:d,covered:false,need:!c&&llOut(d,iso)}; }
 function llNext(){ const o=llOrder(), n=laundryLine&&laundryLine.next; return (n&&o.indexOf(n)>=0)?n:o[0]; }
@@ -21437,7 +21437,7 @@ function llQueue(carry,next){
     if(i<0&&(o.indexOf(id)<0||Q.home)) return;   // an extra isn't in the rotation — nothing to pull forward
     for(let g=0;i<0&&g<n;g++){ if(!Q.extend()) break; i=Q.q.indexOf(id); } if(i>=0) Q.q.splice(i,1); };   // a load started ahead of its turn leaves the line where it stood
   Q.draw=function(ex){ for(let g=0;g<=n;g++){ for(let i=0;i<Q.q.length;i++){ if(ex.indexOf(Q.q[i])<0) return Q.q.splice(i,1)[0]; } if(!Q.extend()) return null; } return null; };
-  Q.clone=function(){ const C=llQueue([],""); C.q=Q.q.slice(); C.ptr=Q.ptr; C.lastX=Object.assign({},Q.lastX); C.credit=Object.assign({},Q.credit); C.onceDone=Object.assign({},Q.onceDone); if(Q.rleft) C.rleft=Q.rleft.slice(); /* LL_ROUND */ return C; };   // ⏩ LL_EARLY: a copy to lay a day without its washes
+  Q.clone=function(){ const C=llQueue([],""); C.q=Q.q.slice(); C.ptr=Q.ptr; C.lastX=Object.assign({},Q.lastX); C.credit=Object.assign({},Q.credit); C.onceDone=Object.assign({},Q.onceDone); /*TWOLOADS*/if(Q.twGone) C.twGone=Object.assign({},Q.twGone);/*TWOLOADS_*/ if(Q.rleft) C.rleft=Q.rleft.slice(); /* LL_ROUND */ return C; };   // ⏩ LL_EARLY: a copy to lay a day without its washes
   Q.state=function(){ const cr={}; Object.keys(Q.credit).forEach(function(k){ if(Q.credit[k]&&o.indexOf(k)>=0) cr[k]=(typeof Q.credit[k]==="string"&&/^r:/.test(Q.credit[k]))?Q.credit[k]:true; /* LL_ROUND: a catch-up wash keeps its date */ }); const S={carry:Q.q.slice(),next:n?o[Q.ptr%n]:"",credit:cr}; if(Q.rleft) S.rleft=Q.rleft.slice(); return S; };
   return Q;
 }
@@ -21457,6 +21457,7 @@ function llEarlyOn(Q,iso,closed){ const st=llLog(iso); if(!st.length||typeof Q.c
 function llLayDay(Q,iso,closed,plain){
   const ear=plain?{}:llEarlyOn(Q,iso,closed);   // ⏩ LL_EARLY (before _llLx is set below — the plain lay walks its own copy)
   const dow=llDow(iso), b=llBreakOn(iso), br=(b&&!b.run)?b:null, c0=br?0:llCap(dow), c=c0+((!br&&Q.home&&!plain&&typeof llMoreOn==="function")?llMoreOn(iso):0),   /* LL_ROUND: the extra washes he said yes to for that day */ st=plain?[]:llLog(iso), bu=llBumps(iso), jp=llJumps(iso), ov=(plain||closed||typeof llOvers!=="function")?[]:llOvers(iso),   /* ➕ LL_OVER: extra today, over the cap — never in the plain lay (so a started one rides over the cap, LL_EARLY) or a closed day (unstarted = gone at 8 PM) */ o=(_llLx=Q.lastX,llLineOrder(iso)), fz=laundryLine&&laundryLine.plan&&laundryLine.plan[iso], loads=[], LGd=llDayLog(iso);   // 🛏 the walking last-washed for blanket checks
+  const tw=(typeof twLive==="function")?twLive(Q,iso):{}, twO=[], twC=(typeof twSwapped==="function")?twSwapped(tw,iso,st):0, twPut=function(b){ if(!tw[b]) return; const p=twPart(b); if(loads.indexOf(p)<0) loads.push(p); if(tw[b].day===iso&&twO.indexOf(p)<0) twO.push(p); };   // TWOLOADS: the second load goes with its first, over the cap on the day it was made two; later it waits in line like any missed load
   if(Q.home) o.forEach(function(id){ if(llHome(id)!==dow||Q.q.indexOf(id)>=0) return;   // 📅 its home day: joins behind what's waiting…
     if(Q.credit[id]){ const c=Q.credit[id]; delete Q.credit[id];   // …unless an early wash already covered this one
       const wd=(typeof c==="string"&&/^[wr]:/.test(c))?c.slice(2):"";   /* LL_ROUND: r:<day> = washed in a catch-up round, the same 3 days */   // 💦 an accident wash covers it only within 3 days (her pick 2026-10-19)
@@ -21465,28 +21466,34 @@ function llLayDay(Q,iso,closed,plain){
   if(fz) llArr(fz).forEach(function(id){ if(llKnown(id)&&!llWith(id,iso)&&loads.indexOf(id)<0){ Q.take(id); loads.push(id); } });
   st.forEach(function(id){ const _x=llExtras()[id]; if(_x&&_x.rideWith) return; if(llWith(id,iso)) return; if(loads.indexOf(id)<0){ Q.take(id); loads.push(id); if(LGd[id]&&LGd[id].early&&Q.credit[id]===true) Q.credit[id]="w:"+iso; } });   // 💦 an accident wash: a dated credit   // 🛏 a blanket went in with its sheets; 🔗 a rider still riding went in with its host — a rider that went in with it on a SPLIT day counts as its own load, in (her 10/19: the queen's sheets went in with the king's before the split existed)
   bu.forEach(function(id){ if(loads.indexOf(id)<0){ Q.take(id); loads.push(id); } });   // ⏫ bumped onto this day: ahead of the line
+  Object.keys(tw).forEach(function(b){ if(!tw[b].pin){ if(loads.indexOf(b)>=0) twPut(b); return; }   // TWOLOADS: the first load is in already, the second still waits
+    if(loads.indexOf(twPart(b))<0){ if(tw[b].day!==iso&&(Q.q.indexOf(b)>=0||loads.indexOf(b)>=0)){ Q.twGone[b]=true; delete tw[b]; return; }   // its next turn has come: one pile again
+      if(br||(!c0&&tw[b].day!==iso)) return; } twPut(b); });
   st.forEach(function(id){ if(id in Q.lastX&&!(Q.lastX[id]>iso)) Q.lastX[id]=iso; });   // 🗓 an extra that went in is washed that day
   st.forEach(function(id){ if(llOnce()[id]) Q.onceDone[id]=true; });
   const _joinX=function(){ llExtraIds().forEach(function(id){ if(llExtras()[id].rideWith) return; const l=Q.lastX[id], d=llDue(llExtras()[id],l||undefined); if(Q.q.indexOf(id)<0&&loads.indexOf(id)<0&&d&&d<=iso) Q.q.push(id); }); };   // 🗓 plain rotation: come due → behind what's waiting
   const _joinO=function(){ llOnceIds().forEach(function(id){ if(Q.onceDone[id]||Q.q.indexOf(id)>=0||loads.indexOf(id)>=0) return; if(String(llOnce()[id].from||"")<=iso) Q.q.push(id); }); };   // ☑️ plain rotation: it waits its turn in line
   if(!Q.home) llOpenOrder().forEach(function(k){ if(k==="once") _joinO(); else _joinX(); });   // ☑️🗓 LL_OPENSPACE: the chosen kind joins first
-  const wt=function(id){ return llCoverOf(id,iso)==="wait"&&st.indexOf(id)<0; }, cnt=function(){ return loads.filter(function(id){ return !wt(id)&&!ear[id]&&ov.indexOf(id)<0; }).length; };   // ⏩ LL_EARLY: an early wash rides over the cap
-  if(!fz) while(cnt()+jp.length<c){ const id=Q.draw(loads); if(!id) break; loads.push(id); }   // 💦 each jump-in holds a slot · ⏸ a load that waits a day doesn't
+  const wt=function(id){ return llCoverOf(id,iso)==="wait"&&st.indexOf(id)<0; }, cnt=function(){ return loads.filter(function(id){ return !wt(id)&&!ear[id]&&ov.indexOf(id)<0&&twO.indexOf(id)<0; }).length; };   // ⏩ LL_EARLY: an early wash rides over the cap
+  if(!fz) while(cnt()+jp.length<c-twC){ const id=Q.draw(loads); if(!id) break; loads.push(id); twPut(id); }   // 💦 each jump-in holds a slot · ⏸ a load that waits a day doesn't
   if(!fz&&Q.home){   // ☑️ 🗓 home days: one-time loads and due every-few-weeks items take OPEN room only — never a home-day load's slot
     // (her picks 2026-10-17 / 10-18: "next open slot"; "Open room only"), oldest date first
     const F=[]; llOnceIds().forEach(function(id){ const f=String(llOnce()[id].from||""); if(!Q.onceDone[id]&&loads.indexOf(id)<0&&f<=iso) F.push([f,id]); });
     llExtraIds().forEach(function(id){ if(llExtras()[id].rideWith) return; const d=llDue(llExtras()[id],Q.lastX[id]||undefined); if(d&&d<=iso&&loads.indexOf(id)<0) F.push([d,id]); });   // 🛏 a blanket rides its sheets, never a slot of its own
     const _ok=llOpenOrder(), _rk=function(id){ return _ok.indexOf(llOnce()[id]?"once":"extras"); };   // ☑️🗓 LL_OPENSPACE: which kind first, then oldest
-    F.sort(function(a,b){ return (_rk(a[1])-_rk(b[1]))||(a[0]<b[0]?-1:a[0]>b[0]?1:0); }).forEach(function(f){ if(cnt()+jp.length>=c) return; Q.take(f[1]); loads.push(f[1]); }); }
+    F.sort(function(a,b){ return (_rk(a[1])-_rk(b[1]))||(a[0]<b[0]?-1:a[0]>b[0]?1:0); }).forEach(function(f){ if(cnt()+jp.length>=c-twC) return; Q.take(f[1]); loads.push(f[1]); twPut(f[1]); }); }
   ov.forEach(function(id){ if(loads.indexOf(id)<0) loads.push(id); });   // ➕ LL_OVER: after the day's own loads, no slot, the line untouched until it goes in (then the st path above takes it)
-  const left=loads.filter(function(id){ return st.indexOf(id)<0&&ov.indexOf(id)<0; });   // ➕ LL_OVER: an unstarted extra assumes nothing (no extra/blanket marked washed)
+  Object.keys(tw).forEach(function(b){ const p=twPart(b); if(!tw[b].pin&&loads.indexOf(b)>=0&&loads.indexOf(p)<0) loads.push(p); const i=loads.indexOf(b), j=loads.indexOf(p); if(i>=0&&j>=0&&j!==i+1){ loads.splice(j,1); loads.splice(loads.indexOf(b)+1,0,p); }   // TWOLOADS: side by side
+    if(!closed&&loads.indexOf(p)>=0&&!wt(p)&&(tw[b].pin||loads.indexOf(b)>=0)) Q.twGone[b]=true; });
+  const twS=(typeof twIsPart==="function")?loads.filter(function(id){ return twIsPart(id)&&st.indexOf(id)<0; }):[];
+  const left=loads.filter(function(id){ return st.indexOf(id)<0&&ov.indexOf(id)<0&&twS.indexOf(id)<0; });   // ➕ LL_OVER: an unstarted extra assumes nothing (no extra/blanket marked washed)
   if(Q.rleft&&Q.rleft.length) loads.forEach(function(id){ const k=Q.rleft.indexOf(id); if(k<0) return; if(st.indexOf(id)<0&&(closed||wt(id)||ov.indexOf(id)>=0)) return; Q.rleft.splice(k,1); if(!Q.credit[id]) Q.credit[id]="r:"+iso; });   // LL_ROUND: its catch-up wash is in (or laid) — out of the round; its own day within 3 days is covered
   if(!closed) left.forEach(function(id){ if(id in Q.lastX&&!wt(id)) Q.lastX[id]=iso; if(llOnce()[id]&&!wt(id)) Q.onceDone[id]=true;
     if(!wt(id)) [id].concat(llRiders(id,iso)).forEach(function(h){ llBlanketsDueOn(h,iso).forEach(function(b){ Q.lastX[b]=iso; }); }); });   // 🛏 the lay assumes its blanket goes in with it   // the lay assumes a laid extra / one-time load gets washed that day
-  if(!closed){ const w=loads.filter(wt); if(w.length) Q.q=w.concat(Q.q.filter(function(id){ return w.indexOf(id)<0; })); }   // ⏸ waits a day: at the front tomorrow
+  if(!closed){ const w=loads.filter(function(id){ return wt(id)&&twS.indexOf(id)<0; }); if(w.length) Q.q=w.concat(Q.q.filter(function(id){ return w.indexOf(id)<0; })); }   // ⏸ waits a day: at the front tomorrow
   if(closed&&left.length){ const back=left.filter(function(id){ return !(Q.home&&(llOnce()[id]||llExtras()[id])); }); Q.q=back.concat(Q.q.filter(function(id){ return back.indexOf(id)<0; })); }   // ☑️ an unwashed one-time load just looks for room again
-  const lbl={}, sh={}; loads.forEach(function(id){ lbl[id]=llLabelFull(id,iso); sh[id]=llShortFull(id,iso); });   // 🛏 names fixed as the day is laid (blankets / riders as of THAT day)
-  return {iso:iso,dow:dow,brk:br?br.name:"",tag:(b&&b.run)?b.name:"",cap:c,loads:loads,started:st,early:Object.keys(ear).filter(function(id){ return loads.indexOf(id)>=0; }),bumped:bu,over:ov.filter(function(id){ return loads.indexOf(id)>=0; }),jumps:jp,waited:loads.filter(wt),moved:closed?left:[],lbl:lbl,sh:sh};
+  const lbl={}, sh={}; loads.forEach(function(id){ lbl[id]=llLabelFull(id,iso); sh[id]=llShortFull(id,iso); if(tw[id]&&!tw[id].pin){ lbl[id]=twNm(llLabelFull(id,iso,true),1,id); sh[id]=twNm(llShortFull(id,iso,true),1,id); } });   // 🛏 names fixed as the day is laid (blankets / riders as of THAT day)
+  return {iso:iso,dow:dow,brk:br?br.name:"",tag:(b&&b.run)?b.name:"",cap:c,loads:loads,started:st,early:Object.keys(ear).filter(function(id){ return loads.indexOf(id)>=0; }),bumped:bu,over:ov.filter(function(id){ return loads.indexOf(id)>=0; }),jumps:jp,waited:loads.filter(wt),moved:closed?(twS.length?loads.filter(function(id){ return left.indexOf(id)>=0||twS.indexOf(id)>=0; }):left):[],lbl:lbl,sh:sh};
 }
 // ⏫ the loads bumped onto a date (first-bumped first) · 💦 the jump-ins reported that date [{id,label}]
 function llBumps(iso){ const B=(laundryLine&&laundryLine.bump&&laundryLine.bump[iso])||{}, o=llOrder(); return Object.keys(B).filter(function(id){ return o.indexOf(id)>=0&&B[id]; }).sort(function(a,b){ return (B[a]||0)-(B[b]||0); }); }
@@ -21513,6 +21520,7 @@ function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; co
   if(laundryLine.more) Object.keys(laundryLine.more).forEach(function(d){ if(d<today){ delete laundryLine.more[d]; u["more/"+d]=null; } });   // LL_ROUND: a past day's extra washes are history
   if(laundryLine.round&&s.rleft){ if(s.rleft.length){ laundryLine.round.left=s.rleft; u["round/left"]=s.rleft; } else { delete laundryLine.round; u.round=null; } }   // LL_ROUND: the round shrinks as its loads go in; empty = over
   { const LG=laundryLine.log||{}; Object.keys(llOnce()).forEach(function(id){ if(Object.keys(LG).some(function(d){ return d<today&&LG[d]&&LG[d][id]; })){ delete laundryLine.once[id]; u["once/"+id]=null; } }); llStore(); }   // ☑️ washed → off the list
+  if(typeof twRoll==="function") twRoll(today,u);   // TWOLOADS: both in, so it is one load again
   llRollSave(today,u); }   // LL_ROLLSAFE
 // LL_ROLLSAFE_START — 🧺 the day's roll never saves an older copy over the plan (found 2026-12-27, in her ask "double check that everything is
 // working properly"). The live incident: at 11:12 AM her catch-up round stood with its "washed yesterday" notes; by 11:56 the line's waiting
@@ -21593,6 +21601,100 @@ function llOverToggle(id){ llMomGo(function(){ if(llOrder().indexOf(id)<0||llWit
   if(!on&&typeof mwToast==="function") mwToast('➕ '+llItems()[id].label+' — extra today, nothing moves');
   hhRender(); }); }
 // LL_OVER_END
+// TWOLOADS_START — 🧺 one load that is too big becomes two, for that wash only (her ask 2026-12-29: "sometimes that load is extra big. It needs
+// to be 2 loads. So I think if it should be assumed that it's 1 load, but if it's on there, then maybe there needs to be a quick button to make
+// 2 loads and decide if it needs to be less things that day or whatever"; her "Yes, build it" the same day). Before, ＋ 1 extra today raised the
+// day's cap and brought in the next load that was waiting (sheets, say), and ➕ Extra refuses a load that is already on today, so nothing could
+// stand for the other half: it was washed unseen, or sat dirty with Towels checked off.
+//   • A load is one load, and nothing new shows, until its name is tapped (on the checklist, where the name is the check-off, its 🧺 line tag): "Make it 2 loads". Then Towels 1 and Towels 2, each a line load of its
+//     own with its own start, machines, folding, minutes and check-off: the second is the item id + "__2" (llAll, llKnown and llWho read it off
+//     the first, so its person, list, cycle, alert and minutes are the same). Works before the load goes in and while it is still washing.
+//   • The day it is made two, the second load is over the cap: nothing planned moves by itself. If that is more than the day's cap, one question:
+//     "Move King sheets to tomorrow?" — bedding, couch covers and the like first, clothes last. Yes = ⏸ Wait a day (cover/<day>/<item>), and the
+//     room it leaves stays empty. No = keep it all, not asked again.
+//   • Not washed by 8 PM → it waits like any missed load: beside its first load when that is waiting too, else at the front, in a slot. When the
+//     load's own next turn comes round first, the two are one pile again. Both washed → the next day it is one load again.
+//   • Back to 1 load: the same tap, until the second one goes in; a load that was moved for it comes back.
+//   • A quick or typed load that is not on the line: the second one waits in the wash-today bin, with the same steps.
+// Mom, or Dad on his link; a child's page shows both loads, and the button there asks for the PIN (llAdultGo).
+// Writes, targeted, dry-run inert: laundryLine/two/<item> = {from,day,at,by[,was][,swap]} · laundryLine/cover/<day>/<item> · laundry/<id>/label ·
+// a load off the line: laundry/<id> {label,two} + laundry/<id>_2.
+let twOpen="", twAt="";   // the name that is open, and where the last load was made two, on this device
+function twIsPart(id){ return /__2$/.test(String(id||"")); }
+function twBase(id){ return String(id||"").replace(/__2$/,""); }
+function twPart(b){ return b+"__2"; }
+function twStore(){ return (laundryLine&&laundryLine.two)||{}; }
+// Every item with a second load anywhere: made two now, out, or in the log.
+function twIds(){ return llMemo("TW",function(){ const o={}, LD=(typeof laundryData!=="undefined"&&laundryData)||{}, G=(laundryLine&&laundryLine.log)||{}; Object.keys(twStore()).forEach(function(b){ o[b]=1; });
+  Object.keys(LD).forEach(function(k){ if(LD[k]&&twIsPart(LD[k].line)) o[twBase(LD[k].line)]=1; }); Object.keys(G).forEach(function(d){ Object.keys(G[d]||{}).forEach(function(i){ if(twIsPart(i)) o[twBase(i)]=1; }); }); return Object.keys(o); }); }
+function twAdd(A){ twIds().forEach(function(b){ const x=A[b]; if(!x) return; const y=A[twPart(b)]=Object.assign({},x,{label:String(x.label)+" 2",whole:x.label,part:b}); delete y.with; delete y.splitBlanket; }); return A; }
+// "Towels" + 1 → "Towels 1"; before a twin's " · Wed", and before a quick button's " · 8:15 AM".
+function twNm(full,n,b){ const s=String(full||""), tag=(b&&typeof llLabelTag==="function")?llLabelTag(b):""; if(tag&&s.slice(-tag.length)===tag) return s.slice(0,-tag.length)+" "+n+tag; const i=b?-1:s.indexOf(" \u00B7 "); return i>0?s.slice(0,i)+" "+n+s.slice(i):s+" "+n; }
+function twLogDays(id,from,to){ const G=(laundryLine&&laundryLine.log)||{}; return Object.keys(G).filter(function(d){ return d>=from&&d<to&&G[d]&&G[d][id]; }).length; }
+// 1 or 2 when this load has a number on that day, 0 when it is one load. A day still to come gets its names from the lay itself.
+function twNum(id,iso){ if(twIsPart(id)) return 2; const T=twStore()[id], t=llToday(), d=iso||t, g=(laundryLine&&laundryLine.log&&laundryLine.log[d])||{}; if(g[id]&&g[twPart(id)]) return 1;
+  if(!T||T.from>d||d>t||twLogDays(twPart(id),T.from,d)||twLogDays(id,T.from,d)) return 0; return (d===t||g[id])?1:0; }
+// The loads that are two at the start of a day of the lay: {<item>:{day, swap, pin}}; pin = its first load went in on an earlier day.
+function twLive(Q,iso){ const S=twStore(), out={}; Q.twGone=Q.twGone||{}; Object.keys(S).forEach(function(b){ const T=S[b]; if(!T||!T.from||T.from>iso||Q.twGone[b]||!llKnown(b)) return;
+  if(twLogDays(twPart(b),T.from,iso)) return; const n=twLogDays(b,T.from,iso); if(n<2) out[b]={day:T.day||T.from,swap:T.swap||"",pin:n>0}; }); return out; }
+// The room a moved load left stays empty that day.
+function twSwapped(tw,iso,st){ return Object.keys(tw).filter(function(b){ const x=tw[b]; return x.day===iso&&x.swap&&x.swap!=="no"&&llCoverOf(x.swap,iso)==="wait"&&st.indexOf(x.swap)<0; }).length; }
+function twLast(L){ if(!L.some(twIsPart)) return L; const a=L.filter(function(id){ return !twIsPart(id); }), b=L.filter(twIsPart); L.splice.apply(L,[0,L.length].concat(a,b)); return L; }   // a child's ticks are kept by row, so the second load's rows come last
+function twRoll(today,u){ const S=twStore(); Object.keys(S).forEach(function(b){ const T=S[b]||{}, f=T.from||""; if(llKnown(b)&&f&&!twLogDays(twPart(b),f,today)&&twLogDays(b,f,today)<2) return; delete S[b]; u["two/"+b]=null; }); llStore(); }
+// ── what can be made two ──
+function twWashing(l){ return !!l&&!l.split&&!l.hang&&(l.stage==="bin"||l.stage==="prewash"||l.stage==="washer"); }
+function twLoadOf(b){ const e=llDayLog(llToday())[b], LD=(typeof laundryData!=="undefined"&&laundryData)||{}; if(e) return {inn:true,id:e.load||"",l:e.load?LD[e.load]:null}; const o=(typeof llOutFor==="function")?llOutFor(b):null; return {inn:!!o,id:o?o.id:"",l:o?o.l:null}; }
+function twIn(p){ const x=twLoadOf(p); return x.inn; }
+// key = "i:<line item>" (the line's list), "c:<line item>" (the checklist, on its 🧺 line tag), "w:<line item>" (today on the schedule) or "l:<load id>" → {on: it can go back to one, can: it can be made two, item | load}
+function twState(key){ const k=String(key).slice(2), LD=(typeof laundryData!=="undefined"&&laundryData)||{}, l=key.charAt(0)==="l"?LD[k]:null; if(key.charAt(0)==="l"&&!l) return {};
+  if(l&&!l.line){ const o=l.two&&l.two.of, a=o||k, b=a+"_2"; if(l.two){ return (LD[a]&&LD[b]&&LD[b].stage==="bin")?{on:true,load:a}:{}; } return twWashing(l)?{can:true,load:k}:{}; }
+  const b=twBase(l?l.line:k); if(!llKnown(b)||!Object.keys(laundryLine||{}).length||(typeof llWith==="function"&&llWith(b))) return {}; const live=twLive({},llToday())[b];
+  if(live) return twIn(twPart(b))?{}:{on:true,item:b}; const x=twLoadOf(b); if(x.inn&&!twWashing(x.l)) return {}; return (l&&x.id!==k)?{}:{can:true,item:b}; }
+function twTap(key){ twOpen=twOpen===key?"":key; llRerender(); }
+function twGo(key){ llAdultGo(function(){ const s=twState(key); twOpen=""; twAt=key.charAt(0); if(s.can){ if(s.item) twMake(s.item); else twLoose(s.load); } else if(s.on){ if(s.item) twBack(s.item); else twLooseBack(s.load); } llRerender(); }); }
+function _twLabel(id,label){ const l=laundryData[id]; if(!l||!label) return; l.label=label; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(typeof _lbWrite==="function"&&_lbWrite()) db.ref('laundry/'+id).update({label:label}); }
+function _twBy(){ return (typeof _kioskD==="function"&&_kioskD())?"dad":"mom"; }
+function twMake(b){ const t=llToday(), x=twLoadOf(b), u={}, T={from:(x.l&&x.l.lineDay)||t,day:t,at:Date.now(),by:_twBy()}; if(x.l) T.was=String(x.l.label||"");
+  llEnsureItems(u); const nm=llLabelFull(b,t,true); laundryLine.two=laundryLine.two||{}; laundryLine.two[b]=T; u["two/"+b]=T; llStore(); llWrite(u); if(x.l) _twLabel(x.id,twNm(T.was,1,b)); try{ llSyncKidRows(); }catch(e){}
+  if(typeof mwToast==="function") mwToast("🧺 "+nm+": 2 loads now"); }
+function twBack(b){ const t=llToday(), T=twStore()[b], x=twLoadOf(b), u={}; if(!T) return; const nm=llLabelFull(b,t,true); delete laundryLine.two[b]; u["two/"+b]=null;
+  if(T.swap&&T.swap!=="no"&&T.day===t&&laundryLine.cover&&laundryLine.cover[t]&&laundryLine.cover[t][T.swap]==="wait"){ delete laundryLine.cover[t][T.swap]; u["cover/"+t+"/"+T.swap]=null; }
+  llStore(); llWrite(u); if(x.l){ const tg=llLabelTag(b); _twLabel(x.id,T.was||((tg&&nm.slice(-tg.length)===tg)?nm.slice(0,-tg.length):nm)); } try{ llSyncKidRows(); }catch(e){} if(typeof mwToast==="function") mwToast("🧺 "+nm+": back to 1 load"); }
+// A load off the line (a quick button's, or typed).
+function twLoose(id){ const l=laundryData[id]; if(!twWashing(l)||l.line||l.two) return; const was=String(l.label||"Load"), h={label:twNm(was,2),stage:"bin",bin:true,ts:Date.now(),cycle:l.cycle?JSON.parse(JSON.stringify(l.cycle)):[{k:"wash"},{k:"dry"}],two:{of:id}};
+  ["by","wet","what","bed","quick","alert","foldMins"].forEach(function(f){ if(l[f]!=null) h[f]=l[f]; }); l.label=twNm(was,1); l.two={half:id+"_2",was:was}; laundryData[id+"_2"]=h; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
+  if(typeof _lbWrite==="function"&&_lbWrite()){ db.ref('laundry/'+id).update({label:l.label,two:l.two}); db.ref('laundry/'+id+'_2').set(h); } if(typeof mwToast==="function") mwToast("🧺 "+was.replace(/ \u00B7 .*$/,"")+": 2 loads now, the second waits in the wash-today bin"); }
+function twLooseBack(id){ const l=laundryData[id], h=laundryData[id+"_2"]; if(!l||!l.two||!h||h.stage!=="bin") return; l.label=l.two.was||l.label; delete l.two; delete laundryData[id+"_2"]; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
+  if(typeof _lbWrite==="function"&&_lbWrite()){ db.ref('laundry/'+id).update({label:l.label,two:null}); db.ref('laundry/'+id+'_2').remove(); } if(typeof mwToast==="function") mwToast("🧺 "+l.label.replace(/ \u00B7 .*$/,"")+": back to 1 load"); }
+// "Is this your planned Towels load?": a second load still waiting is offered too, and a load off the line that is already two brings both.
+function twFits(n,out){ const t=llToday(), L=twLive({},t), A=llAll(), g=llDayLog(t); return Object.keys(L).filter(function(b){ const p=twPart(b), w=dadSayNames(A[p].label); return !g[p]&&out.indexOf(p)<0&&(g[b]||L[b].pin)&&n.every(function(x){ return w.indexOf(x)>=0; }); }).map(function(b){ return {id:twPart(b),day:t}; }); }
+function twJoin(id,item,u){ const l=laundryData[id], h=laundryData[id+"_2"], t=llToday(); if(l&&twIsPart(item)){ _twLabel(id,llLabelFull(item,t)); return; } if(!l||!l.two) return; const T={from:t,day:t,at:Date.now(),by:l.by==="dad"?"dad":"mom",was:l.two.was||""}; delete l.two; laundryLine.two=laundryLine.two||{}; laundryLine.two[item]=T; u["two/"+item]=T; const W=typeof _lbWrite==="function"&&_lbWrite();
+  if(W) db.ref('laundry/'+id).update({two:null}); if(!h) return; if(h.stage==="bin"){ delete laundryData[id+"_2"]; if(W) db.ref('laundry/'+id+'_2').remove(); return; }   // it has not gone in: the line's own second load stands for it
+  delete h.two; h.line=twPart(item); h.lineDay=t; laundryLine.log[t][h.line]={at:h.ts||Date.now(),load:id+"_2",by:T.by}; u["log/"+t+"/"+h.line]=laundryLine.log[t][h.line]; if(W) db.ref('laundry/'+id+'_2').update({two:null,line:h.line,lineDay:t}); }
+// ── too much for the day ──
+function twNextDay(){ const t=llToday(); for(let i=1;i<8;i++){ const d=llAddDays(t,i), b=llBreakOn(d); if(llCap(llDow(d))>0&&!(b&&!b.run)) return i===1?"tomorrow":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][llDow(d)]; } return ""; }
+function twRank(id){ const x=llAll()[id]||{}, s=String(x.label||""); if(/sheet|bedding|blanket|comforter|duvet|pillow|couch|sofa|cover|curtain|\brugs?\b|\bmats?\b/i.test(s)) return 0; return (/cloth|shirt|pants|jeans|uniform|underwear|socks/i.test(s)||llPeople().indexOf(id)>=0||id==="momdad")?2:1; }
+function twSwapPick(b){ const T=twStore()[b], t=llToday(); if(!T||T.day!==t||T.swap||llNowMin()>=LL_SWEEP_MIN||!twLive({},t)[b]||twIn(twPart(b))) return null; const r=llProjectNow(1)[0], X=r.waited.concat(r.early||[],r.over||[]);
+  const n=r.loads.filter(function(id){ return X.indexOf(id)<0; }).length+r.jumps.length; if(r.loads.indexOf(twPart(b))<0||n<=r.cap||!twNextDay()) return null;
+  const C=r.loads.filter(function(id){ return id!==b&&!twIsPart(id)&&!twStore()[id]&&X.indexOf(id)<0&&r.started.indexOf(id)<0&&r.bumped.indexOf(id)<0; }).map(function(id,i){ return {id:id,i:i,k:twRank(id)}; }).sort(function(x,y){ return (x.k-y.k)||(y.i-x.i); }); return C.length?{id:C[0].id,n:n,cap:r.cap}:null; }
+// How many other loads the move would put off: tried on the side, then put back (nothing written).
+function twSlides(b,id){ const t=llToday(), T=twStore()[b], had=laundryLine.cover, day=function(){ const o={}; llProjectNow(8).forEach(function(r){ r.loads.forEach(function(x){ if(!o[x]&&r.waited.indexOf(x)<0) o[x]=r.iso; }); }); return o; }; const A=day(); let B=A;
+  laundryLine.cover=Object.assign({},had||{}); laundryLine.cover[t]=Object.assign({},(had||{})[t]||{}); laundryLine.cover[t][id]="wait"; T.swap=id; llMemoReset(); try{ B=day(); }finally{ if(had) laundryLine.cover=had; else delete laundryLine.cover; delete T.swap; llMemoReset(); }
+  return Object.keys(A).filter(function(x){ return x!==id&&(!B[x]||B[x]>A[x]); }).length; }
+function twSwap(b,id){ llAdultGo(function(){ const t=llToday(), T=twStore()[b], u={}; if(!T||T.day!==t) return; const had=T.swap; if(id&&id!=="no"&&(!llKnown(id)||llLog(t).indexOf(id)>=0)) return; T.swap=id||"no"; u["two/"+b+"/swap"]=T.swap; laundryLine.cover=laundryLine.cover||{}; const C=laundryLine.cover[t]=laundryLine.cover[t]||{};
+  if(id&&id!=="no"){ C[id]="wait"; u["cover/"+t+"/"+id]="wait"; } else if(had&&had!=="no"&&C[had]==="wait"){ delete C[had]; u["cover/"+t+"/"+had]=null; }
+  llStore(); llWrite(u); try{ llSyncKidRows(); }catch(e){} llRerender(); }); }
+function _twBtn(on,tx,solid){ return '<button onclick="event.stopPropagation();'+on+'" style="min-height:40px;padding:7px 14px;border-radius:9px;border:'+(solid?'none;background:#2563eb;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+tx+'</button>'; }
+function _twBox(tx,btns){ return '<div class="tw-box" style="flex:1 1 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:8px 10px;margin:4px 0"><span style="flex:1;min-width:150px;font-size:12.5px;font-weight:700;color:#1e3a8a">'+tx+'</span><span style="display:flex;gap:6px;flex-wrap:wrap">'+btns+'</span></div>'; }
+function twSwapHTML(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return ""; const t=llToday(), S=twStore();
+  return Object.keys(S).map(function(b){ const T=S[b]||{}; if(T.day!==t||T.swap==="no"||!llKnown(b)) return ""; const day=twNextDay();
+    if(T.swap) return (llNowMin()<LL_SWEEP_MIN&&llKnown(T.swap)&&llCoverOf(T.swap,t)==="wait"&&llLog(t).indexOf(T.swap)<0)?_twBox(esc(llLabelFull(T.swap))+" moved to "+day+".",_twBtn("twSwap('"+b+"')","Keep it today")):"";
+    const p=twSwapPick(b); if(!p) return ""; return _twBox("That makes "+p.n+" loads, and today is set for "+p.cap+". Move "+esc(llLabelFull(p.id))+" to "+day+"?"+(function(n){ return n?'<div style="font-weight:500;margin-top:2px">'+"That puts "+(n===1?"one other load":n+" other loads")+" a day later too.</div>":""; })(twSlides(b,p.id)),_twBtn("twSwap('"+b+"','"+p.id+"')","Yes, move it",true)+_twBtn("twSwap('"+b+"')","Keep it all")); }).join(""); }
+// ── the name, and what opens under it ──
+function twName(key,html){ const s=twState(key); if(!s.can&&!s.on) return html; const f="event.stopPropagation();twTap('"+key+"')"; return '<span class="tw-name" role="button" tabindex="0" onclick="'+f+'" onkeydown="if(event.key===\'Enter\'){'+f+'}" style="cursor:pointer;padding:9px 0;text-decoration:underline dotted #60a5fa 1.5px;text-underline-offset:3px">'+html+'</span>'; }
+function twPanel(key){ if(twOpen!==key) return (twAt==="c"&&/^c:.*__2$/.test(key)&&twStore()[twBase(key.slice(2))])?twSwapHTML():"";   // made two on the checklist: the question about the day stands there too
+  const s=twState(key); if(!s.can&&!s.on) return ""; return s.can?_twBox("Too big for one wash?",_twBtn("twGo('"+key+"')","Make it 2 loads",true)):_twBox("Fits in one wash after all?",_twBtn("twGo('"+key+"')","Back to 1 load")); }
+// TWOLOADS_END
 function llJumpAdd(wid,label){ if(!laundryLine||!Object.keys(laundryLine).length) return "";   // the line isn't set up — the bin works as always
   const t=llToday(); _llBefore=llProjectNow(1)[0].loads.slice(); laundryLine.jump=laundryLine.jump||{}; laundryLine.jump[t]=laundryLine.jump[t]||{};
   laundryLine.jump[t][wid]={label:label,at:Date.now()}; llStore(); const u={}; u["jump/"+t+"/"+wid]=laundryLine.jump[t][wid]; llWrite(u);
@@ -21614,7 +21716,7 @@ function llDoerNext(id){ llMomGo(function(){ const P=llDoerChoices(), w=P[(P.ind
 function llRerender(){ if(typeof tab!=="undefined"&&tab!=="moms-plan"&&typeof renderAll==="function"){ renderAll(); return; } hhRender(); }   // a kid's Day page is renderAll's
 // The question, for today's loads whose doer is out and nobody's picked. Used on the card and Mom's / Dad's My day.
 function llCoverAskHTML(){ if(!laundryLine||!Object.keys(laundryLine).length) return ""; const t=llToday(), r=llProjectNow(1)[0], A=llAll();
-  const need=r.loads.filter(function(id){ return r.started.indexOf(id)<0&&llWho(id,t).need; }); if(!need.length) return "";
+  const need=r.loads.filter(function(id){ return r.started.indexOf(id)<0&&llWho(id,t).need; })/*TWOLOADS*/.filter(function(id,i,N){ return !(typeof twIsPart==="function"&&twIsPart(id)&&N.indexOf(twBase(id))>=0); })/*TWOLOADS_*/; if(!need.length) return "";
   const P=llPeople().filter(function(w){ return !llOut(w,t); });
   return need.map(function(id){ const d=llDoer(id);
     return '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 9px;margin-top:6px"><div style="font-size:12px;font-weight:800;margin-bottom:5px">'+(d==="mom"?'🤒 '+esc(llName("mom"))+'\'s sick':'😷 '+esc(llName(d))+'\'s off today')+' — who\'s doing '+esc(A[id].label)+'?</div><div style="display:flex;gap:4px;flex-wrap:wrap">'
@@ -21701,7 +21803,8 @@ function llStart(item,by){ const it=llAll()[item]; if(!it) return; const t=llTod
   const _lu=(typeof luSnap==="function")?luSnap():null;   // ↩︎ LAUNDRYUNDO: what it was, for the undo bar
   const kidBy=llPeople().indexOf(by)>=2?by:"";   // 🧺 step 6: a kid's own tap
   const riders=(typeof llRiders==="function")?llRiders(item,t):[], _bl=llBlanketsDueOn(item,t).length+[].concat.apply([],riders.map(function(r){ return llBlanketsDueOn(r,t); })).length;   // 🔗 · 🛏 Wash with: one load, one slot
-  laundryData[lid]={label:(riders.length||_bl)?llLabelFull(item,t):it.label,stage:"washer",ts:now,line:item,lineDay:t}; if(by==="dad"||kidBy) laundryData[lid].by=by;
+  const _tw=(typeof twNum==="function")?twNum(item,t):0;   // TWOLOADS: Towels 1 · Towels 2
+  laundryData[lid]={label:(riders.length||_bl||_tw)?llLabelFull(item,t):it.label,stage:"washer",ts:now,line:item,lineDay:t}; if(by==="dad"||kidBy) laundryData[lid].by=by;
   if(it.alert) laundryData[lid].alert=String(it.alert).slice(0,160);   // LAUNDRY_SPLIT W3: the alert rides the load
   { const S=(typeof lcClean==="function")?lcClean(it.cycle):[]; if(S.length){ laundryData[lid].cycle=S; laundryData[lid].step=0; laundryData[lid].stage=lcStageOf(S,0); } }   // 🌀 its own steps
   try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
@@ -21719,7 +21822,7 @@ function llStart(item,by){ const it=llAll()[item]; if(!it) return; const t=llTod
   try{ llSyncKidRows(); }catch(e){}   // 🧺 the kid's row ticks itself
   try{ [item].concat(riders).some(function(h){ if(llBedAskItems(h).length){ llBedAskOpen(h); return true; } return false; }); }catch(e){}   // 🛏 BED_ASK
   try{ if(_lu) luNote(_lu); }catch(e){}   // ↩︎ LAUNDRYUNDO: the undo bar
-  if(typeof mwToast==="function") mwToast('🫧 '+laundryData[lid].label+((riders.length||_bl||typeof llLabelTag!=="function")?"":llLabelTag(item))+' — in the washer'); llRerender(); }   // LAUNDRY_SYNC: "· Wed" / "· Sat" on a twin
+  if(typeof mwToast==="function") mwToast('🫧 '+laundryData[lid].label+((riders.length||_bl||_tw||typeof llLabelTag!=="function")?"":llLabelTag(item))+' — in the washer'); llRerender(); }   // LAUNDRY_SYNC: "· Wed" / "· Sat" on a twin
 // ✕ on a line load still in the washer (a mistake) takes its log entry back, so the line puts it back where it was.
 function llUnlog(lid,l,any){ if(l&&l.wet&&l.jumpDay&&(l.stage==="bin"||l.stage==="prewash")){ const j=laundryLine.jump&&laundryLine.jump[l.jumpDay]; if(j&&j[lid]){ delete j[lid]; llStore(); const u={}; u["jump/"+l.jumpDay+"/"+lid]=null; llWrite(u); } return; }   // 💦 a jump-in ✕'d before it was washed gives its slot back
   if(!l||!l.line||!l.lineDay) return; if(!any&&((typeof lcHas==="function"&&lcHas(l))?lcStep(l)!==0:l.stage!=="washer")) return;   /* 🌀 a cycle load: still on its first step · any = ✎ Edit's ↩ back on the line (LE_BACKLINE) */ const e=laundryLine.log&&laundryLine.log[l.lineDay]&&laundryLine.log[l.lineDay][l.line];
@@ -21788,9 +21891,9 @@ function llDadCardHTML(by,bare){ if(!laundryLine||!Object.keys(laundryLine).leng
   let h=(bare?'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">':'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;padding:10px 12px">')+'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:13px;font-weight:800;flex:1">🧺 The laundry line</span>'+llMomSickBtn()/*LMGR*/+((typeof lmBtnHTML==="function")?lmBtnHTML():'')/*LMGR_*/+'</div>'+llWetAskHTML(by)+llBedAskHTML()+llCoverAskHTML()+((by!=="dad"&&typeof llPlanAskHTML==="function")?llPlanAskHTML():"")/*LL_PLANASK: his is on his Next card*/;
   h+='<div style="display:flex;align-items:center;gap:6px;margin:8px 0 3px"><span style="font-size:11.5px;font-weight:800;flex:1">Today</span>'+(bare?'':llTdBtn())+'</div>'+(bare?'':llTdFormHTML()+llTdTodayHTML(by));   // 📝 LLTODO_LIST: in 🏡 My day (bare) the to-dos are the 🧺 card's checklist just above — not drawn twice
   h+=(r.loads.length||r.jumps.length)?r.jumps.map(function(j){ return '<div style="font-size:12px;padding:3px 0;color:#1d4ed8">💦 '+esc(String(j.label))+' <span style="color:#6b6560">· jump-in</span></div>'; }).join('')+r.loads.map(function(id){ const w=llWho(id,t), st=llLoadStage(id,t), wtd=r.waited.indexOf(id)>=0, mv=r.moved.indexOf(id)>=0;
-      return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px'+(wtd||mv?';opacity:.55':'')+'"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+esc(llLabelFull(id))+' <span style="font-weight:400;color:#6b6560">· '+(wtd?'⏸ waits a day':mv?'→ tomorrow':st?'👤 '+esc(llName(((laundryLine.log[t]||{})[id]||{}).by||w.who)):w.need?'❓ who?':'👤 '+esc(llName(w.who)))+(st?' · '+st:'')+'</span></span>'
+      return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px'+(wtd||mv?';opacity:.55':'')+'"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+/*TWOLOADS*/((typeof twName==="function")?twName("i:"+id,esc(llLabelFull(id))):esc(llLabelFull(id)))/*TWOLOADS_*/+' <span style="font-weight:400;color:#6b6560">· '+(wtd?'⏸ waits a day':mv?'→ tomorrow':st?'👤 '+esc(llName(((laundryLine.log[t]||{})[id]||{}).by||w.who)):w.need?'❓ who?':'👤 '+esc(llName(w.who)))+(st?' · '+st:'')+'</span></span>'
         +((!st&&!wtd)?'<button onclick="llMarkDone(\''+id+'\',\''+by+'\')" style="padding:3px 8px;border-radius:8px;border:1.5px solid #16a34a;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px">✓ Done</button>':'')   // ✓ DONE
-        +((!st&&!wtd&&(!mv||llLateStartOK(r,id)))?'<button onclick="llStart(\''+id+'\',\''+by+'\')" style="padding:3px 9px;border-radius:8px;border:1.5px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;cursor:pointer">🫧 Start</button>':'')+'</div>'; }).join('')   // 🫧 LL_LATESTART: after 8 PM too
+        +((!st&&!wtd&&(!mv||llLateStartOK(r,id)))?'<button onclick="llStart(\''+id+'\',\''+by+'\')" style="padding:3px 9px;border-radius:8px;border:1.5px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;cursor:pointer">🫧 Start</button>':'')+'</div>'+/*TWOLOADS*/((typeof twPanel==="function")?twPanel("i:"+id):'')/*TWOLOADS_*/; }).join('')/*TWOLOADS*/+((typeof twSwapHTML==="function")?twSwapHTML():'')/*TWOLOADS_*/   // 🫧 LL_LATESTART: after 8 PM too
     :'<div style="font-size:12px;color:#6b6560">No laundry today.</div>';
   if(!bare&&typeof llStillOutHTML==="function") h+=llStillOutHTML(t);   // LAUNDRY_SYNC: every load still out from an earlier day — the same loads 🔴 NOW nudges · LAUNDRY_MYDAY3 (her words 2026-11-21: "still out could just be removed since it's up at the top for machines now"): not in 🏡 My day (bare) — those loads are in 🫧 Machines now
   return h+(bare?'':'<div style="margin-top:8px">'+llWeekGridHTML(t,llNowMin()>=LL_SWEEP_MIN,true,by)+'</div>')+'</div>'; }   // LL_MYDAY: no week grid inside My day (her 2026-10-21: "i do not like the this week laundry thing in my day") — it stays on the Laundry tab
@@ -21841,21 +21944,23 @@ function _llPlanStore(){ try{ HA_LS.setItem("ha_ll_planask",JSON.stringify(llPla
 function llPlanFits(label){ if(typeof dadSayNames!=="function"||!laundryLine||!Object.keys(laundryLine).length) return []; const n=dadSayNames(String(label||"").replace(/ \u00B7 .*$/,"")); if(!n.length) return [];
   const t=llToday(), LD=(typeof laundryData!=="undefined"&&laundryData)||{}, out=Object.keys(LD).map(function(k){ return LD[k]&&LD[k].line; }), inT=llLog(t), I=llItems();
   let F=llLineOrder(t).map(function(id){ return {id:id,w:dadSayNames(I[id].label)}; }).filter(function(x){ return inT.indexOf(x.id)<0&&out.indexOf(x.id)<0&&n.every(function(w){ return x.w.indexOf(w)>=0; }); });
+  /*TWOLOADS*/if(typeof twFits==="function"){ const T=twFits(n,out); if(T.length) return T; }/*TWOLOADS_*/
   const same=F.filter(function(x){ return x.w.length===n.length; }); if(same.length) F=same; if(!F.length||F.length>3) return [];
   const R=llProjectNow(8); return F.map(function(x){ const d=R.filter(function(r){ return r.loads.indexOf(x.id)>=0&&r.started.indexOf(x.id)<0; })[0]; return d?{id:x.id,day:d.iso}:null; }).filter(Boolean); }
 function llPlanOpen(lid,by){ if(by!=="mom"&&by!=="dad") return; const l=laundryData[lid]; if(!l||l.line) return; const F=llPlanFits(l.label); if(!F.length) return; llPlanQ={load:lid,day:llToday(),fits:F}; _llPlanStore(); }
 function llPlanNo(){ llPlanQ=null; _llPlanStore(); llRerender(); }
-function llPlanYes(item){ const a=llPlanQ, t=llToday(), l=a&&laundryData[a.load]; llPlanQ=null; _llPlanStore(); if(!l||l.line||a.day!==t||llLog(t).indexOf(item)>=0||!llItems()[item]){ llRerender(); return; }
+function llPlanYes(item){ const a=llPlanQ, t=llToday(), l=a&&laundryData[a.load]; llPlanQ=null; _llPlanStore(); if(!l||l.line||a.day!==t||llLog(t).indexOf(item)>=0||!llAll()[item]){ llRerender(); return; }
   const by=l.by==="dad"?"dad":"mom", u={}, G=laundryLine.log=laundryLine.log||{}; G[t]=G[t]||{}; l.line=item; l.lineDay=t; delete l.jumpDay;
   G[t][item]={at:l.ts||Date.now(),load:a.load,by:by}; u["log/"+t+"/"+item]=G[t][item];
   llRiders(item,t).forEach(function(r){ G[t][r]={at:G[t][item].at,load:a.load,by:by,with:item}; u["log/"+t+"/"+r]=G[t][r]; });
   const j=laundryLine.jump&&laundryLine.jump[t]; if(j&&j[a.load]){ delete j[a.load]; u["jump/"+t+"/"+a.load]=null; }
   ((typeof luSteps!=="undefined")?luSteps:[]).concat((typeof luLast!=="undefined"&&luLast)?[luLast]:[]).forEach(function(s){ (s.did||[]).forEach(function(x){ if(x.id===a.load&&x.after){ x.after.line=item; x.after.lineDay=t; } }); });   // its Undo knows the line too
+  if(typeof twJoin==="function") twJoin(a.load,item,u);   // TWOLOADS: a quick load made into two brings its second one along
   llEnsureItems(u); llStore(); try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
   if(typeof _lbWrite==="function"&&_lbWrite()) db.ref('laundry/'+a.load).update({line:item,lineDay:t,jumpDay:null}); llWrite(u); try{ llSyncKidRows(); }catch(e){}
   if(typeof mwToast==="function") mwToast("✓ "+llLabelFull(item)+" \u2014 checked off the plan"); llRerender(); }
 function llPlanOff(lid){ const l=laundryData[lid]; if(l&&l.line&&l.lineDay&&!l.jumpDay&&typeof llUnlog==="function") llUnlog(lid,l,true); }   // the load never happened: the planned one is back in line
-function llPlanAskHTML(){ const a=llPlanQ, l=a&&laundryData[a.load]; if(!a||a.day!==llToday()||!l||l.line) return ""; const t=llToday(), I=llItems(), F=llArr(a.fits).filter(function(f){ return I[f.id]&&llLog(t).indexOf(f.id)<0; }); if(!F.length) return "";
+function llPlanAskHTML(){ const a=llPlanQ, l=a&&laundryData[a.load]; if(!a||a.day!==llToday()||!l||l.line) return ""; const t=llToday(), I=llAll(), F=llArr(a.fits).filter(function(f){ return I[f.id]&&llLog(t).indexOf(f.id)<0; }); if(!F.length) return "";
   const b=function(on,tx,solid){ return '<button onclick="'+on+'" style="flex:1 1 auto;min-height:40px;padding:7px 12px;border-radius:8px;border:'+(solid?'none;background:#2563eb;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:12.5px;font-weight:800;cursor:pointer">'+tx+'</button>'; };
   return '<div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:11px;padding:9px 11px;margin-top:8px"><div style="font-size:13px;font-weight:800;color:#1d4ed8;margin-bottom:6px">🧺 '+(F.length===1?'Is this your planned '+esc(llShort(I[F[0].id]))+' load?':'Is this one of the planned loads?')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'
     +F.map(function(f){ return b("llPlanYes('"+f.id+"')",F.length===1?"✓ Yes, check it off":"✓ "+esc(llShort(I[f.id]))+llLabelTag(f.id),true); }).join('')+b("llPlanNo()","No, it\u2019s extra")+'</div></div>'; }
@@ -21871,8 +21976,8 @@ function llKidCardHTML(kid,dayName){ if(!laundryLine||!Object.keys(laundryLine).
   let h='<div class="time-row"><div class="time-pill">🧺</div><div class="slot-tasks"><div class="task-card" style="border-left:3px solid #2563eb;background:'+(allIn?'#f8fafc':'#eff6ff')+(allIn?';opacity:.75':'')+'"><div class="card-inner"><div class="card-body">'
     +'<div class="card-header"><span class="kid-badge badge-'+kid+'" style="font-size:10px">'+cap(kid)+'</span><div class="task-title">'+(allIn?'✓ ':'')+'🧺 Your laundry'+(isT?'':' · '+esc(LL_DL[llDow(iso)]))+'</div></div>';
   mine.forEach(function(id){ const st=isT?llLoadStage(id,iso):"";
-    h+='<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12.5px"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+esc(llLabelFull(id))+(st?' <span style="font-weight:600;color:#15803d">· '+st+'</span>':'')+'</span>'
-      +((isT&&!st)?'<button onclick="event.stopPropagation();llStart(\''+id+'\',\''+kid+'\')" style="padding:5px 10px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:800;cursor:pointer">🫧 It\'s in the washer</button>':'')+'</div>'; });
+    h+='<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12.5px"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+/*TWOLOADS*/((isT&&typeof twName==="function")?twName("i:"+id,esc(llLabelFull(id))):esc(llLabelFull(id)))/*TWOLOADS_*/+(st?' <span style="font-weight:600;color:#15803d">· '+st+'</span>':'')+'</span>'
+      +((isT&&!st)?'<button onclick="event.stopPropagation();llStart(\''+id+'\',\''+kid+'\')" style="padding:5px 10px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:800;cursor:pointer">🫧 It\'s in the washer</button>':'')+'</div>'+/*TWOLOADS*/((isT&&typeof twPanel==="function")?twPanel("i:"+id):'')/*TWOLOADS_*/; });
   outs.forEach(function(o){ h+=llKidOutRowHTML(o); });   // LAUNDRY_SYNC
   tdk.forEach(function(id){ h+=llTdRow(id,t,isT,false); });
   return h+'</div></div></div></div></div>'; }
@@ -22175,12 +22280,13 @@ function llKidPts(kid,kind){ const SL=["morning","afternoon","chores","evening"]
   return v!=null?v:(kind==="fold"?15:10); }
 // The kid's loads on a day: past → what went in (by them, or theirs); today / ahead → what the line lays for them (memo 30 s).
 function llKidDayLoads(kid,iso){ const t=llToday(); if(!iso) return [];
-  if(iso<t){ const L=llDayLog(iso); return Object.keys(L).filter(function(id){ return llKnown(id)&&L[id]&&!L[id].with&&(L[id].by===kid||llDoer(id)===kid); }); }
+  if(iso<t){ const L=llDayLog(iso), P=Object.keys(L).filter(function(id){ return llKnown(id)&&L[id]&&!L[id].with&&(L[id].by===kid||llDoer(id)===kid); }); return (typeof twLast==="function")?twLast(P):P; }   // TWOLOADS
   const n=Math.round((new Date(iso+"T12:00")-new Date(t+"T12:00"))/864e5); if(n>13) return [];
   const key=kid+"|"+iso+"|"+t, m=_llKidMemo[key], now=Date.now(); if(m&&now-m.at<30000&&m.v===JSON.stringify(laundryLine).length) return m.r;
   const r=llProject(t,n+1,false)[n], out=r.loads.filter(function(id){ return llWho(id,iso).who===kid&&r.waited.indexOf(id)<0; });
+  if(typeof twLast==="function") twLast(out);   // TWOLOADS
   _llKidMemo[key]={at:now,v:JSON.stringify(laundryLine).length,r:out}; return out; }
-function llKidFoldLoads(kid,iso){ const L=llDayLog(iso); return Object.keys(L).filter(function(id){ return llKnown(id)&&L[id]&&!L[id].with&&(L[id].by===kid||llWho(id,iso).who===kid); }); }
+function llKidFoldLoads(kid,iso){ const L=llDayLog(iso), P=Object.keys(L).filter(function(id){ return llKnown(id)&&L[id]&&!L[id].with&&(L[id].by===kid||llWho(id,iso).who===kid); }); return (typeof twLast==="function")?twLast(P):P; }   // TWOLOADS
 // FOLDREADY_START — 👕 a kid's "Fold + put away" row waits until the load is ready to fold, and never holds the Afternoon list (her
 // report 2026-11-20: a child started his laundry and his Afternoon list already said "Fold + put away" while the load had not been
 // through the dryer — "I don't want … for him to get a penalty because it might not be ready for him to fold. I think it shouldn't
@@ -22248,7 +22354,7 @@ function llParentRowHTML(r,who){ if(r.ft&&typeof ftRowHTML==="function") return 
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#eff6ff')+';border:1.5px solid '+(done?'#86efac':'#bfdbfe')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+on+'" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#2563eb')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0">✓</div>'
     +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</div>'
-    +'<span style="font-size:9.5px;font-weight:700;color:#2563eb;white-space:nowrap">🧺 line</span></div>'; }
+    +'<span style="font-size:9.5px;font-weight:700;color:#2563eb;white-space:nowrap">'+/*TWOLOADS*/((r.kind==="start"&&typeof twName==="function")?twName("c:"+r.id,'🧺 line'):'🧺 line')/*TWOLOADS_*/+'</span></div>'+/*TWOLOADS*/((r.kind==="start"&&typeof twPanel==="function")?twPanel("c:"+r.id):'')/*TWOLOADS_*/; }
 // ↶ Un-start (her report 2026-10-19: "lincoln clicked his clothes and now 3 are in the washer" — un-✓ put the line load back in line
 // but left laundry/<id> in the washer, so every re-✓ started another: 9:14:05, 9:14:09, 10:41). Taking a Start back now removes the
 // load too — only while it's still on its first step, like ✕ in the washer — with no confirm box. One laundry/<id> remove + the log null.
@@ -22354,7 +22460,7 @@ function llCardHTML(noGrid){
 }
 let llWeek=0;   // 0 = this week; ‹ › step it (0–8)
 function llWeekNav(d){ llWeek=Math.max(0,Math.min(8,llWeek+d)); llRerender(); }
-function llShort(x){ return String((x&&x.label)||"Load").replace(/'s clothes$/i,"").replace(/ clothes$/i,""); }
+function llShort(x){ /*TWOLOADS*/if(x&&x.part) return llShort({label:x.whole})+" 2";/*TWOLOADS_*/ return String((x&&x.label)||"Load").replace(/'s clothes$/i,"").replace(/ clothes$/i,""); }
 // LL_LATESTART_START — 🫧 Start on a load that slid at 8 PM (her report 2026-10-23, 11:16 PM: Mom & Dad's clothes and Towels went in
 // without a tap, and after 8 PM the schedule only offered ✓ Done — "There isn't a start. Start would be fine."). From 8 PM today's
 // unstarted loads show → tomorrow; 🫧 Start on one is the very same llStart as before 8 PM: the laundry/<id> load (so the machines card
@@ -22369,7 +22475,7 @@ function llWeekGridHTML(today,closeToday,mom,by){
   llProject(today,7*(llWeek+1)-llDow(today),closeToday).forEach(function(r){ byIso[r.iso]=r; });   // the re-lay starts today; earlier days show what really went in
   const nb=function(d,t,dis){ return '<button onclick="llWeekNav('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+t+'</button>'; };
   const md=function(iso){ const p=iso.split("-"); return (+p[1])+'/'+(+p[2]); };
-  const load=function(id,mark,extra){ return '<div style="text-align:center;padding-top:4px;line-height:1.15;'+(mark==="moved"?'opacity:.45':'')+'"><div style="font-size:15px">'+esc(it[id].emoji||'🧺')+'</div><div style="font-size:9.5px;font-weight:700;letter-spacing:-.2px;overflow-wrap:normal;word-break:normal">'+(mark==="done"?'<span style="color:#16a34a">✓</span> ':mark==="moved"?'→ ':mark==="bump"?'⏫ ':mark==="over"?'➕ ':'')+esc((_llCurR&&_llCurR.sh&&_llCurR.sh[id])||llShortFull(id))+'</div>'+(extra||'')+'</div>'; };
+  const load=function(id,mark,extra){ return '<div style="text-align:center;padding-top:4px;line-height:1.15;'+(mark==="moved"?'opacity:.45':'')+'"><div style="font-size:15px">'+esc(it[id].emoji||'🧺')+'</div><div style="font-size:9.5px;font-weight:700;letter-spacing:-.2px;overflow-wrap:normal;word-break:normal">'+(mark==="done"?'<span style="color:#16a34a">✓</span> ':mark==="moved"?'→ ':mark==="bump"?'⏫ ':mark==="over"?'➕ ':'')+/*TWOLOADS*/((mark!=="moved"&&mom&&_llCurR&&_llCurR.iso===today&&typeof twName==="function")?twName("w:"+id,esc((_llCurR.sh&&_llCurR.sh[id])||llShortFull(id))):esc((_llCurR&&_llCurR.sh&&_llCurR.sh[id])||llShortFull(id)))/*TWOLOADS_*/+'</div>'+(extra||'')+'</div>'; };
   let h='<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="font-size:11.5px;font-weight:800;flex:1">'+(llWeek===0?'This week':llWeek===1?'Next week':'Week of '+md(mon))+' <span style="font-weight:400;color:#6b6560">· '+md(mon)+'–'+md(sun)+'</span></span>'+nb(-1,'‹',llWeek===0)+nb(1,'›',llWeek===8)+'</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px">';
   for(let d=0;d<7;d++){ const iso=llAddDays(mon,d), r=byIso[iso], past=iso<today, isT=iso===today, pl=past?llLog(iso):[];
@@ -22390,7 +22496,8 @@ function llWeekGridHTML(today,closeToday,mom,by){
     else if(r&&r.brk) h+='<div style="text-align:center;font-size:10px;color:#6b6560;padding-top:4px;line-height:1.2">⏸<br>'+esc(r.brk)+'</div>';
     else if(!tds.length) h+='<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">no laundry</div>';
     h+='</div>'; }
-  return h+'</div>';
+  h+='</div>'; if(mom&&typeof twPanel==="function"&&/^w:/.test(twOpen)) h+=twPanel(twOpen);   // TWOLOADS
+  return h;
 }
 // LLTRIP_START — 🧳 her words 2026-12-01: "put those first when we got back". 1–8 loads fill each running day
 // (≤14 on; 8 PM+ → tomorrow) to its cap: bin cards, one wash, a slot each.
@@ -25312,7 +25419,7 @@ function ftTick(key){ if(laundryData&&laundryData[key]) llPutAway(key); else ftB
 // ── the minutes: a tap on "25 min" (Mom), a tap on the new number ──
 function ftOpen(key){ ftEdit=ftEdit===key?"":key; llRerender(); }
 function ftSet(key,n){ n=ftNum(n); const u=ftUnits().filter(function(x){ return x.key===key; })[0]; if(!u||!n) return false; ftEdit="";
-  if(u.item){ const id=u.item, up={}, kind=(laundryLine.once&&laundryLine.once[id])?"once":(laundryLine.extras&&laundryLine.extras[id])?"extras":"items"; if(kind==="items") llEnsureItems(up);
+  if(u.item){ const id=(typeof twBase==="function")?twBase(u.item):u.item, up={}, kind=(laundryLine.once&&laundryLine.once[id])?"once":(laundryLine.extras&&laundryLine.extras[id])?"extras":"items"; if(kind==="items") llEnsureItems(up);
     const it=laundryLine[kind]&&laundryLine[kind][id]; if(!it) return false; it.foldMins=n; if(!up[kind+"/"+id]) up[kind+"/"+id+"/foldMins"]=n; llStore(); llWrite(up); }
   else { const l=laundryData[key]; if(!l) return false; l.foldMins=n; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(_lbWrite()) db.ref('laundry/'+key+'/foldMins').set(n); }
   llRerender(); return true; }
@@ -25383,14 +25490,15 @@ function mdCardLaundry(noAdd,bare,jump,who){   // 🧺 LAUNDRYADD: noAdd = Mom's
         return '<span style="font-size:10px;font-weight:800;padding:1px 7px;border-radius:8px;background:'+(s===l.stage?'#dbeafe':(on?'#f0fdf4':'#f3f4f6'))+';color:'+(s===l.stage?'#1d4ed8':(on?'#166534':'#9ca3af'))+'">'+(LAUNDRY_STAGE_META[s][0])+' '+(s==="fold"?"folded":s==="wetbasket"?"wet basket":s)+'</span>';
       }).join('');
       h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap">'
-        +((_ny&&_ny[id])?laundryLightHTML():'')+'<span style="font-size:13px;font-weight:700">'+esc(l.label)+'</span>'+((jump&&typeof ldsrOn==="function"&&ldsrOn(l))?ldsrRowHTML(id,l):trail)   // LAUNDRY_STAGEROW (jump = Household ▸ Laundry and, LAUNDRY_MYDAY3, 🏡 My day)
+        +((_ny&&_ny[id])?laundryLightHTML():'')+'<span style="font-size:13px;font-weight:700">'+/*TWOLOADS*/((typeof twName==="function")?twName("l:"+id,esc(l.label)):esc(l.label))/*TWOLOADS_*/+'</span>'+((jump&&typeof ldsrOn==="function"&&ldsrOn(l))?ldsrRowHTML(id,l):trail)   // LAUNDRY_STAGEROW (jump = Household ▸ Laundry and, LAUNDRY_MYDAY3, 🏡 My day)
         +'<span style="font-size:10px;color:var(--muted)">'+meta[1]+' since '+laundrySince(l.ts)+laundryDoneTxt(l)+'</span>'
         +'<span style="flex:1"></span>'
         +((typeof laundryBackBtnHTML==="function")?laundryBackBtnHTML(id,l):'')+'<button onclick="laundryAdvance(\''+id+'\')" style="padding:4px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">'+laundryAdvanceLabel(l.stage,l)+'</button>'
         +((typeof laundryEditBtnHTML==="function")?laundryEditBtnHTML(id):'')   // ✎ LAUNDRYEDIT (Mom only)
         +'<button onclick="laundryDel(\''+id+'\')" style="border:none;background:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px 4px">✕</button>'
-        +((typeof laundryEditSheetHTML==="function")?laundryEditSheetHTML(id):'')+((jump&&typeof ldsrMenuHTML==="function")?ldsrMenuHTML(id,l):'')+'</div>';   // LAUNDRY_STAGEROW: the ＋ menu
+        +((typeof laundryEditSheetHTML==="function")?laundryEditSheetHTML(id):'')+((jump&&typeof ldsrMenuHTML==="function")?ldsrMenuHTML(id,l):'')+/*TWOLOADS*/((typeof twPanel==="function")?twPanel("l:"+id):'')/*TWOLOADS_*/+'</div>';   // LAUNDRY_STAGEROW: the ＋ menu
     });
+    if(!bare&&typeof twSwapHTML==="function") h+=twSwapHTML();   // TWOLOADS: on My day it is under Today's list
     if(bare&&typeof cpLinesHTML==="function") h+=cpLinesHTML();   // ✓ CLEARPILE
     if(!lids.length) h+='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'+(noAdd?'Nothing running. Start a load from 🏡 My day.':'Nothing running. Start a load below — it\'ll nudge you in 🔴 NOW if it sits in the washer.')+'</div>';
     if(td) h+='<div style="'+(lids.length?'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);':'')+'margin-bottom:'+(noAdd?'0':'8')+'px">'+td+'</div>';   // 📝 LLTODO_LIST

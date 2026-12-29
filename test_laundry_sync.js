@@ -111,7 +111,7 @@ console.log("5. Same-name items — 'Mom & Dad's clothes · Wed' / '· Sat', mat
   const w=mk({day:WED,dayName:"wednesday",line:{asOf:WED,bump:{[WED]:{i_mom_dad_s_clothes:1}}}}); const r0=w.llProjectNow(1)[0], h=w.llDadCardHTML("dad",true);
   ok("Wednesday's lay holds both Mom & Dad's loads", r0.loads.indexOf("momdad")>=0&&r0.loads.indexOf("i_mom_dad_s_clothes")>=0, r0.loads);
   ok("the Wed row reads 'Mom & Dad's clothes · Wed · 🧺 in the basket since 10/21' and offers no Start", /Mom & Dad's clothes · Wed .*🧺 in the basket since 10\/21/.test(h)&&!/llStart\('momdad'/.test(h), h);
-  ok("the Sat row reads 'Mom & Dad's clothes · Sat' and still offers 🫧 Start", /Mom & Dad's clothes · Sat /.test(h)&&/llStart\('i_mom_dad_s_clothes','dad'\)/.test(h), h);
+  ok("the Sat row reads 'Mom & Dad's clothes · Sat' and still offers 🫧 Start", /Mom & Dad's clothes · Sat(<\/span>)? /.test(h)&&/llStart\('i_mom_dad_s_clothes','dad'\)/.test(h), h);
   ok("the week grid names both twins", /Mom & Dad · Wed/.test(w.llWeekGridHTML(WED,false,true,"dad"))&&/Mom & Dad · Sat/.test(w.llWeekGridHTML(WED,false,true,"dad")));
   w.llStart("i_mom_dad_s_clothes","dad"); const set=w.writes.find(x=>x[0]==="set");
   ok("🫧 Start on the Sat one: the load's stored label is plain (no tag written), its line is the item id, and the toast says '· Sat'", set&&set[2].label==="Mom & Dad's clothes"&&set[2].line==="i_mom_dad_s_clothes"&&/🫧 Mom & Dad's clothes · Sat — in the washer/.test(w.toasts.join()), [set,w.toasts]);

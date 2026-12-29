@@ -36,7 +36,7 @@ console.log("1. Dad's Day");
   const d=mk({noMom:true,dad:true,line:{caps:caps(2),asOf:MON}}); const dh=d.llDadCardHTML();
   ok("his Start buttons start it as his (list + grid)", /llStart\('lincoln','dad'\)/.test(dh)&&(dh.match(/llStart\('ellis','dad'\)/g)||[]).length===2, dh.match(/llStart\([^)]*\)/g));
   d.llStart("lincoln","dad"); const set=d.writes.find(w=>w[0]==="set"); ok("…by:dad on the load and the log", set[2].by==="dad"&&d.get("laundryLine.log['"+MON+"'].lincoln.by")==="dad");
-  ok("once it's in, the card names who started it (Dad), not the usual doer", /Lincoln's clothes <span[^>]*>· 👤 Dad · 🫧 in the washer/.test(d.llDadCardHTML()));
+  ok("once it's in, the card names who started it (Dad), not the usual doer", /Lincoln's clothes(<\/span>)? <span[^>]*>· 👤 Dad · 🫧 in the washer/.test(d.llDadCardHTML()));
   ok("not set up: nothing on his Day", mk({dad:true}).llDadCardHTML()==="");
   ok("wired into his 🏡 My day Laundry section (LL_MYDAY 2026-10-21), no longer a card at the bottom of Dad's Day", /llMyDayLaundryHTML\(P\.dad\?'dad':'mom'\)/.test(src)&&!/h\+=llDadCardHTML\(\)/.test(src));   // was: after his bills, before the running loads
 }
