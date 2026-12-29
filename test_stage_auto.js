@@ -3,7 +3,7 @@
 // before the data is in / on a dry run / for a custom-path kid / where ➡ asks "Which book?".
 "use strict";
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/mathwork_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // ✏️ MATHWORK (2026-12-28) wraps functions by name from its own block: taken out first (test_mathwork_app.js covers it)
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 500) + ")" : "")); } }
 const a = src.indexOf("// STAGEAUTO_START"), b = src.indexOf("// STAGEAUTO_END");

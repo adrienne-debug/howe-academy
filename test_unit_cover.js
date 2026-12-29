@@ -199,7 +199,7 @@ console.log("── the notebooks: byte for byte with no cover ──");
 const load = s => { const w = {}; (new Function("window", "document", s))(w, {}); return w.HoweNotebooks; };
 const strip = s => { const a = s.indexOf("  // UNITCOVER_START"), b = s.indexOf("  // UNITCOVER_END\n"); s = s.slice(0, a) + s.slice(b + "  // UNITCOVER_END\n".length); return s.split("\n").filter(l => !/   \/\/ UNITCOVER$/.test(l)).join("\n"); };
 const NB = load(nbSrc), NB0 = load(strip(nbSrc));
-ok("the stripped file has no trace of UNITCOVER", !/ucCover|ucThemeOf|ucPrintDoc|UNITCOVER|unitCoverPage/.test(strip(nbSrc)));
+ok("the stripped file has no trace of UNITCOVER", !/ucCover|ucThemeOf|ucPrintDoc|UNITCOVER|unitCoverPage/.test(strip(require("./test_fixtures/mathwork_out.js").nb(nbSrc))));
 const genKeys = (cut(nbSrc, "  var GENERATORS = {", "\n  };").match(/^    ([a-z]+): \{ label:/gm) || []).map(l => l.trim().split(":")[0]);
 const pkThemes = ["dino", "shark", "construction"].filter(k => cut(nbSrc, "  var NB_THEMES = {", "\n  };").indexOf("    " + k + ":") >= 0);
 const GENS = genKeys.map(k => [k, {}]).concat(pkThemes.map(t => ["kidp" + t, { notebookTheme: t, nbGrade: "Pre-K" }]), [["kidz", {}]]);

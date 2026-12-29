@@ -11,6 +11,7 @@
 function once(s, t, what) { const a = s.indexOf(t); if (a < 0 || s.indexOf(t, a + 1) >= 0) throw new Error("vocab34_out: " + what + " not found once"); return a; }
 function swap(s, now, was, what) { const a = once(s, now, what); return s.slice(0, a) + was + s.slice(a + now.length); }
 function out(s) {
+  s = require("./mathwork_out.js").out(s);   // ✏️ MATHWORK (2026-12-28) wraps v34Frontier: it comes out first
   s = require("./vocab56_out.js").out(s);   // VOCAB56 (2026-12-25) rides on this block’s tables: it comes out first
   const A = "// VOCAB34_START", B = "// VOCAB34_END\n";
   if (s.indexOf(A) < 0) return s;

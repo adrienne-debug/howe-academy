@@ -58,9 +58,10 @@ ok("no cap: the block never compares a count of pieces or tracks with a number, 
 ok("no 🔀; no he / him / his / she / her in what a grown-up reads", BLOCK.indexOf("\u{1F500}") < 0 && !/\b(he|him|his|she|her|hers)\b/i.test((BLOCK.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/\/\/.*$/gm, "").match(/'[^']*'|"[^"]*"/g) || []).join(" ")));
 
 // ── the two worlds ──
-let BI = IDX.replace(BLOCK, ""); LINES.forEach(l => { BI = BI.replace(l, ""); });
+let BI = require("./test_fixtures/mathwork_out.js").out(IDX).replace(BLOCK, "");   // ✏️ MATHWORK (2026-12-28) wraps some of its functions: taken out first
+LINES.forEach(l => { BI = BI.replace(l, ""); });
 ok("baseline = this tree minus the feature, nothing of it left", !/ROUTEBUILD|rbAnswer|rbHas|routeBuildRowHtml|rbAfterDrill|rbMoveUp|rbNextOnTrack/.test(BI)
-  && BI.length === IDX.length - BLOCK.length - LINES.reduce((n, l) => n + l.length, 0));
+  && BI.length === require("./test_fixtures/mathwork_out.js").out(IDX).length - BLOCK.length - LINES.reduce((n, l) => n + l.length, 0));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "routebuild-"));
 fs.writeFileSync(path.join(dir, "index.html"), BI);
 const clock = S.makeClock(Date.parse("2026-12-03T19:00:00-05:00")); clock.boot = clock.now;

@@ -18,7 +18,7 @@ const fs = require("fs"), path = require("path");
 // VOCAB56 (2026-12-25, the 5th and 6th grade stages) rides on this feature; it is taken out first, so this file still tests the
 // 3rd and 4th grade work on its own. test_vocab56.js tests the two together.
 const F56 = require("./test_fixtures/vocab56_out.js");
-const src = F56.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const src = F56.out(require("./test_fixtures/mathwork_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // ✏️ MATHWORK (2026-12-28) wraps v34Frontier: taken out first
 const NBSRC = F56.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const LADDER = JSON.parse(fs.readFileSync(path.join(__dirname, "ladders", "word_of_day.json"), "utf8"));
 const FX = require("./test_fixtures/vocab34_out.js");
