@@ -13,5 +13,5 @@ const LINES = [
 function block(s, S, E, who) { const a = s.indexOf(S); if (a < 0) return null; const b = s.indexOf(E, a); if (b < 0 || s.indexOf(S, a + 1) >= 0) throw new Error("mathwork_out (" + who + "): not one marked block"); return s.slice(0, a) + s.slice(b + E.length); }
 function out(s) { const r = block(s, "// MATHWORK_START", "// MATHWORK_END\n", "index.html"); if (r === null) return s; return LINES.reduce(function (t, l) { const a = t.indexOf(l); if (a < 0 || t.indexOf(l, a + 1) >= 0) throw new Error("mathwork_out: not there once — " + l.trim().slice(0, 80)); return t.slice(0, a) + t.slice(a + l.length); }, r); }
 function nb(s) { const r = block(s, "  // MATHWORK_START", "  // MATHWORK_END\n\n", "notebooks.js"); return r === null ? s : r; }
-function sw(s) { return s.replace("|mathwork)", ")"); }
+function sw(s) { return s.replace("|mathwork|", "|"); }
 module.exports = { out: out, nb: nb, sw: sw, LINES: LINES, controlChain: "2027-01-03m" };
