@@ -107,15 +107,15 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
     ok(/Usually taken after Getting ready for algebra\. You can still start it now\./.test(s0), "Algebra 1 says what it usually follows");
     h.hscMix(); const want = h.hscAll().filter((c) => c.usual.indexOf("9") >= 0).map((c) => c.key).sort();
     ok(J(Object.keys(h.st().pick).sort()) === J(want) && want.length >= 3 && G.writes.length === 0 && !/Tick the usual 9th grade mix/.test(G.content.innerHTML), "one tap ticks the usual classes and writes nothing", Object.keys(h.st().pick));
-    h.hscTick("vocabulary");
-    ok(!h.st().pick.vocabulary, "and she can change any of it");
+    h.hscTick("english_vocabulary");
+    ok(!h.st().pick.english_vocabulary, "and she can change any of it");
     h.hscTick("geometry_start"); h.hscSave(); await tick(); await tick();
     ok(h.hscOf("nine").some((c) => c.key === "geometry_start" && c.state === "on") && h.hscOf("nine").some((c) => c.key === "algebra1") && !h.hscOf("nine").some((c) => c.key === "algebra_ready"), "a class is never blocked by the one it usually follows");
     h.hscOpen("ten"); ok(/Tick the usual 10th grade mix/.test(G.content.innerHTML), "another grade gets its own mix"); }
 
   console.log("\n7. Finished, and a tick taken away");
   { const w = boot(), h = w.hsc, G = w.G;
-    h.hscOpen("nine"); h.hscTick("civics_econ"); h.hscTick("vocabulary"); h.hscSave(); await tick(); await tick();
+    h.hscOpen("nine"); h.hscTick("civics_econ"); h.hscTick("english_vocabulary"); h.hscSave(); await tick(); await tick();
     const unitId = h.hscOf("nine").find((c) => c.key === "civics_econ").parts[0].id, n0 = G.writes.length;
     h.hscDone("civics_econ");
     const last = G.writes[G.writes.length - 1];
@@ -125,10 +125,10 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
     ok(/Finished: Civics and economics\./.test(h.hscRowHtml("nine")), "the row says so");
     h.hscDone("civics_econ");
     ok(h.hscOf("nine").find((x) => x.key === "civics_econ").state === "on", "Take it again puts it back");
-    const n1 = G.writes.length; h.hscTick("vocabulary"); h.hscSave(); await tick();
+    const n1 = G.writes.length; h.hscTick("english_vocabulary"); h.hscSave(); await tick();
     const rm = G.writes.slice(n1);
-    ok(rm.length === 1 && rm[0][0] === "remove" && rm[0][1] === "notebookSettings/nine/courses/vocabulary", "a tick taken away removes that one key", rm);
-    ok(!h.hscOf("nine").some((x) => x.key === "vocabulary") && w.units()[unitId].enrolled.nine === true && /Cards already started stay in the drills until you change the unit on the Units tab\./.test(h.st().msg), "the units are left alone, and the line says where to change them", h.st().msg); }
+    ok(rm.length === 1 && rm[0][0] === "remove" && rm[0][1] === "notebookSettings/nine/courses/english_vocabulary", "a tick taken away removes that one key", rm);
+    ok(!h.hscOf("nine").some((x) => x.key === "english_vocabulary") && w.units()[unitId].enrolled.nine === true && /Cards already started stay in the drills until you change the unit on the Units tab\./.test(h.st().msg), "the units are left alone, and the line says where to change them", h.st().msg); }
 
   console.log("\n8. any order, any year");
   { const w = boot(), h = w.hsc;
