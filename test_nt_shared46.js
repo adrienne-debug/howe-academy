@@ -127,6 +127,7 @@ ok("every nbLadderTrack call for the number ladder passes the kid (none is left 
   !/nbLadderTrack\("number"\)/.test(IX) && (IX.match(/nbLadderTrack\(kind\)/g) || []).length === 0);
 let BASE_IX = IX.slice(0, I0) + IX.slice(I1 + "// NT_SHARED46_END\n".length);
 HOOKS_IX.forEach(([a, b]) => { BASE_IX = BASE_IX.replace(a, () => b); });
+BASE_IX = require("./test_fixtures/nb_trail_out.js").out(BASE_IX);   // 🏡 NBOWNREADY (2026-12-28) asks for shared tracks of its own
 ok("the index.html baseline has no trace of it", !/NT_SHARED46|nbLadShared|shared:true|nsLadState\(o,kid\)/.test(BASE_IX));
 const HOOKS_NB = [
   ["  //  • The number ladder's 4th- and 6th-grade rungs (data.haveElsewhere) are, for a kid WITH their own Number Reasoning bank, the\n  //    question bank Mom keeps on the Notebook tab: reaching one STOPS the ladder and says so (\"next is the 4th-grade question\n  //    bank\"); it is never skipped, and Mom sets the next level when the bank is done. NT_SHARED46 (2026-12-02): the file now has\n  //    shared 4th / 6th rungs too, used only when the caller asks — ladTrack(kind, data, { shared: true }) — for a kid with no bank.\n",

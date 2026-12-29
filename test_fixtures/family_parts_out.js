@@ -15,4 +15,4 @@ function out(s) {
   }
   return s;
 }
-module.exports = { out, controlChain: "2027-01-01c" };
+module.exports = { out, controlChain: "2027-01-02b" };
