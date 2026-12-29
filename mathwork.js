@@ -1411,10 +1411,13 @@
     "  .mw-bx { display:inline-block; width:2em; height:1.4em; border:1.6px solid #1e293b; border-radius:3px; vertical-align:-.35em; margin:0 1px; }\n" +
     "  .mw-tab { border-collapse:collapse; font-size:12.5px; } .mw-tab th, .mw-tab td { border:1.2px solid #64748b; padding:2px 8px; text-align:center; font-weight:600; } .mw-tab th { background:#f1f5f9; }\n" +
     "  .mw-k { columns:2; column-gap:20px; } .mw-kd { break-inside:avoid; margin-bottom:9px; } .mw-kd h4 { margin:0 0 3px; font-family:'Fraunces',serif; font-size:14px; color:#166534; } .mw-ki { display:flex; gap:7px; font-size:11.5px; line-height:1.35; padding:2.5px 0; border-bottom:1px solid #e2e8f0; } .mw-ki b { color:#166534; } .mw-ki em { font-style:normal; color:#475569; font-size:10.5px; } .mw-ki .mw-kn { flex:none; width:15px; color:#64748b; font-weight:700; }\n";
+  // the page's heading, the thin line under it and its foot are built the way the notebooks build theirs, so a page design dresses this page like the others
   function head(title, right, sub) {
-    return '<div style="padding:13px 38px 9px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0;border-bottom:4px solid #166534;"><div style="font-family:\'Fraunces\',serif;font-size:23px;font-weight:700;color:#1e293b;line-height:1.1;">✏️ ' + title + '</div><div style="text-align:right;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:700;color:#166534;line-height:1.3;">' + right + (sub ? '<div style="font-size:11px;font-weight:600;color:#475569;">' + sub + "</div>" : "") + "</div></div>";
+    return '<div style="background:#fff;padding:13px 38px 7px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0;"><div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#1e293b;line-height:1.15;">✏️ ' + title + '</div><div style="text-align:right;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:700;color:#166534;line-height:1.3;">' + right + (sub ? '<div style="font-size:11px;font-weight:600;color:#475569;">' + sub + "</div>" : "") + '</div></div>\n<div style="height:5px;background:#15803d;flex-shrink:0;"></div>';
   }
-  function foot(a, b) { return '<div style="flex-shrink:0;display:flex;justify-content:space-between;gap:12px;padding:5px 38px 8px;font-family:\'DM Sans\',sans-serif;font-size:10.5px;color:#64748b;"><span>' + a + "</span><span>" + b + "</span></div>"; }
+  function foot(a, b) { return '<div style="background:#fff;padding:5px 32px;flex-shrink:0;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Sans\',sans-serif;font-size:10.5px;color:#64748b;"><span>' + a + "</span><span>" + b + "</span></div>"; }
+  // the notebook's own colors: its dark for the words, its middle for the line, its pale behind the day (no colors handed over = green)
+  function paint(h, T) { return !T || !/^#/.test(T.GD || "") ? h : h.replace(/#166534/g, T.GD).replace(/#15803d/g, T.GM).replace(/#f0fdf4/g, T.GP); }
   // the words and the place for the answer; big = 1st and 2nd grade size
   function cell(p, n, o, wide) {
     var long = plain(p.q).length, calc = long < 26 && !p.pic, sz = o.young ? (calc ? 21 : long > 95 ? 13.5 : 15) : (calc ? 18 : long > 110 ? 12.2 : 13.4), lab = p.c === 1 ? "<b>Checkup</b> " : "";
@@ -1442,33 +1445,36 @@
   }
   // o: { name, week, dates, days: plan(), young, label(skill), dayName(iso) } → { student: [page html], parent: page html }
   function pages(o) {
-    var ds = Object.keys(o.days).filter(function (d) { return o.days[d].length; }), out = [], per = ds.length > 4 ? 3 : ds.length > 2 ? 2 : ds.length, i; if (!ds.length) return null;
-    var small = ds.reduce(function (a, d) { return Math.max(a, o.days[d].length); }, 0) < 3; if (small) per = ds.length;
+    var ds = Object.keys(o.days).filter(function (d) { return o.days[d].length; }), out = [], per = Math.ceil(ds.length / 2) || 1, i; if (!ds.length) return null;   // front and back of one sheet, always, so no other page changes sides
     for (i = 0; i < ds.length; i += per) out.push('<div class="page-label">Math practice — Week ' + esc(o.week) + (ds.length > per ? " — page " + (i / per + 1) : "") + '</div>\n<div class="page" data-mw-page="1" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice", esc(o.name), "Week " + esc(o.week) + (o.dates ? " · " + esc(o.dates) : "")) + '\n<div class="mw-p' + squeeze(ds.slice(i, i + per).reduce(function (a, d) { return a + dayTall(o.days[d], o); }, 0)) + '">\n' + ds.slice(i, i + per).map(function (d) { return strip2(d, o.days[d], o); }).join("\n") + "\n</div>\n" + foot("Do one day at a time. Show your work.", esc(o.name) + " · Math practice") + "\n</div>");
+    if (out.length === 1) out.push('<div class="page-label">Math practice — Week ' + esc(o.week) + ' — room to work</div>\n<div class="page" data-mw-page="1" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Room to work", esc(o.name), "Week " + esc(o.week)) + '\n<div class="mw-p"><div style="flex:1;border:1.5px solid #94a3b8;border-radius:12px;"></div></div>\n' + foot("Draw it, count it, try it here.", esc(o.name) + " · Math practice") + "\n</div>");
     var key = ds.map(function (d) { var n = o.dayName ? o.dayName(d) : ["", ""]; return '<div class="mw-kd"><h4>' + esc(n[2] || n[0]) + "</h4>" + o.days[d].map(function (p, j) { return '<div class="mw-ki"><span class="mw-kn">' + (j + 1) + "</span><span>" + rich(p.q) + " &nbsp;<b>" + rich(p.a) + (p.u ? " " + esc(p.u) : "") + "</b>" + (p.h ? " <em>· " + rich(p.h) + "</em>" : "") + "</span></div>"; }).join("") + "</div>"; }).join("\n");
     var par = '<div class="page-label">Parent guide — Math practice answers</div>\n<div class="page" data-mw-page="key" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice answers", esc(o.name), "Week " + esc(o.week)) + '\n<div class="mw-p" style="gap:7px;"><div style="font-size:12px;line-height:1.45;">After ' + esc(o.name) + " does a day, open the app and tap <b>All right</b>, or tap the ones that were missed. The answers are there too. A missed kind comes back with new numbers.</div>\n" + '<div class="mw-k">' + key + "</div></div>\n" + foot("Parent guide · Not for the child", "Week " + esc(o.week)) + "\n</div>";
-    return { student: out, parent: par };
+    return { student: out.map(function (x) { return paint(x, o.theme); }), parent: paint(par, o.theme) };
   }
-  function insert(html, page) {
-    if (typeof html !== "string" || !html) return html; var h = html.indexOf("</head>"); if (h >= 0) html = html.slice(0, h) + "<style>" + CSS + "</style>\n" + html.slice(h);
+  function insert(html, page, T) {
+    if (typeof html !== "string" || !html) return html; var h = html.indexOf("</head>"); if (h >= 0) html = html.slice(0, h) + "<style>" + paint(CSS, T) + "</style>\n" + html.slice(h);
     var b = html.lastIndexOf("</body>"); return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
   }
   // notebooks.js generate() hands every notebook's built pages here. ctx.mathWork = what pages() takes, or { live: 1 } for a tablet week.
-  function append(kid, ctx, out, tag) {
-    var m = ctx && ctx.mathWork; if (m && out && typeof out.student === "string") out = Object.assign({}, out, { student: out.student.replace(/(From my [A-Z][A-Za-z ,&;]{3,60}?) drill(?: cards)? — /g, "$1 — ").replace(/My drill cards\. /g, "My practice. ") });   // these are not drill cards any more
+  function append(kid, ctx, out, tag, theme) {
+    var m = ctx && ctx.mathWork, T = theme || null; if (m && !m.live) m = Object.assign(m, { theme: T }); if (m && out && typeof out.student === "string") out = Object.assign({}, out, { student: out.student.replace(/(From my [A-Z][A-Za-z ,&;]{3,60}?) drill(?: cards)? — /g, "$1 — ").replace(/My drill cards\. /g, "My practice. ") });   // these are not drill cards any more
     if (!m || !out || typeof out.student !== "string") return out; tag = tag || function (h) { return h; };
     if (m.live && ctx.nbPageTags && !ctx.nbDayOrder) {   // the tablet asks the day's problems itself, so a miss is back the next day; the page is the way in
       var pg = '<div class="page-label">Math practice</div>\n<div class="page" data-mw-page="live" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice", esc(m.name), "Week " + esc(m.week)) + '\n<div class="mw-p" style="align-items:center;padding-top:44px;"><div data-mw-live="1" style="width:430px;height:210px;border:3px solid #166534;border-radius:20px;background:#f0fdf4;"></div></div>\n' + foot("New problems every day", esc(m.name)) + "\n</div>";
-      return Object.assign({}, out, { student: insert(out.student, tag(pg, m.weekdays || "week", "✏️ Math practice")) });
+      return Object.assign({}, out, { student: insert(out.student, tag(paint(pg, T), m.weekdays || "week", "✏️ Math practice"), T) });
     }
     m.used = true; var P0 = pages(m); if (!P0) return out;
-    var res = Object.assign({}, out, { student: insert(out.student, P0.student.map(function (h) { return tag(h, "week", "✏️ Math practice"); }).join("\n\n")) }); if (typeof out.parent === "string" && out.parent) res.parent = insert(out.parent, P0.parent);
+    var res = Object.assign({}, out, { student: insert(out.student, P0.student.map(function (h) { return tag(h, "week", "✏️ Math practice"); }).join("\n\n"), T) }); if (typeof out.parent === "string" && out.parent) res.parent = insert(out.parent, P0.parent, T);
     return res;
   }
   // The sheet goes in after the first sheet of paper, so it is always one sheet of its own, front and back, and no other page changes sides.
   function blocks(html) {
     var out = [], re = /<div class="page[" ]/g, m; while ((m = re.exec(html))) { var t = /<div\b|<\/div>/g, d = 0, x, end = -1; t.lastIndex = m.index; while ((x = t.exec(html))) { d += x[0] === "</div>" ? -1 : 1; if (!d) { end = t.lastIndex; break; } } if (end < 0) return []; var lb = html.lastIndexOf('<div class="page-label">', m.index), from = lb >= (out.length ? out[out.length - 1].end : 0) && /^<div class="page-label">[^<]*<\/div>\s*$/.test(html.slice(lb, m.index)) ? lb : m.index; out.push({ from: from, end: end, mine: /^<div [^>]*data-mw-page="1"/.test(html.slice(m.index, m.index + 400)) }); re.lastIndex = end; } return out;
   }
+  // a page design adds its title page and sorts the days front and back: the sheet steps aside, and goes in after the first sheet again
+  function aside(html) { var B = blocks(String(html || "")).filter(function (b) { return b.mine; }), h = html, txt = B.map(function (b) { return h.slice(b.from, b.end); }); for (var i = B.length - 1; i >= 0; i--) html = html.slice(0, B[i].from) + html.slice(B[i].end); return { html: html, txt: txt }; }
+  function back(html, txt) { if (!txt.length) return html; var B = blocks(html); if (B.length < 3) return insert(html, txt.join("\n\n")); var at = B[1].end; return html.slice(0, at) + "\n\n" + txt.join("\n\n") + html.slice(at); }
   function place(out) {
     if (!out || typeof out.student !== "string" || out.student.indexOf('data-mw-page="1"') < 0) return out; var h = out.student, B = blocks(h), mine = B.filter(function (b) { return b.mine; }), rest = B.filter(function (b) { return !b.mine; }); if (!mine.length || rest.length < 2) return out;
     var txt = mine.map(function (b) { return h.slice(b.from, b.end); }), at = rest[1].end; if (mine[0].from === at || (mine[0].from > at && !rest.some(function (b) { return b.from >= at && b.from < mine[0].from; }))) return out;
@@ -1478,6 +1484,6 @@
   // the page by itself, for one print
   function sheet(m, which) { var P0 = pages(m); return P0 ? '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Math practice</title><style>@page { size: letter; margin: 0; } * { box-sizing:border-box; } body { margin:0; background:#e2e8f0; } .page { width:816px; height:1056px; margin:0 auto; overflow:hidden; page-break-after:always; } .page-label { display:none; }' + CSS + "</style></head><body>\n" + (which === "parent" ? P0.parent : P0.student.join("\n")) + "\n</body></html>" : ""; }
   var UNITS = {}; Object.keys(SK).forEach(function (k) { UNITS[SK[k].u] = 1; });
-  var API = { SK: SK, CARDS: CARDS, SKN: SKN, skillsOf: skillsOf, check: check, rng: rng, plain: plain, toNum: toNum, hash: hash, fold: fold, holds: holds, plan: plan, make: make, pack: pack, unpack: unpack, keyOf: keyOf, pages: pages, cell: cell, tall: tall, append: append, place: place, sheet: sheet, rich: rich, esc: esc, CSS: CSS, addD: addD, NAMES: NAMES, AS_IS: { "Add and Subtract": 1, "Multiply and Divide": 1, "Word Problems": 1, "Multiply and Divide Stories": 1 }, UNITS: UNITS, again: again, NEED: NEED, NEED_AGAIN: NEED_AGAIN, STUCK: STUCK };
+  var API = { SK: SK, CARDS: CARDS, SKN: SKN, skillsOf: skillsOf, check: check, rng: rng, plain: plain, toNum: toNum, hash: hash, fold: fold, holds: holds, plan: plan, make: make, pack: pack, unpack: unpack, keyOf: keyOf, pages: pages, cell: cell, tall: tall, append: append, place: place, aside: aside, back: back, sheet: sheet, rich: rich, esc: esc, CSS: CSS, addD: addD, NAMES: NAMES, AS_IS: { "Add and Subtract": 1, "Multiply and Divide": 1, "Word Problems": 1, "Multiply and Divide Stories": 1 }, UNITS: UNITS, again: again, NEED: NEED, NEED_AGAIN: NEED_AGAIN, STUCK: STUCK };
   if (typeof module !== "undefined" && module.exports) module.exports = API; if (typeof window !== "undefined") { window.HoweMathWork = API; window._haLazy_mathwork = true; }
 })();

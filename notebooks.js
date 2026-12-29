@@ -30590,9 +30590,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mwLibNb = function (ctx) { return (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork) || null; }, mwTrim0 = ptTrim, mwDay0 = pagesForDay;
     ptTrim = function (ctx, out) {
       var M = mwLibNb(ctx), paper = ctx && (!ctx.nbPageTags || ctx.nbDayOrder);
-      if (M) out = M.append(ctx.mathWork.kid, ctx, out, function (h, d, n) { return nbTag((ctx._ptMark || ctx.nbPageTags) ? Object.assign({}, ctx, { nbPageTags: true }) : ctx, h, d, n); });
+      if (M) out = M.append(ctx.mathWork.kid, ctx, out, function (h, d, n) { return nbTag((ctx._ptMark || ctx.nbPageTags) ? Object.assign({}, ctx, { nbPageTags: true }) : ctx, h, d, n); }, typeof ucThemeOf === "function" ? ucThemeOf(ctx.mathWork.kid, ctx) : null);
       out = mwTrim0(ctx, out); return M && paper ? M.place(out) : out;
     };
+    if (typeof trlDoc === "function" && typeof trlDressAll === "function") { var mwDoc0 = trlDoc;   // 🐴 a page design: its title page first, then the sheet, dressed like the week's other pages
+      trlDoc = function (html, d, ctx) {
+        var M = mwLibNb(ctx), A = M && String(html).indexOf('data-mw-page="1"') >= 0 ? M.aside(html) : null; if (!A || !A.txt.length) return mwDoc0(html, d, ctx);
+        var h = mwDoc0(A.html, d, ctx); return M.back(h, A.txt.map(function (x) { return h === A.html ? x : trlDressAll(x, d); }));
+      }; }
+    if (typeof trlFill === "function") { var mwFill0 = trlFill; trlFill = function (body, d, title, foot) { return /Math practice|Room to work/.test(String(title)) ? body : mwFill0(body, d, title, foot); }; }   // the sheet fills its own room
     pagesForDay = function (ctx, kid, day, list) {
       var out = mwDay0(ctx, kid, day, list), m = ctx && ctx.mathWork;
       return m && (m.live || Object.keys(m.days || {}).length) ? out.concat([{ emoji: "✏️", label: "Math practice", unit: true }]) : out;
