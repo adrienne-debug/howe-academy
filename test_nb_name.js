@@ -6,7 +6,7 @@
 //     the old one everywhere — cover, days, trace, footer, guide — in the own look and in a data-driven look
 // If a notebook changes ON PURPOSE later, refresh the snapshots: node test_nb_name.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const src = require("./test_fixtures/letter_chart_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ LETTERCHART (2026-12-28, test_letter_chart.js) rewords the big-letter directions; taken out first
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const SP_STAGES = new Function(html.slice(html.indexOf("const SP_STAGES=["), html.indexOf("function _spDecks()")) + "; return SP_STAGES;")();   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 global.window = {};
