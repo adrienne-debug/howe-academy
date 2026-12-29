@@ -10,6 +10,7 @@ const S = "  // NBTRAIL_START", E = "  // NBTRAIL_END\n\n";
 // 🏡 NBOWNREADY (a child's own notebook moved to the ready-made one, 2026-12-28) stands on the design, so it comes out first
 const own = (s, a, z, line) => { const i = s.indexOf(a); if (i < 0) return s; const j = s.indexOf(z, i); if (j < 0 || s.indexOf(a, i + 1) >= 0) throw new Error("nb_trail_out: NBOWNREADY is not one marked block"); let e = s.indexOf("\n", j) + 1; if (line && s[e] === "\n") e++; s = s.slice(0, i) + s.slice(e); if (line) s = s.replace(line, ""); return s; };
 exports.nb = (s) => {
+  s = require("./mathwork_out.js").nb(s);   // ✏️ MATHWORK (2026-12-28) wraps the design's own steps, so it comes out first
   s = own(s, "  // NBOWNREADY_START", "  // NBOWNREADY_END", /^    readyFor: nbReadyFor,.*\n/m);
   const a = s.indexOf(S); if (a < 0) return s;
   const b = s.indexOf(E, a); if (b < 0 || s.indexOf(S, a + 1) >= 0) throw new Error("nb_trail_out: NBTRAIL is not one marked block");
