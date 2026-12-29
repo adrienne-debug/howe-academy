@@ -4167,3 +4167,11 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
+
+## SPRINTSTAGE — a unit's speed rounds ask only for cards the kid can have (2026-12-29)
+- Found on a pretend family: "My five senses" in Science Starters holds 5 Pre-K cards and 6 1st-grade cards, so a 1st grader's round stayed at
+  6 of 11 for good. Card groups run across stages in Science Starters, Fractions, Money, Ratios, Word Roots and All About Spelling.
+- `sprintStageRounds(u,kid,deck,rounds)` runs in `unitSprintRounds` and `unitSprintEtaDays`, before NSSPRINT's rule. A round keeps the stages the
+  kid holds cards from and the stage they're on. On a unit with no side stages, stages the kid started past leave the list.
+- A kid not on a stage sees today's list. Keys and labels stay, so best times stay. Daily drills don't read these rounds. Writes nothing.
+- Test: `test_sprint_stages.js`.

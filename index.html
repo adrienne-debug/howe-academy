@@ -75760,6 +75760,31 @@ function unitCardStatus(kid,deckKey,name){
   if(typeof mastTierAtLeast==="function"&&mastTierAtLeast(it.tier,mTier)) return {k:"mastered",lbl:"mastered",c:"#15803d",bg:"#f0fdf4"};
   return {k:"active",lbl:"in progress",c:"#2563eb",bg:"#eff6ff"};
 }
+// SPRINTSTAGE_START — ⏱ a unit's speed rounds ask only for cards the kid can have (found 2026-12-29 on a pretend family). A card group can run
+// across stages ("My five senses": 5 Pre-K cards and 6 1st-grade cards), and a kid can start past the first stages, so a round could wait
+// forever on cards that kid is never given. Two rules, for a kid on a stage only: (1) a round keeps the stages the kid holds cards from and the
+// stage they're on; when it has none of those, the next stage ahead; (2) on a unit whose stages run straight, stages the kid started past leave
+// every round, and a round left empty is not listed. Units with side stages, or a kid on their own route, get rule 1 only. The keys and
+// labels stay, so best times stay. The same array when nothing changes; never an empty list. Writes nothing. Test: test_sprint_stages.js.
+function sprintStageRounds(u,kid,dk,rounds){
+  if(!Array.isArray(rounds)||!rounds.length||!u||!Array.isArray(u.stages)||u.stages.length<2) return rounds;
+  const ks=(u.kidStage||{})[kid], cur=ks?Number(ks.stage):NaN; if(!ks||ks.stage==null||ks.stage===""||!isFinite(cur)) return rounds;
+  let items=masteryData[kid]; if(!Array.isArray(items)) items=Object.values(items||{});
+  const mine=new Set(); items.forEach(i=>{ if(i&&i.subject===dk) mine.add(i.prompt); });
+  const n=c=>(c&&c.stage!=null&&isFinite(Number(c.stage)))?Number(c.stage):null, held=new Set([cur]);
+  rounds.forEach(r=>((r&&r.cards)||[]).forEach(c=>{ if(n(c)!=null&&mine.has(c.name)) held.add(n(c)); }));
+  const straight=!u.stages.some(s=>s&&(s.openFrom!=null||s.sideOnly))&&!(typeof rbHas==="function"&&rbHas(u,kid));
+  let ch=false; const out=[];
+  rounds.forEach(r=>{ const cs=(r&&r.cards)||[]; let c=cs;
+    if(straight) c=c.filter(x=>n(x)==null||n(x)>=cur||held.has(n(x)));
+    if(!r.whole&&r.group!=null&&new Set(c.map(n)).size>1){
+      const got=c.filter(x=>n(x)==null||held.has(n(x)));
+      if(got.length) c=got; else { const up=c.map(n).filter(x=>x>cur); if(up.length){ const nx=Math.min.apply(null,up); c=c.filter(x=>n(x)===nx); } }
+    }
+    if(c.length===cs.length){ out.push(r); return; } ch=true; if(c.length) out.push(Object.assign({},r,{cards:c})); });
+  return (!ch||!out.length)?rounds:out;
+}
+// SPRINTSTAGE_END
 // ── U5: unit sprints — DERIVED from the decks (no authoring). Every deck gets a whole-deck
 // round; grouped decks (groupBy) also get one round per group ("name the Tudors in 60s").
 // A card is sprint-READY per the gate's readiness half (tier ≥ gate_tier or ≥90% untimed
@@ -75783,6 +75808,7 @@ function unitSprintRounds(u,kid){
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
       gs.forEach(g=>rounds.push({label:g,group:g,cards:byG[g]})); }
     rounds.push({label:"All "+d.key,group:null,cards,whole:true});
+    if(typeof sprintStageRounds==="function") rounds.splice(0,rounds.length,...sprintStageRounds(u,kid,d.key,rounds));   // ⏱ SPRINTSTAGE
     (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ const n=r.cards.filter(c=>ready(d.key,c.name)).length;   // 🧮 NSSPRINT
       out.push({key:u.id+"|"+d.key+"|"+(r.group==null?"*":r.group),unitId:u.id,deckKey:d.key,group:r.group,label:r.label,
         logLabel:r.label+" · "+(u.title||u.id),names:r.cards.map(c=>c.name),ready:n,total:r.cards.length,unlocked:n===r.cards.length,whole:!!r.whole}); });
@@ -75845,8 +75871,9 @@ function unitSprintEtaDays(u,kid){
     });
     const rounds=[];
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
-      gs.forEach(g=>rounds.push({key:u.id+"|"+d.key+"|"+g,cards:byG[g]})); }
-    rounds.push({key:u.id+"|"+d.key+"|*",cards});
+      gs.forEach(g=>rounds.push({key:u.id+"|"+d.key+"|"+g,group:g,cards:byG[g]})); }
+    rounds.push({key:u.id+"|"+d.key+"|*",group:null,whole:true,cards});
+    if(typeof sprintStageRounds==="function") rounds.splice(0,rounds.length,...sprintStageRounds(u,kid,d.key,rounds));   // ⏱ SPRINTSTAGE
     (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ let m=0; r.cards.forEach(c=>{ m=Math.max(m,etaByName[c.name]||0); }); out[r.key]=m>0?Math.ceil(m):null; });   // 🧮 NSSPRINT
   });
   return out;
