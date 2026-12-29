@@ -5,13 +5,14 @@
 // her standing rule 2026-12-24: a new unit joins every place that builds from the unit list). Made-up kids only.
 // Run: node test_algebra1.js
 //   1. index.html: one ALGEBRA1 block, dated, with her words; it writes nothing
-//   2. the class is its own unit: 11 stages, one flip deck, 197 cards that are facts, definitions and formulas only
-//   3. earlier work counts: 58 twins, each word for word its home unit's card, on the same-cards table; no other name is taken
+//   2. the class is its own unit: 11 stages, one flip deck, 159 cards that are facts, definitions and formulas only
+//   3. earlier work counts: 46 twins, each word for word its home unit's card, on the same-cards table; no other name is taken
 //   4. the class picker: the class joins by its own record, the stand-in row is gone, a tick starts stage 1
 //   5. a teen who already learned the twins is not given them twice
 //   6. the drill's answer-card line, and the lists a class joins without a row of its own
 //   7. the notebook: the card list is the same text in both files; the page prints only from the class's own cards
 //   8. every problem's answer on the parent guide is right (worked out again here, 11 stages × every kind × 25 weeks)
+//  10. her yes 2026-12-29: the 38 how-to questions are off the deck and taught on the page; one answer to a line
 //   9. the fixture, and nothing changes for a child without the class (the Howe children's own notebooks print the same)
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -25,6 +26,8 @@ const A = "// ALGEBRA1_START", B = "// ALGEBRA1_END\n", blk = HTML.slice(HTML.in
 const code = blk.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
 const NA = "  // NB_ALGEBRA1_START", NB = "  // NB_ALGEBRA1_END\n", nblk = NBSRC.slice(NBSRC.indexOf(NA), NBSRC.indexOf(NB) + NB.length);
 const ID = "algebra1_class", DECK = "Algebra 1";
+// her yes 2026-12-29 ("Yes, move those 38"): these how-to and thinking questions are not drill cards; the notebook page teaches them
+const MOVED = ["Can you add 3x and 4 into one term?", "How do you put like terms together?", "What happens to the signs inside when the number in front is negative?", "What does it mean to multiply out parentheses?", "What does a minus sign in front of parentheses do?", "How do you find the slope from two points?", "How do you find the x-intercept from an equation?", "How do you find the y-intercept from an equation?", "Two lines have the same m and different b: what is true of them?", "How can you tell from a graph that it is a function?", "How do you check a solution?", "What is a good first step when an equation has fractions in it?", "You solve an equation and end with 3 = 3: how many solutions?", "You solve an equation and end with 0 = 5: how many solutions?", "How do you solve a formula for one of its letters?", "Does the sign flip when you add or subtract a negative number on both sides?", "How many solutions does |x| = −3 have?", "Two lines are parallel: how many solutions does the system have?", "Two equations make the very same line: how many solutions?", "Two lines have different slopes: how many solutions does the system have?", "When is substitution the easier method?", "When is elimination the easier method?", "In elimination, what do you do when no letter drops out?", "How do you know which side of a boundary line to shade?", "How do you add polynomials?", "How do you subtract a polynomial?", "Is (a + b)² the same as a² + b²?", "What is the first thing to look for when you factor?", "How do you check a factoring?", "In x² + bx + c, c is positive: what is true of the two numbers?", "In x² + bx + c, c is negative: what is true of the two numbers?", "Is √(a + b) the same as √a + √b?", "How do you simplify a square root?", "How is linear growth different from exponential growth?", "Which wins in the long run: growth along a straight line or exponential growth?", "In a table, how can you tell that growth is exponential?", "How do you find the common difference?", "How do you find the common ratio?"];
 // the 5th–6th test's boot (its helper, read from its file so the two never drift), with the class list's block run after the units
 const T56 = fs.readFileSync(path.join(__dirname, "test_grade56.js"), "utf8");
 let bootSrc = T56.slice(T56.indexOf("const J ="), T56.indexOf('const A = "// GRADE56_START"'));
@@ -140,8 +143,8 @@ function checkBox(bx) {
   ok(u.stages.length === 11 && J(u.stages.map((s) => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) && /^Catch-up: /.test(u.stages[0].label) && u.stages.every((s) => s.label && !/[<>]/.test(s.label)), "eleven stages in order, the first a catch-up", u.stages.map((s) => s.label));
   ok(J(u.stages.map((s) => s.label.replace(/^Catch-up: /, ""))) === J(["like terms and multiplying out", "Lines and slope", "Functions", "Equations and inequalities", "Two equations at once", "Polynomials", "Factoring", "Quadratics", "Square roots in answers", "Growth that multiplies", "Sequences"]), "the stages of the settled plan");
   ok(u.decks.length === 1 && u.decks[0].key === DECK && u.decks[0].mode === "flip" && u.decks[0].introCap === 2 && u.decks[0].groupBy === "family", "one flip deck of its own, two new cards at a time");
-  ok(cards.length === 197 && new Set(cards.map((c) => c.name)).size === 197 && cards.every((c, i) => c.order === i + 1 && c.family && typeof c.def === "string" && c.def.length > 0), "197 cards, every front once, every one with a back");
-  ok(u.stages.every((s) => { const n = cards.filter((c) => c.stage === s.n).length; return n >= 12 && n <= 26; }) && cards.every((c, i) => !i || c.stage >= cards[i - 1].stage), "12 to 26 cards a stage, in stage order", u.stages.map((s) => cards.filter((c) => c.stage === s.n).length));
+  ok(cards.length === 159 && new Set(cards.map((c) => c.name)).size === 159 && cards.every((c, i) => c.order === i + 1 && c.family && typeof c.def === "string" && c.def.length > 0), "159 cards, every front once, every one with a back");
+  ok(u.stages.every((s) => { const n = cards.filter((c) => c.stage === s.n).length; return n >= 9 && n <= 26; }) && cards.every((c, i) => !i || c.stage >= cards[i - 1].stage), "9 to 26 cards a stage, in stage order", u.stages.map((s) => cards.filter((c) => c.stage === s.n).length));
   ok(cards.every((c) => !/[.\/#$\[\]<]/.test(c.name) && !/</.test(c.def) && c.name.length <= 100), "a front is a legal key (no . / # $ [ ]) and no card has a < sign", cards.filter((c) => /[.\/#$\[\]<]/.test(c.name) || /</.test(c.def)).map((c) => c.name));
   // facts, definitions and formulas only: a question to answer by heart, never a problem to work out
   const WORK = /^(Solve|Simplify|Multiply it out|Factor |Find |Write |Graph |Work out|Take out)/;
@@ -156,7 +159,7 @@ function checkBox(bx) {
 
   console.log("\n3. earlier work counts");
   const twins = w.ev("a1cTwins()"), FROM = w.ev("A1C_FROM");
-  ok(twins.length === 58 && twins.every((r) => r.length === 2 && r[1][0] === DECK && r[0][1] === r[1][1] && Object.keys(FROM).some((k) => FROM[k] === r[0][0])), "58 twins, each [the earlier deck, front] and [this deck, the same front]");
+  ok(twins.length === 46 && twins.every((r) => r.length === 2 && r[1][0] === DECK && r[0][1] === r[1][1] && Object.keys(FROM).some((k) => FROM[k] === r[0][0])), "46 twins, each [the earlier deck, front] and [this deck, the same front]");
   const wrong = twins.filter((r) => { const home = every.filter((c) => c.deck === r[0][0] && c.name === r[0][1] && c.unit !== ID), mine = cards.find((c) => c.name === r[1][1]); return home.length < 1 || !mine || home.some((h) => h.def !== mine.def); });
   ok(wrong.length === 0, "each twin is word for word a card of its home unit: the same front and the same back", wrong.map((r) => r[0]));
   ok(new Set(twins.map((r) => r[0][0])).size === 6, "from six earlier decks", Array.from(new Set(twins.map((r) => r[0][0]))));
@@ -167,7 +170,7 @@ function checkBox(bx) {
   ok(taken.length === 0, "no other front of the class is the name of any other unit's card (a back is kept by the card's name)", taken.map((c) => c.name));
   ok(u.stages.every((s) => cards.some((c) => c.stage === s.n && !twinName[c.name])), "every stage has cards that are new here, so a teen who knows every twin still gets cards at each stage");
   const reg = w.ev("HS_CLASS_REG");
-  ok(J(reg.ids) === J([ID]) && reg.decks[DECK] === 1 && reg.twins.length === 58, "the class tells the shared lists its unit, its deck and its twins");
+  ok(J(reg.ids) === J([ID]) && reg.decks[DECK] === 1 && reg.twins.length === 46, "the class tells the shared lists its unit, its deck and its twins");
 
   console.log("\n4. the class picker");
   { const h = w.hsc, all = h.hscAll(), c = all.find((x) => x.key === "algebra1");
@@ -233,8 +236,9 @@ function checkBox(bx) {
   { const wk = P.a1nWeek({ masteryItems: held(8) }, "week21"), page = P.a1nLbPage({ name: "Sam", grade: "9th Grade", wn: 21, weekDates: "" }, wk), g = P.a1nLbGuide(wk);
     ok(/^<div class="page">Algebra 1 — Week 21\|Algebra 1\|/.test(page) && (page.match(/class="a1n-box" data-a1n="algebra1\.s\d+\.[abc]"/g) || []).length === wk.boxes.length, "the page is titled Algebra 1 and each box carries its concept");
     ok(wk.boxes.every((b) => page.indexOf(b.ans.split(" · ")[0].split(/: | = /).pop()) < 0 || b.ans.split(" · ")[0].split(/: | = /).pop().length < 3) && !/discriminant \d|x = −?\d+ or/.test(page), "the page never shows an answer");
-    ok(g[0] === "🧮" && /^Algebra 1 — /.test(g[1]) && wk.boxes.every((b, i) => g[1].indexOf("(" + (i + 1) + ") " + b.ans) > 0) && /drill cards hold the facts and formulas/.test(g[1]), "the parent guide line has every answer, box by box");
-    ok(!/</.test(g[1]) && wk.boxes.every((b) => !/<(?!\/?(div|span|svg|line|text|table|tr|td)\b)/.test(b.cells.join(""))), "no stray < on the page or the guide"); }
+    const gAns = []; wk.boxes.forEach((b, i) => b.ans.split(" · ").forEach((a) => gAns.push("<b>Box " + (i + 1) + "</b> · " + a)));
+    ok(Array.isArray(g) && g[0][0] === "🧮" && /^Algebra 1 — /.test(g[0][1]) && /drill cards hold the words, rules and formulas/.test(g[0][1]) && J(g.slice(1).map((r) => r[1])) === J(gAns) && g.slice(1).every((r) => r[0] === ""), "the parent guide has every answer on a line of its own, box by box");
+    ok(g.every((r) => !/<(?!\/?b>)/.test(r[1])) && wk.boxes.every((b) => !/<(?!\/?(div|span|svg|line|text|table|tr|td)\b)/.test(b.cells.join(""))), "no stray < on the page or the guide"); }
   ok(!/PT_EVERY|PT_BAND|PT_REF/.test(nblk) && P.WPD_EMOJI["Algebra 1"] === "🧮" && P.HS_CLASS_PAGES.length === 1 && P.HS_CLASS_PAGES[0].name === "Algebra 1", "the class tells the notebook its page, and leaves pages a day to the high school notebook (which gives a class page its place every week)");
   ok(once(NBSRC, FX.NB_LINE) && NBSRC.indexOf(FX.NB_LINE) > NBSRC.indexOf("    var lfnw = lfnWeek(ctx, wn);") && /nbTag\(ctx, c\.page\(.*\), "week", c\.name\)/.test(FX.NB_LINE) && (NBSRC.match(/HS_CLASS_PAGES/g) || []).length === (nblk.match(/HS_CLASS_PAGES/g) || []).length + 3, "one line in the library notebook prints each class's page, tagged for the week by its name");
   ok(typeof P.a1nBox(7, "a", 12345).concept === "string" && J(P.a1nBox(7, "a", 5)) === J(P.a1nBox(7, "a", 5)) && P.a1nBox(7, "a", 5).ans !== P.a1nBox(7, "a", 6).ans && !/missed|masteryItems\.push|\.status\s*=[^=]/.test(nblk.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")), "the door for a missed problem: the same concept with a new seed is a new box; no second system is built here");
@@ -261,15 +265,30 @@ function checkBox(bx) {
     const names = (o) => { const out = []; o.student.replace(/data-nb-name="([^"]*)"/g, (m, n) => { out.push(n); return m; }); return out; };
     const lower = twins.map((r) => ({ subject: r[0][0], prompt: r[0][1], answer: "", status: "active" }));
     const same8 = ["lib78", "lib56", "lib34"].every((t) => { const a = N1.generate("zed", ctx(t, lower, "8th Grade")), b = N0.generate("zed", ctx(t, lower, "8th Grade")); return a.student === b.student && a.parent === b.parent && names(a).indexOf("Algebra 1") < 0; });
-    ok(same8, "a child without the class prints exactly as before, in every library notebook, even holding all 58 earlier cards");
+    ok(same8, "a child without the class prints exactly as before, in every library notebook, even holding all 46 earlier cards");
     const kids = ["lincoln", "ellis", "lucy", "julian"].map((k) => { try { const a = N1.generate(k, ctx("", lower, "")), b = N0.generate(k, ctx("", lower, "")); return a.student === b.student && a.parent === b.parent && a.student.length > 5000; } catch (e) { return String(e.message); } });
     ok(kids.every((x) => x === true), "the Howe children's own notebooks print exactly as before", kids);
     const o = N1.generate("zed", ctx("lib78", held(8), "9th Grade")), nm = names(o);
     ok(nm.filter((n) => n === "Algebra 1").length === 1 && nm.indexOf("Algebra 1") === nm.indexOf("End of week") - 1 && /data-nb-day="week" data-nb-name="Algebra 1"/.test(o.student), "a teen with the class gets one Algebra 1 page, tagged for the week, before End of week", nm);
     ok(!nm.some((n) => /Lines and functions|Before algebra|Ratios and percents/.test(n)), "…and no page of the earlier algebra units comes along with it", nm);
-    ok(/Algebra 1 — problems to work on paper/.test(o.parent) && /Answers, box by box: \(1\) /.test(o.parent), "the parent guide carries its answers");
+    ok(/Algebra 1 — problems to work on paper/.test(o.parent) && (o.parent.match(/<b>Box [123]<\/b> · /g) || []).length >= 6, "the parent guide carries its answers");
     const t = N1.generate("zed", Object.assign(ctx("lib78", held(8), "9th Grade"), { pageTurns: { on: true, perDay: 3 } }));
     ok(t.pageTurns && /day$/.test(t.pageTurns.days["Algebra 1"] || "") && t.pageTurns.waiting.indexOf("Algebra 1") < 0, "with pages a day on, the class page gets a school day", t.pageTurns); }
+
+  console.log("\n10. her yes 2026-12-29: the 38 how-to questions");
+  { ok(MOVED.length === 38 && new Set(MOVED).size === 38 && MOVED.every((n) => !cards.some((c) => c.name === n)) && MOVED.every((n) => NBSRC.slice(NBSRC.indexOf("// A1CDATA_START"), NBSRC.indexOf("// A1CDATA_END")).indexOf(n) < 0), "none of the 38 is a drill card of the class any more");
+    ok(/2026-12-29/.test(nblk) && /"Yes, move those 38"/.test(nblk) && /2026-12-29/.test(blk) && /"Yes, move those 38"/.test(blk), "dated, with her words, in both blocks");
+    const lower = every.filter((c) => c.unit !== ID && MOVED.indexOf(c.name) >= 0), old = allCards(boot({ src: OLDHTML })).filter((c) => MOVED.indexOf(c.name) >= 0);
+    ok(new Set(lower.map((c) => c.name)).size === 12 && J(lower) === J(old), "the twelve that are also cards of the 5th to 8th grade units stay there, untouched", lower.length);
+    const HOW = new Function(nblk.slice(nblk.indexOf("  var A1N_HOW = {"), nblk.indexOf("  function a1nHow(")) + "; return A1N_HOW;")(), lines = [].concat(...Object.keys(HOW).map((k) => HOW[k]));
+    ok(Object.keys(HOW).length === 19 && lines.length === 31 && lines.every((l) => l.length > 30 && l.length < 170 && !/</.test(l) && /[.]$/.test(l)) && Object.keys(HOW).every((k) => { const m = /^(\d+)\.([abc])$/.exec(k); return m && P.A1N_VARS[+m[1]].indexOf(m[2]) >= 0; }), "31 short how-to lines for 19 kinds of box, each a real kind", [Object.keys(HOW).length, lines.length]);
+    // every moved card's teaching is on the page: a telling piece of each card's old answer is in a how-to line
+    const TELL = ["not like terms", "keep the letter part", "flips every sign inside", "every term inside: 3(x + 2)", "−(x − 4) = −x + 4", "subtract the x’s in the same order", "x-intercept put 0 in for y", "y-intercept put 0 in for x", "same m and a different b are parallel", "vertical line test", "put it back in for the letter", "common denominator", "3 = 3 means every number works", "0 = 5 means no number works", "treat the other letters like numbers", "not when you add or subtract one", "|x| = −3 has no solution", "Parallel lines never cross (none)", "every point of it", "different slopes cross once", "already has a letter alone", "same or opposite coefficients", "multiply one or both equations", "shade its side of the boundary line", "To add, put the like terms together", "change the sign of every term you are taking away", "(a + b)² is not a² + b²", "common factor in every term", "multiplying it back out", "c is positive, the two numbers have the same sign", "c is negative, they have different signs", "√(a + b) is not √a + √b", "biggest square factor: √50", "Linear growth adds the same amount", "exponential growth always overtakes", "each y is the one before it times the same number", "subtract any term from the term after it", "divide any term by the term before it"];
+    const all = lines.join(" | ").toLowerCase();
+    ok(TELL.length === 38 && TELL.every((t) => all.indexOf(t.toLowerCase()) >= 0), "each of the 38 is taught in a how-to line", TELL.filter((t) => all.indexOf(t.toLowerCase()) < 0));
+    const seen = {}; for (let k = 1; k <= 11; k++) for (let wn = 1; wn <= 40; wn++) { const wk = P.a1nWeek({ masteryItems: held(k) }, "week" + wn), page = P.a1nLbPage({ name: "Sam", grade: "9th Grade", wn, weekDates: "" }, wk); wk.boxes.forEach((b) => { if (b.how) { seen[b.how] = 1; if (page.indexOf('class="a1n-how"') < 0 || page.indexOf(b.how) < 0 || (HOW[b.stage + "." + b.v] || []).indexOf(b.how) < 0) seen.BAD = 1; } else if (HOW[b.stage + "." + b.v]) seen.BAD = 1; }); }
+    ok(!seen.BAD && lines.every((l) => seen[l]), "a box prints its how-to line under its title, and over the weeks every line has its turn", lines.filter((l) => !seen[l]));
+    ok(u.stages.every((s) => cards.some((c) => c.stage === s.n)) && cards.every((c) => /\?$/.test(c.name)), "every stage still holds cards, so the page still follows the drill"); }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);

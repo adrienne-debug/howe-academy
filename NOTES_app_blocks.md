@@ -4798,10 +4798,12 @@ Adrienne 2026-12-28 "go on highschool". Her rules: a class is practice beside a 
 practiced in the notebook; everything on a notebook page comes from a unit that is on for the teen.
 
 - index.html `ALGEBRA1` (right after CIVECON_END), prefix a1c / A1C_. One unit `algebra1_class`, title "Algebra 1", family
-  numbers, NO gradeStart (a class is ticked on the 🎓 class list), 11 stages, ONE flip deck "Algebra 1" of 197 cards.
+  numbers, NO gradeStart (a class is ticked on the 🎓 class list), 11 stages, ONE flip deck "Algebra 1" of 159 cards.
   `course:{key:"algebra1",…,needs:[…]}` on the record puts it on the class list by itself (`hscAll`) and tells the catch-up
   check what to ask. The stand-in row "Algebra 1, the first half" is gone from HSC_LIST; Geometry's after-note names the class.
-- Cards: every front is a question answered by heart; none says solve, simplify, factor, find or write. 58 of them are word
+- Cards: every front is a question answered by heart; none says solve, simplify, factor, find or write. Her yes
+  2026-12-29 ("Yes, move those 38"): 38 how-to and thinking questions left the deck and are taught on the notebook page as
+  one short 💡 line under a box's title (`A1N_HOW`, by box kind, taken in turn by week). 46 of the cards are word
   for word a card of an earlier unit (marked with a two-letter code in the data, `A1C_FROM` names the deck). They live in the
   class's own deck and are registered as twins (`a1cTwins` → `HS_CLASS_REG.twins` → SAME_CARDS), so a teen who learned one is
   not given it twice. A reworded back in the earlier unit makes test_algebra1 fail until the class follows.
@@ -4810,7 +4812,7 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   SAME_CARDS, SVM_NOSTART and PLC_NOCHECK from the list. A later class only pushes onto `HS_CLASS_REG` in its own block.
 - notebooks.js `NB_ALGEBRA1` (right after NB_LINEFUNC_END), prefix a1n / A1N_. The same card list text (`A1CDATA`, held equal
   by the test). `a1nWeek(ctx, wn)` counts only cards on deck "Algebra 1": none → null → no page. The page "Algebra 1" has two
-  kinds of problem box from the newest stage reached and one box looking back; answers on the parent guide line. It prints
+  kinds of problem box from the newest stage reached and one box looking back; answers on the parent guide, one to a line (a class's `guide` returns rows). Boxes grow to fill the page. It prints
   through `HS_CLASS_PAGES` (one generic line in the library notebook after the Lines and functions page, tag "week").
 - The door for a missed problem (NOT built here): `a1nBox(stage, kind, seed)` → `{concept:"algebra1.s7.a", cells, ans}`; the
   same concept with a new seed is a new problem of the same kind; each printed box carries `data-a1n="<concept>"`.
