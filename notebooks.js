@@ -20058,7 +20058,7 @@ ${extraStrip || ""}
     15: ["✊ A Closer Look: The Civil Rights Years", "Which did the most to change unfair laws: court cases, marches or boycotts?"],
     // 🕯 Stage 16 is a parent's choice (her words 2026-12-28, "Parent's choice for all"): its cards reach a child only after
     // a grown-up starts the stage, so this page prints only then. Its last box is a talk with a grown-up, not a side to take.
-    16: ["🕯 A Closer Look: Hard Chapters", "Why is it important to remember the hard parts of history, and not only the proud ones?", "🤝 Talk it over", "Talk about this with a grown-up. Then write what you think."] };
+    16: ["🕯️ A Closer Look: Hard Chapters", "Why is it important to remember the hard parts of history, and not only the proud ones?", "🤝 Talk it over", "Talk about this with a grown-up. Then write what you think."] };
   function usDeepYear(def) { var m = String(def || "").match(/(\d{4})/); return m ? +m[1] : 9999; }
   // the child's own cards of one deck, learning first; fewer than `min` → filled from the stage's first cards, up to `min`
   function usDeepPick(us, deck, n, min) {
@@ -25117,6 +25117,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //   · Who goes with which: the four people and their religions, a letter to write.
   //   · In my own words: up to three of the child's question cards, turning with the week.
   //   · Find it: the places on the child's cards, to find on a map or a globe.
+  //   · Draw it: a small map of one of those places, on a week with room for it (a new topic's first weeks are light this way).
   //   · My question: lines for one question of the child's own, for a grown-up at home, and what the child found out. What a family believes is theirs to tell.
   // Two cards or more (what the drill starts with), and at least one still being learned; when every card the child holds is learned, one week in four.
   // Plain facts of who, where and when; a belief is worded as what its followers believe (the cards' own rule). Writes nothing.
@@ -25170,6 +25171,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       w.who = { left: L, right: R }; }
     w.own = wrlTurn(H, WRL_OWN.filter(function (n) { return has(n) && !(w.who && ppl.some(function (p) { return p[0] === n; })); }), 3, wk).map(function (n) { return [n, H.back(n)]; });
     w.find = WRL_FIND.filter(function (f) { return f[1].some(has); }); if (w.find.length > 4) { var r = wk % w.find.length; w.find = w.find.slice(r).concat(w.find.slice(0, r)).slice(0, 4); }
+    // the room the parts leave (a full page holds about 900px of them): where it is more than a few lines, a map to draw takes it,
+    // so a new topic's first weeks are light to look at and never a page of empty lines
+    var room = 900 - 88 - 30 * w.rows.length - (w.order ? 95 : 0) - (w.who ? 120 : 0) - (w.own.length ? 45 + 45 * w.own.length : 0) - (w.find.length ? 72 + 29 * Math.ceil(w.find.length / 2) : 0) - 262;
+    if (room < -70) { if (wk % 2) w.own = w.own.slice(0, 1); else w.find = []; }   // every part at once is too much for one page: one question, or no places, in turn
+    if (w.find.length && room >= 120) { var f0 = w.find[wk % w.find.length], began = WRL_ROWS.filter(function (r) { var n = "Where and about when did " + r[0] + " begin?"; return has(n) && f0[1].indexOf(n) >= 0; }).map(function (r) { return r[0]; });
+      w.draw = [f0[0], began.length ? "where " + began.join(" and ") + " began" : "for the city"]; }
     return w;
   }
   function wrlLines(n, h, col) { var s = ""; for (var i = 0; i < n; i++) s += '<div style="border-bottom:1.5px solid ' + col + ';height:' + h + 'px;"></div>'; return s; }
@@ -25191,7 +25198,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (w.own.length) h += box("✏️ In my own words", "", w.own.map(function (q) { return '    <div style="margin-top:5px;font-size:12.5px;font-weight:700;line-height:1.35;color:' + ink + ';">' + gmEsc(q[0]) + '</div>' + wrlLines(1, 23, ink); }).join("\n"));
     if (w.find.length) h += box("🗺️ Find it", "Find each place on a world map or a globe and check it off. Then write one sea, ocean or country that is close to it.",
       '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12.5px;font-weight:700;color:' + ink + ';">' + w.find.map(function (f) { return '<div style="display:flex;align-items:flex-end;gap:7px;height:25px;"><span style="width:14px;height:14px;box-sizing:border-box;border:1.5px solid ' + ink + ';border-radius:3px;margin-bottom:2px;"></span>' + f[0].charAt(0).toUpperCase() + f[0].slice(1) + ' <span style="flex:1;border-bottom:1.5px solid ' + ink + ';"></span></div>'; }).join("") + '</div>');
-    return h + box("💬 My question", "Write one question you have about any of these. Ask a grown-up at home, and talk about what your own family believes.", '    <div style="flex:0 1 58px;' + WRL_RULED + '"></div>\n    <div style="font-size:11.5px;line-height:1.4;color:#4b5563;margin:10px 0 2px;">What I found out:</div>\n    <div style="flex:1;' + WRL_RULED + '"></div>', true);
+    if (w.draw) h += box("🖍️ Draw it", "Draw a small map of " + w.draw[0] + ". Put in the seas or countries around it, and a star " + w.draw[1] + ".", '    <div style="flex:1;border:1.5px dashed ' + col[1] + ';border-radius:10px;"></div>', true);
+    return h + box("💬 My question", "Write one question you have about any of these. Ask a grown-up at home, and talk about what your own family believes.", '    <div style="height:58px;' + WRL_RULED + '"></div>\n    <div style="font-size:11.5px;line-height:1.4;color:#4b5563;margin:10px 0 2px;">What I found out:</div>\n    <div style="' + (w.draw ? 'height:117px;' : 'flex:1;') + WRL_RULED + '"></div>', !w.draw);
   }
   // the grown-up's answers, one line for each part
   function wrlAnswers(w) {
@@ -25201,6 +25209,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (w.who) out.push("<b>Who goes with which:</b> " + w.who.left.map(function (p) { return p[1] + " " + "ABCD".charAt(w.who.right.indexOf(p)); }).join(", "));
     if (w.own.length) out.push("<b>In my own words:</b> " + w.own.map(function (q) { return gmEsc(q[0]) + " " + gmEsc(q[1]); }).join(" · "));
     if (w.find.length) out.push("<b>Find it:</b> " + w.find.map(function (f) { return f[0] + " (" + f[2] + ")"; }).join(" · ") + ". Any place that is close by is right.");
+    if (w.draw) out.push("<b>Draw it:</b> the child’s own map of " + w.draw[0] + ". Look at a real one together.");
     out.push("<b>My question:</b> the child’s own. What your family believes is yours to tell.");
     return out;
   }
@@ -33455,6 +33464,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       return Object.assign({}, out, { parent: out.parent.slice(0, at) + pg + "\n" + out.parent.slice(at) });
     };
   }
+  // NB_WEEKINK_START — "Week 30" can be read on the dark band at the top of a page (2026-12-29, a look at the World religions and Hard
+  // chapters pages: the week was dark teal, or blue in a design, on nearly black). The ready-made notebooks wrote it in the starter
+  // colours' accent (contrast 3.9 to 1, and 2.3 to 1 in some designs); it takes the light colour the small line above the title
+  // already has (over 7 to 1 plain). Ready-made notebooks only: a child's own notebook has colours of its own and is not touched.
+  function nbWeekInk(h) { var T = UNIT_INSERT_THEMES.generic; return typeof h !== "string" ? h : h.replace(new RegExp("(font-family:'Fraunces',serif;font-size:1[45]px;(?:font-weight:600;)?color:)" + T.GOLD, "g"), "$1" + T.GL); }
+  if (typeof generateLibrary === "function") { var nbInkLib = generateLibrary; generateLibrary = function (ctx, band) { var o = nbInkLib(ctx, band); return o && typeof o.student === "string" ? Object.assign({}, o, { student: nbWeekInk(o.student), parent: nbWeekInk(o.parent) }) : o; }; }
+  // NB_WEEKINK_END
   // can this child move? the ready-made notebook for a grade: "lib12" …, "pk" for a Pre-K child with his own notebook, "" when there is none
   function nbReadyFor(kid, grade) {
     if (!nbHasOwn(kid)) return ""; if (GENERATORS[kid].prek) return "pk";
