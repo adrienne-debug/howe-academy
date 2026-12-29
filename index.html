@@ -63614,7 +63614,7 @@ function nbtColorSegHtml(kid){
   return '<button onclick="nbtColorHoldSet(\''+kid+'\','+(on?'false':'true')+')" aria-pressed="'+on+'" title="Off: coloring is open any time. On: it opens when the day’s notebook pages are done." style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#1d4ed8':'var(--border)')+';background:'+(on?'#dbeafe':'#fff')+';color:'+(on?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+'\u{1F3A8} Coloring waits for the day’s pages</button>';
 }
 // the line under the switches on the Notebooks page (nbpage.js, Paper or tablet)
-function nbtColorSayHtml(kid){ return nbtMode(kid)!=="tablet"?"":'<div style="font-size:13px;color:#6b635a;line-height:1.45;margin-top:10px">'+(nbtColorHoldOn(kid)?cap(kid)+' can color once the day’s notebook pages are done. Tap it again to open coloring any time.':cap(kid)+' can color any time. Tap the coloring button to make it wait for the day’s notebook pages.')+'</div>'; }
+function nbtColorSayHtml(kid){ return nbtMode(kid)!=="tablet"?"":'<div style="font-size:13px;color:#5b6472;line-height:1.45;margin-top:10px">'+(nbtColorHoldOn(kid)?cap(kid)+' can color once the day’s notebook pages are done. Tap it again to open coloring any time.':cap(kid)+' can color any time. Tap the coloring button to make it wait for the day’s notebook pages.')+'</div>'; }
 // is coloring waiting for this child right now?
 function nbtColorHeld(v){
   try{
