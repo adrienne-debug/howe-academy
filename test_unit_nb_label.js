@@ -11,7 +11,7 @@
  * Reads the index.html beside it. Writes nothing; no network.
  */
 const fs = require("fs"), path = require("path");
-const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
+const DIR = __dirname, src = require("./test_fixtures/unit_look_out.js").out(fs.readFileSync(path.join(DIR, "index.html"), "utf8"));   // UNITLOOK (2026-12-29) redraws the Units pages one child at a time: taken out first, so this checks the older page it falls back to; test_unit_look.js checks the new one
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "unit_nb_label_out.js"));
 const OLD = FIX.out(require(path.join(DIR, "test_fixtures", "new_fam_left_out.js")).out(src));   // 🧹 NEWFAMLEFT (2026-12-26, test_new_fam_left.js) asks unblOwn for the Notebook tab's 🧩 list: taken out first
 let pass = 0, fail = 0;

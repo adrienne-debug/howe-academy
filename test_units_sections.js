@@ -3,7 +3,7 @@
 // renderUnitDetail by brace-matching and renders it over stubbed units.
 // UNITS_SRC=<path> runs it against another copy of index.html (used for the dry run).
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/unit_look_out.js").out(fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8"));   // UNITLOOK (2026-12-29) redraws the Units pages one child at a time: taken out first, so this checks the older page it falls back to; test_unit_look.js checks the new one
 let pass = 0, fail = 0;
 function ok(name, cond) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name); } }
 function extract(startPat) {

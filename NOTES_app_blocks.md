@@ -4802,3 +4802,24 @@ Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history
 - Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
   feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
   the tap; grades below 7th still start the unit from the Units tab.
+
+## UNITLOOK · the Units page and a unit's page, one child at a time
+
+- Adrienne 2026-12-28: the children were jumbled together on Units and the page was very long. The block (index.html, right after
+  UNITFAM_END) is a new way to DRAW the page over the same data. It writes nothing: every tap goes through the function that did it
+  before (`unitStageMoveUp`, `saToggle`, `unitToggleNbInsert`, `unitEnroll`, `unitStageFormOpen`, `starterUnitAdd`, `ubOpen` …).
+- **The page** (`ulkPageHTML`): the child chips, then ONE child's units, one row each, by subject (UNITFAM's order). `Needs you` on top
+  = finished projects, and stages that wait for a tap (a stage that starts by itself is left out). Everyone = the family time and every
+  unit with each child's own stage; it replaces the All units and Family tabs. `utsTab` still says which tab, so older callers work.
+- **Which child it opens on** (`ulkFirst`): Mom's switch off → the child Kids' Corner is on; else the last one picked on this device
+  (`ha_units_kid`, the only thing stored); else the one Notebooks is on; else the first.
+- **＋ Add a unit** (`ulkAddHTML`): only what the child is not on. "Good for 1st Grade" comes from the set-up's own table
+  (`svmStart`, `svySubject`), never a second list. `ulkStart` puts a ready-made unit on the list first, then `starterUnitAdd` calls
+  `ulkAdded`, which opens that child's start form on the usual stage.
+- **A unit's page** (`ulkUnitHTML`): `renderUnitDetail` still builds every piece with its own code; `cut("name")` lines hand the pieces
+  over and UNITLOOK only places them in folds. **A feature that adds to a unit's page:** put its line where it belongs in
+  `renderUnitDetail` as before. It lands in the piece the next `cut` names, so check which fold that is.
+- The focused child inside a unit is `ulkFocus()`, asked first by `nukFocus()`; `undefined` = nothing open, `null` = everyone.
+- On a phone the round ⚙️ button sits up beside "Mom's Day" while this page is open, so it covers no row (`body:has(.ulk)`).
+- Without the block each hook falls back to the older page. `test_fixtures/unit_look_out.js` takes it all out (built from the diff of
+  the changed lines). `test_unit_look.js` checks the new page; the older Units tests read the tree with it taken out.
