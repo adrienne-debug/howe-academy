@@ -2252,8 +2252,11 @@ index.html has no line of it.
   the opening cards (`LD56_LEAD`: deck → [kind, pattern]) as that stage's own first kind: `ord`, `grid`, `eq`. For the
   7th–8th stages (12–17, a child started far along) it falls through to MATHLEAD's `mlKind`. A page that prints today
   never takes the second try, so it is built exactly as before.
-- **Not added**: MATHFILL's fill (Now you, Show how you know) stays 7th–8th only; the page that now shows has the
-  page's own one or two boxes, like every other week-one Before algebra page in this band.
+- **The fill** (her "Yes, fill it out", same day): while the 5th–6th Before algebra page has one or two boxes it gets
+  MATHFILL's fill (Once more, Now you, Show how you know) from MATHFILL's own `MF_BFN` rows. The block wraps the already
+  wrapped `bfnLbPage` / `bfnLbGuide` and switches the band on in `MF_BANDS` for the length of that one call, so the
+  band's Ratios and percents page stays as it was. This reaches every 5th–6th Before algebra page with one or two boxes,
+  not only the ones the opening cards bring in (a new 6th grader's too). A filled page is a full sheet.
 - **A new stage in 1–10** that opens with word cards needs its row in `LD56_LEAD`, or `test_lead56.js` (c) fails: it boots
   the real units from index.html and starts a made-up 5th and 6th grader at every stage with the first two cards.
 - Test: `test_lead56.js`. Fixture: `test_fixtures/lead56_out.js`; `math_lead_out.nb` calls it first, and

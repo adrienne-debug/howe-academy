@@ -15939,6 +15939,11 @@
   // 📚 library notebooks of the 5th–6th grade band only (LD56_BANDS): every other band and her own four children's notebooks
   // print byte for byte as before. No new page, box, tag, unit or card; reads ctx only; writes nothing. Every hook-up is
   // typeof-guarded. Test: test_lead56.js. Fixture: test_fixtures/lead56_out.js. More: NOTES_notebook_hub_blocks.md § LEAD56.
+  //  • The page is a full sheet (Adrienne 2026-12-28, told the new week-one page "looks bare, though, with only two boxes on
+  //    it. I suggest filling it out the way we did for 7th and 8th": "Yes, fill it out"). While the 5th–6th Before algebra
+  //    page has one or two boxes it gets the 7th–8th block's fill, from that block's own rows for these kinds: 🔁 Once more,
+  //    with new numbers (one box only), ✍️ Now you, 📝 Show how you know. More to do with the same cards, never a new card or
+  //    kind. Only this page: the band's Ratios and percents page and every other band print as before.
   var LD56_BANDS = { "5-6": 1 };
   var LD56_LEAD = {
     "Before Algebra": [
@@ -15961,6 +15966,14 @@
       ld56Lead = true; try { return week0(ctx, wn); } finally { ld56Lead = false; }
     }; })(bfnWeek);
   }
+  // the fill: the 7th–8th block's own wrapped page and guide line, with this band switched on for the length of the one call
+  if (typeof bfnLbPage === "function" && typeof bfnLbGuide === "function" && typeof MF_BANDS === "object" && MF_BANDS && typeof mfFill === "function") (function () {
+    var during = function (f) { return function () {
+      if (!ld56On() || MF_BANDS[ffBand]) return f.apply(this, arguments);
+      var b = ffBand; MF_BANDS[b] = 1; try { return f.apply(this, arguments); } finally { delete MF_BANDS[b]; }
+    }; };
+    bfnLbPage = during(bfnLbPage); bfnLbGuide = during(bfnLbGuide);
+  })();
   // LEAD56_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
