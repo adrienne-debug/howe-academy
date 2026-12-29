@@ -15,9 +15,13 @@ function cut(s, A, B, who) {
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("science_56_out: the " + who + " block is not found once");
   return s.slice(0, a) + s.slice(b + B.length);
 }
-function out(s) { return cut(s, "// SCI56_START", "// SCI56_END\n", "SCI56"); }
+function out(s) {
+  s = require("./science_78_out.js").out(s);   // SCI78 (2026-12-28) wraps the record this block builds: it comes out first
+  return cut(s, "// SCI56_START", "// SCI56_END\n", "SCI56");
+}
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./science_78_out.js").nb(s);   // NB_SCI78 (2026-12-28) adds rows to this block's table: taken out first
   if (s.indexOf("  // NB_SCI56_START") < 0) return s;
   s = cut(s, "  // NB_SCI56_START", "  // NB_SCI56_END\n", "NB_SCI56");
   const hook = /^    scNbPages\([^\n]*\n/gm, n = (s.match(hook) || []).length;

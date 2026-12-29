@@ -66,7 +66,7 @@ function world(o){
     kitMealsLSSave:()=>{}, kitSlotText:()=>{}, kitMoveForward:()=>{},
     mpSchMode:"today", mpSchWho:"lincoln", calPreviewMonth:null, calDaySel:null,
     gwParseDate:iso=>new Date(iso+"T12:00:00"),
-    grIngParse:l=>({name:String(l).trim(),unit:""}), grIsBasic:()=>false, grNeedSkip:()=>false, grPanFind:()=>null, grFindDup:()=>null, grKey:n=>String(n).toLowerCase(),
+    grIngSplit:l=>[l], grIngParse:l=>({name:String(l).trim(),unit:""}), grIsBasic:()=>false, grNeedSkip:()=>false, grPanFind:()=>null, grFindDup:()=>null, grKey:n=>String(n).toLowerCase(),
     kitRotComingAt:(iso,slot)=>(o.coming&&o.coming[iso+slot])||null, kitRotComingLbl:()=>'coming',
     kitPlanRec:iso=>ctx.kitPlan[iso],
     kitRotEdit:null, kitRotOpen:null,

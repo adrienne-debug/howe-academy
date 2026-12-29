@@ -63,7 +63,8 @@ ok("the block reads and writes nothing (no db, no storage, no dialog)", !/db\.re
 ok("every call of hhWords is typeof-guarded (tests slice functions out)", (() => { let n = 0, g = 0; FILES.forEach(f => { n += (SRC[f].match(/(?<!function )hhWords\(\)/g) || []).length; g += (SRC[f].match(/typeof hhWords==="function"&&hhWords\(\)/g) || []).length; }); return n === g && n > 0; })());
 ok("every changed place is tagged 🏡 HHWORDS", PAIRS.every(p => p[2] === "block" || p[3].indexOf("HHWORDS") >= 0), PAIRS.filter(p => p[2] !== "block" && p[3].indexOf("HHWORDS") < 0).map(p => p[2]));
 let BEFORE = null;
-try { BEFORE = restore(SRC); } catch (e) { ok("restore runs (" + PAIRS.length + " places)", false, String(e)); }
+try { BEFORE = restore(Object.assign({}, SRC, { "index.html": require("./test_fixtures/cookbook_out.js").out(SRC["index.html"]) }));   // COOKBOOK is newer: out first
+  } catch (e) { ok("restore runs (" + PAIRS.length + " places)", false, String(e)); }
 ok("restored: no trace of HHWORDS left", !!BEFORE && FILES.every(f => !/HHWORDS|hhWords/.test(BEFORE[f])));
 { // byte for byte origin/main — while this branch is not in main yet (once main has HHWORDS, main is no longer "the app before")
   let main = null; try { main = {}; FILES.forEach(f => { main[f] = cp.execFileSync("git", ["show", "origin/main:" + f], { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8"); }); } catch (e) { main = null; }
@@ -89,7 +90,7 @@ async function world(family, tree, o) {
   const d = SB.bootDevice({ name: "A", dev: "devA", db, clock, sched, family, indexPath: path.join(dir, "index.html"), globals: o.globals });
   d.momOn(); await sched.run(clock.now + 30000);
   LAZY.forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), d.ctx, { filename: f }));
-  d.db = db; d.clock = clock; d.sched = sched;
+  d.db = db; d.clock = clock; d.sched = sched; d.run(require("./test_fixtures/cookbook_out.js").UNDER);   // COOKBOOK redraws the kitchen on purpose
   d.page = (v, mode) => { d.run("__HARNESS_NO_RENDER=false; mpSubView=" + JSON.stringify(v) + "; if(typeof mpSchMode!=='undefined') mpSchMode=" + JSON.stringify(mode || "week") + "; tab='moms-plan'; __el={innerHTML:''}; try{ renderMomsPlan(__el); } finally { __HARNESS_NO_RENDER=true; }"); return String(d.get("__el.innerHTML") || ""); };
   d.errors = () => sched.errors.map(e => e.err).concat(d.logs.filter(l => /^error /.test(l)));
   VIEWS.forEach(v => { try { d.page(v); } catch (e) {} }); await sched.run(clock.now + 6000);   // warm every lazy page: it now draws the same every time

@@ -7,6 +7,7 @@
  */
 "use strict";
 function out(s) {
+  s = require("./geo78_out.js").out(s);   // 🌏 GEO78 (Stages 22–26, 2026-12-28) is newer and sits right after this block: taken out first
   const A = "// SIDESEQ_START", B = "// SIDESEQ_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("side_seq_out: SIDESEQ is not one marked block");

@@ -67,7 +67,16 @@ const vac = B => Object.values(B.get("calendar/vacations") || {});
   ok("an open break from today, four weeks held", D.start === "2027-01-12" && D.end === "2027-02-08" && D.open === true && D.stars === "earn", D);
   ok("Mom's Day says so, with We're back and no other question yet", /We\u2019re back/.test(B.E("wvChgHtml()")) && !/Not yet/.test(B.E("wvChgHtml()"))); ok("no school card is asked for today", B.J("schoolOffToday()") === true);
   B = await boot(JSON.parse(JSON.stringify(B.all())), new Date(2027, 1, 3, 8, 30).getTime()); ok("in its last week it asks; Not yet gives three more", /Not yet/.test(B.E("wvChgHtml()"))); B.E("wvcStay()"); await B.flush(); ok("…held through February 24", vac(B)[0].end === "2027-02-24" && vac(B)[0].open === true);
-  B = await start(); B.open("brk"); B.E("wvcSet('at','2027-01-18'); wvcSet('long','day'); wvcSet('to','2027-01-22'); wvcSet('stop','school')"); await B.go("wvcBrkSave()"); D = vac(B)[0]; ok("a week off with an end date: chores go on", D.start === "2027-01-18" && D.end === "2027-01-22" && !D.open && !D.lists && D.pause === "school"); ok("…and no We're back card before it starts", /Something changed\?/.test(B.E("wvChgHtml()")));
+  B = await start(); B.open("brk"); B.E("wvcSet('at','2027-01-18'); wvcSet('long','day'); wvcSet('to','2027-01-22'); wvcSet('stop','school')"); await B.go("wvcBrkSave()"); D = vac(B)[0]; ok("a week off with an end date: chores go on", D.start === "2027-01-18" && D.end === "2027-01-22" && !D.open && !D.lists && D.pause === "school"); ok("…and no We're back card before it starts", B.E("wvChgHtml()") === "" && /Something changed\?/.test(B.E("wvTopHtml()")));
+  console.log("3a. the button at the top of Home Base (CHGTOP)");
+  { const T = "mwBanner('Today at a glance')", n = h => (h.match(/id="wv-top"/g) || []).length; B = await start();
+    ok("in the banner, once, and it opens the questions", n(B.E(T)) === 1 && /wvOpen\('change'\)/.test(B.E(T)) && B.E("wvChgHtml()") === "");
+    ok("take it out and the banner is as it was, so nothing below moves", B.E(T).replace(B.E("wvTopHtml()"), "") === B.E("wvBan0('Today at a glance')"));
+    ok("no other Mom's Day page has it", n(B.E("mwBanner('This week')")) === 0 && n(B.E("mwBanner()")) === 0);
+    B.E("wvBreakOn=(f=>()=>({name:'A break',open:true}))()"); ok("while a break is on it says We're back, and the card below stays", /wvOpen\('back'\)/.test(B.E(T)) && /We\u2019re back/.test(B.E(T)) && /id="wv-chg"/.test(B.E("(function(){ wvBreakOn=function(){ return {name:'A break',open:true,start:_todayStr(),end:_todayStr()}; }; return wvChgHtml(); })()")));
+    B.E("wvBreakOn=function(){ return {name:'Sick days',open:true,start:_todayStr(),end:_todayStr()}; }"); ok("after a sick day it says Feeling better, the same words as the card", /Feeling better/.test(B.E(T)) && /Feeling better/.test(B.E("wvChgHtml()")));
+    B.E("wvBreakOn=function(){ return null; }; wvAnyOn=function(){ return false; }"); ok("a family with nothing going yet sees Set up there", />Set up</.test(B.E(T)) && /onclick="wvOpen\(\)"/.test(B.E(T)));
+    B.E("momHere=function(){ return false; }"); ok("only for Mom", n(B.E(T)) === 0); }
 
   console.log("3b. everything stops, medicine stays (ONLYMED)");
   const rows=(B,k,iso)=>B.J("(function(){ const dn=DAYS_ALL[(new Date('"+iso+"T12:00:00').getDay()+6)%7], o=[]; SL_SLOTS.forEach(function(s){ (rtStepsFor(s,'"+k+"',false,dn)||[]).forEach(function(st){ if(st&&st.label&&!st.hdHidden&&stepWindowOk(st,dn)&&cadDueOn(st.cad||'daily',dn)) o.push(st.label); }); }); return o; })()");

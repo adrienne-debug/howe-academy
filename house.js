@@ -2854,7 +2854,7 @@ function lgGbLine(kid,id){ return (bank[kid]&&bank[kid].adjustments&&bank[kid].a
 // the same gate as ➖ Excuse and ⚙ Star rules. Kept as its own copy: each block's test takes the others out. Locked, he sees the
 // rows and every "given back" note, no button, and one line at the foot of the pop-up says how to get them (lgDadTip).
 function lgGbOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }
-function lgDadTip(){ return (typeof momHere==="function"&&momHere())||!(typeof _kioskD==="function"&&_kioskD())||(typeof dadAwardOk==="function"&&dadAwardOk())?'':'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Star controls to give stars back or excuse a chore.</div>'; }
+function lgDadTip(){ return (typeof momHere==="function"&&momHere())||!(typeof _kioskD==="function"&&_kioskD())||(typeof dadAwardOk==="function"&&dadAwardOk())?'':'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Dad\'s controls to give stars back or excuse a chore.</div>'; }
 function lgGbRow(r,slot,kid,D,i,st,E,p,full){
   if(!(r.sh>0)||!(p<full)||!E||!(E.iso>=RT_FALL_FROM)||st.house||!RT_ABBR[slot]) return;
   const id=lgGbId(D.wk,D.dn,kid,slot,i), a=lgGbLine(kid,id), js="('"+kid+"','"+D.wk+"','"+D.dn+"','"+slot+"',"+i+")", ok=lgGbOk();
@@ -3041,7 +3041,7 @@ function lgSbOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kio
 function lgSbRe(){ if(typeof renderAll==="function"){ try{ renderAll(); }catch(e){} } if(document.getElementById("lg-pop")) lgDraw(); }
 function lgSbDay(wk,dn){ for(let k=0;k>=lgMin();k--){ const D=lgDay(k); if(D&&D.wk===wk&&D.dn===dn) return D; } return null; }
 function lgSbBtn(fn,args,lab,tip){ const u=lab==="Undo"; return '<button onclick="'+fn+'('+args+')"'+(tip?' title="'+tip+'"':'')+' style="border:1.5px solid '+(u?'var(--border)':'#d1d5db')+';background:#fff;color:'+(u?'#374151':'#6b7280')+';border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:'+(u?700:800)+';cursor:pointer;white-space:nowrap">'+lab+'</button>'; }
-const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"Just un-tick it"/* CHECKALL */}];
+const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"It was a mistake"/* CHECKALL */}];
 function lgSbMom(){ return typeof momHere==="function"&&momHere(); }
 function lgSbCan(dn){ const p=_rtPos(DAYS_ALL.indexOf(dn)); return p>=-1&&p<=lgNow(); }   // this week up to today, for Mom and Dad alike (DADPAST)
 // the row as it is now: {kid,wk,dn,ref,lab,c (its check-off's path),rec (the tick, or null)} · a 🌅 carry also it, id; a list row slot, i, st
@@ -3124,7 +3124,7 @@ function lgSbAskHTML(R,js){ const k=R.kid, p=(R.rec&&R.rec.pts)||0, n=flagN(k), 
   const say={d:dz&&lgDaSay(R,dz,back),w:back+", "+(n?"and "+n+" ⭐ more come off (the penalty).":"and no more come off ("+(starTakeOk(k)?"the penalty is off":starTakeWhy(k))+").")+" The Click-off Log gets a 🚩.",m:back+". Nothing more, and nothing is said to "+who+"."};
   return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>✗ "'+esc(R.lab)+'" wasn\'t done?</b>'+lgKalStart(R,js)/* CHECKALL */
     +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="'+(x.a==="w"?"lgKalW":"lgSendBack")/* CHECKALL */+'('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
-    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","It was a mistake"/* CHECKALL */,"The tick stays and nothing changes.")+'</div></div>'; }
+    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","Never mind"/* CHECKALL */,"The tick stays and nothing changes.")+'</div></div>'; }
 function lgSbAskSet(k){ lgSbAsk=k||""; lgDraw(); }
 // The hook on a row (LEDGERVIEW): a ticked row gets ↩ Send back, or its 🚩 from the log / 🧾 with Undo; a row sent back says so, with Undo.
 function lgSbRow(r,kid,D,ref){

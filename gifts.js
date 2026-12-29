@@ -2465,7 +2465,7 @@ const OCC_TEST={nextBday,nudges,pastGifts,occStar,bdayName,pastLabel,othersOpen:
 //     Dad's Day shows "🎁 Gifts 🔒" — index.html still never reads gifts/.
 // DAD'S SIDE (Dad's Day ▸ 🎁 Gifts → window.renderGiftsDad, drawn by this block only):
 //   · THE SECRET: nothing under gifts/ is read until Dad's code has been typed THIS visit — index.html's giftDadOpen() (dadPinOk at
-//     its lock screen; his ?kiosk=dad link alone is never enough, nor are his 🔒 Star controls). renderGiftsDad draws nothing and
+//     its lock screen; his ?kiosk=dad link alone is never enough, nor are his 🔒 Dad's controls). renderGiftsDad draws nothing and
 //     starts no listener without it. Leaving the page, the screen sleeping, or 5 quiet minutes locks it again (index.html) and
 //     gfDadLock() then stops the gifts/ listener and drops the data from this device's memory (unless Mom is using this device).
 //   · he sees ONLY the holidays with someone shared, ONLY those people, ONLY their presents for that holiday: name, status,
