@@ -2151,8 +2151,16 @@ than the 2 options"; the examples should match what was picked. Tests `test_nb_t
 - **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
   svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
 - **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
-  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  card): five taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
   plain looks are put away; "Use a plain look" brings them back.
+- **How a look is drawn** (`nbDesign.art`): Pre-K to 2nd "" cartoon, `soft` watercolor, `line` color it yourself; 3rd to 6th "" full color, `poster`,
+  `line`; 7th and up "" clean, `travel`, `ink`, `doodle`. `TRL_ARTS` lists them, `trlArtOk` says which favorites have one. Travel and ink draw a
+  place, doodle a pattern: `nbDesign.where`, names from `trlPlaceNames(art)`. A look never goes to another age; the rest of the pick stays.
+- **Picture files** (`notebook-art/`): watercolor `<favorite>-band|cover|small.webp`, ink `ink-<place>-…`, doodle `doodle-<pattern>-…`. `trlArtFiles` names
+  the ones a child's design needs; the app loads them as data addresses before a build (`nbDesArtReady`, inside `nbLadReadReady`), so the page,
+  the print window and the PDF carry them. No picture to be had → the look's first way of drawing, and a plain note for Mom.
+- **Ink**: a title page made to look like a printed poster (poster, travel) may go over the title limit; a day never may (`test_nb_ink.js looks`).
+  `test_nb_ink.js words` finds words too pale to read.
 - "Same as another kid…" does not copy the design: it was made for one child.
 
 ## ONEGRADE
@@ -2296,8 +2304,11 @@ index.html has no line of it.
   the opening cards (`LD56_LEAD`: deck → [kind, pattern]) as that stage's own first kind: `ord`, `grid`, `eq`. For the
   7th–8th stages (12–17, a child started far along) it falls through to MATHLEAD's `mlKind`. A page that prints today
   never takes the second try, so it is built exactly as before.
-- **Not added**: MATHFILL's fill (Now you, Show how you know) stays 7th–8th only; the page that now shows has the
-  page's own one or two boxes, like every other week-one Before algebra page in this band.
+- **The fill** (her "Yes, fill it out", same day): while the 5th–6th Before algebra page has one or two boxes it gets
+  MATHFILL's fill (Once more, Now you, Show how you know) from MATHFILL's own `MF_BFN` rows. The block wraps the already
+  wrapped `bfnLbPage` / `bfnLbGuide` and switches the band on in `MF_BANDS` for the length of that one call, so the
+  band's Ratios and percents page stays as it was. This reaches every 5th–6th Before algebra page with one or two boxes,
+  not only the ones the opening cards bring in (a new 6th grader's too). A filled page is a full sheet.
 - **A new stage in 1–10** that opens with word cards needs its row in `LD56_LEAD`, or `test_lead56.js` (c) fails: it boots
   the real units from index.html and starts a made-up 5th and 6th grader at every stage with the first two cards.
 - Test: `test_lead56.js`. Fixture: `test_fixtures/lead56_out.js`; `math_lead_out.nb` calls it first, and

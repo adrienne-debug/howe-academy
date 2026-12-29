@@ -3,6 +3,8 @@
 // 8th grade": "Yes, fix 5th and 6th"). Made-up children only.
 // Run: node test_lead56.js
 //  (a) the marks: one block right after MATHLEAD, dated, with her words; no DOM, no Firebase; the fixture cuts exactly it
+//  (g) the fill (her "Yes, fill it out"): a 5th–6th Before algebra page with one or two boxes is a full sheet, from the
+//      7th–8th block's own rows; three boxes, the Ratios page and every other band are left alone
 //  (b) a new 5th grader (the start button's real first two cards): no Before algebra page before, one now, from the
 //      stage's own first kind of box; nothing else in the notebook changes
 //  (c) a made-up 5th and 6th grader started at each of the unit's 17 stages (the real first two cards, read from
@@ -22,7 +24,7 @@ const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").
 console.log("(a) the marks");
 const A0 = SRC.indexOf("  // LEAD56_START"), A1 = SRC.indexOf("  // LEAD56_END\n"), BLK = SRC.slice(A0, A1), FLAT = BLK.replace(/\n\s*\/\/\s*/g, " ");
 ok("one marked block, right after MATHLEAD", A0 > 0 && A1 > A0 && SRC.indexOf("  // LEAD56_START", A0 + 5) < 0 && SRC.slice(0, A0).endsWith("  // MATHLEAD_END\n"));
-ok("dated, with her words", /Adrienne 2026-12-28/.test(BLK) && /Yes, fix 5th and 6th/.test(FLAT) && /doesn't show up in week one/.test(FLAT) && /2026-12-18/.test(BLK));
+ok("dated, with her words", /Adrienne 2026-12-28/.test(BLK) && /Yes, fill it out/.test(FLAT) && /looks bare/.test(FLAT) && /Yes, fix 5th and 6th/.test(FLAT) && /doesn't show up in week one/.test(FLAT) && /2026-12-18/.test(BLK));
 ok("no DOM, no Firebase, no window, no storage", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
 ok("the fixture takes out exactly the block, and nothing outside it names its pieces", OLD.length === SRC.length - BLK.length - "  // LEAD56_END\n".length && !/\bld56(Lead|Kind|On)\b|LD56_(LEAD|BANDS)|LEAD56/.test(OLD));
 ok("the 7th–8th block's fixture takes this block out first", ["math_lead_out", "math_fill_out", "before_algebra_out"].every((f) => require("./test_fixtures/" + f + ".js").nb(SRC).indexOf("LEAD56") < 0));
@@ -42,6 +44,10 @@ const page = (o, name) => (pagesOf(o.student).filter((p) => p.name === name)[0] 
 const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
 const count = (h, s) => h.split(s).length - 1;
 const NAME = "Before algebra";
+const kindsOn = (p) => { const k = []; p.replace(/class="mf-cell" data-k="([a-z0-9]+)"/g, (m, x) => { if (k.indexOf(x) < 0) k.push(x); return m; }); return k; };
+// the page's own boxes as the old page printed them (from the first box to the end of the last), to find inside the filled page
+const own = (p0) => p0.slice(p0.indexOf('  <div class="bfn-box"'), p0.lastIndexOf('</div>\n</div>\n<div style="flex-shrink:0;border-top:'));
+const keeps = (p, p0) => own(p0).length > 200 && p.indexOf(own(p0)) > 0;
 // the words each kind of box opens with (the page's own box labels), to tell which kind a page holds
 const SAYS = { pat: /go on with each pattern|two numbers are missing in each pattern/, io: /use the rule to fill in each table|find the rule for each table/, ord: /Parentheses first, then multiply and divide/, exp: /exponent|power/i, wnum: /with numbers/i,
   grid: /write the ordered pair for each point: across first, then up/, val: /value|when/i, like: /like terms/i, eq: /solve each equation: find the number the letter stands for/, rule: /rule|table/i,
@@ -56,8 +62,9 @@ console.log("(b) a new 5th grader");
   const c = ctxFor("nora", "5", B5), o = NB.generate("nora", c), o0 = NB0.generate("nora", c), p = page(o, NAME);
   ok("before: no Before algebra page at all", page(o0, NAME) === "" && o0.parent.indexOf("Before algebra — only") < 0);
   ok("now: one page, with two boxes of the stage's own first kind (order of operations)", pagesOf(o.student).filter((x) => x.name === NAME).length === 1 && count(p, 'class="bfn-box"') === 2 && /work each one out\. Parentheses first, then multiply and divide/.test(text(p)) && /one step at a time: underline what you do first/.test(text(p)));
-  ok("the grown-up's page has its answers, box by box", /Before algebra — only[^<]*Answers, box by box: \(1\) [^<]*\(2\) [^<]*\./.test(text(o.parent)));
-  ok("nothing on the page is a card's back, and no box that is not the page's own", B5.every((r) => text(p).indexOf(r[2]) < 0) && p.indexOf("mf-") < 0 && p.indexOf("ff-box") < 0);
+  ok("the grown-up's page has its answers, box by box, and the line on the new boxes", /Before algebra — only[^<]*Answers, box by box: \(1\) [^<]*\(2\) [^<]*The ✍️ Now you and 📝 Show how you know boxes/.test(text(o.parent)));
+  ok("nothing on the page is a card's back", B5.every((r) => text(p).indexOf(r[2]) < 0));
+  ok("it is a full sheet: Now you (this kind's two lines) and Show how you know", kindsOn(p).join() === "ord" && count(p, 'class="ff-box mf-now"') === 1 && count(p, 'class="ff-box mf-show"') === 1 && p.indexOf("mf-again") < 0);
   const strip = (x) => x.html.replace(/<div class="page-label">[^<]*<\/div>\s*$/, "");
   ok("every other page is byte for byte as before, and the same week builds the same page twice", pagesOf(o.student).filter((x) => x.name !== NAME).map(strip).join("") === pagesOf(o0.student).map(strip).join("") && page(NB.generate("nora", c), NAME) === p);
   const pt = Object.assign({}, c, { pageTurns: { on: true, perDay: 5 } }), a = NB.generate("nora", pt);
@@ -80,11 +87,11 @@ console.log("(c) a child started at each stage");
     Object.keys(WANT).forEach((n) => { const rows = stageCards(n).slice(0, 2).map((c) => [c._dk, c.name, "x"]), c = ctxFor(kid, g, rows);
       const p = page(NB.generate(kid, c), NAME), p0 = page(NB0.generate(kid, c), NAME), bx = count(p, 'class="bfn-box"'), t = text(p);
       if (!p0 && g === "5") fixed.push(Number(n));
-      if (!p || bx < 1 || bx > 3 || !SAYS[WANT[n]].test(t) || (p0 && p0 !== p)) bad.push([n, rows.map((r) => r[1]), bx, !!p0]);
+      if (!p || bx < 1 || bx > 3 || !SAYS[WANT[n]].test(t) || kindsOn(p).join() !== WANT[n] || (p0 && !keeps(p, p0)) || count(p, 'class="ff-box mf-now"') !== 1 || count(p, 'class="ff-box mf-show"') !== 1) bad.push([n, rows.map((r) => r[1]), bx, !!p0, kindsOn(p)]);
       // a page the opening cards brought in holds that stage's kind and no other stage's
       if (!p0 && p) Object.keys(WANT).forEach((m) => { if (m !== n && ["ord", "grid", "eq", "like2", "eq2", "ineq2", "sci", "irr"].indexOf(WANT[m]) >= 0 && WANT[m] !== WANT[n] && SAYS[WANT[m]].test(t)) bad.push([n, "also", WANT[m]]); });
       all.push([kid, g, n, rows]); });
-    ok("a " + g + "th grader started at any of the 17 stages with its first two cards: the page prints with that stage's own kind", bad.length === 0, bad); }
+    ok("a " + g + "th grader started at any of the 17 stages with its first two cards: the page prints with that stage's own kind, as a full sheet, and a page that printed before keeps its own boxes", bad.length === 0, bad); }
   ok("the opening cards brought a page in at stages 3, 6 and 9 (and the later stages a child can be started at), and only where there was none", [3, 6, 9].every((n) => fixed.indexOf(n) >= 0) && [1, 2, 4, 5, 7, 8, 10].every((n) => fixed.indexOf(n) < 0), fixed);
   // every opening card of stages 3, 6 and 9 (up to the first worked card), held alone, reads as that stage's kind
   { const bad = []; let seen = 0; [3, 6, 9].forEach((n) => { const cs = stageCards(n); for (let i = 0; i < cs.length; i++) { const c = ctxFor("nora", "5", [[cs[i]._dk, cs[i].name, "x"]]);
@@ -101,9 +108,10 @@ console.log("(c) a child started at each stage");
     // a worked card beside the opening cards: the first try finds it, so the opening cards are never read
     const rows = [["Coordinate Grid", "What is an ordered pair?", "x"], ["Before Algebra", "What is an equation?", "x"], ["Before Algebra", "Write it with numbers: double 9, then add 1", "2 × 9 + 1", "review"]], c = ctxFor("nora", "5", rows);
     const p = page(NB.generate("nora", c), NAME), p0 = page(NB0.generate("nora", c), NAME);
-    ok("a child who also holds a worked card: the page is byte for byte the old page, the opening cards add no box", !!p0 && p === p0 && !SAYS.grid.test(text(p)) && !SAYS.eq.test(text(p)));
+    ok("a child who also holds a worked card: the page keeps the old page's own boxes, the opening cards add no box and no kind", !!p0 && keeps(p, p0) && kindsOn(p).join() === "wnum" && !SAYS.grid.test(text(p)) && !SAYS.eq.test(text(p)));
     const six = [["Before Algebra", "What is x + 9 when x = 6?", "15"], ["Before Algebra", "What is n − 4 when n = 13?", "9"]], c6 = ctxFor("finn", "6", six), a = NB.generate("finn", c6), b = NB0.generate("finn", c6);
-    ok("a new 6th grader (stage 7, which opens with a worked card): the whole notebook is byte for byte", a.student === b.student && a.parent === b.parent && page(a, NAME).length > 500);
+    const strip = (x) => x.html.replace(/<div class="page-label">[^<]*<\/div>\s*$/, ""), rest = (o) => pagesOf(o.student).filter((x) => x.name !== NAME).map(strip).join("");
+    ok("a new 6th grader (stage 7, which opens with a worked card): the page keeps its own boxes, and every other page is byte for byte", keeps(page(a, NAME), page(b, NAME)) && rest(a) === rest(b) && rest(a).length > 5000);
     ok("a parked card brings no page", page(NB.generate("nora", ctxFor("nora", "5", [["Before Algebra", "What is the order of operations?", "x", "parked"]])), NAME) === "");
     ok("a card of another deck with the same words brings no page", page(NB.generate("nora", ctxFor("nora", "5", [["Math Facts", "What is the order of operations?", "x"], ["Language Arts", "What is an equation?", "x"]])), NAME) === "");
   }
@@ -129,6 +137,23 @@ console.log("(c) a child started at each stage");
     ok("with the earlier fill block cut out the file still loads and adds no page", !!lf && page(lf.generate("nora", ctxFor("nora", "5", B5)), NAME) === "");
   }
 
+  console.log("(g) the fill");
+  {
+    const noFill = SRC.replace(/  \/\/ the fill: the 7th–8th block's own wrapped page[\s\S]*?\n  \}\)\(\);\n(?=  \/\/ LEAD56_END)/, ""), NBP = load(noFill);
+    ok("the fill is one piece at the foot of the block", noFill.length < SRC.length && noFill.indexOf("MF_BANDS[b]") < 0);
+    const one = ctxFor("nora", "5", [["Before Algebra", "Write it with numbers: double 9, then add 1", "2 × 9 + 1"]]), p1 = page(NB.generate("nora", one), NAME), q1 = page(NBP.generate("nora", one), NAME);
+    ok("a page with one box: the same box, then Once more with new numbers, Now you and Show how you know", count(q1, 'class="bfn-box') === 1 && q1.indexOf("mf-") < 0 && keeps(p1, q1) && count(p1, "mf-again") === 1 && /Once more, with new numbers/.test(text(p1)) && count(p1, 'class="ff-box mf-now"') === 1 && count(p1, 'class="ff-box mf-show"') === 1);
+    ok("the Once more box's answers are on the grown-up's page", /Once more box: [^<]+\./.test(text(NB.generate("nora", one).parent)));
+    const three = ctxFor("nora", "5", [["Before Algebra", "2 + 3 × 5", "17"], ["Before Algebra", "What does 5³ mean?", "5 × 5 × 5"], ["Coordinate Grid", "Where is the frog on the grid?", "(2, 3)"]]), a3 = NB.generate("nora", three), b3 = NB0.generate("nora", three);
+    ok("a page with three boxes prints byte for byte as before", count(page(b3, NAME), 'class="bfn-box"') === 3 && a3.student === b3.student && a3.parent === b3.parent);
+    const rat = ctxFor("finn", "6", [["Ratios and Percents", "What is a ratio?", "x"], ["Ratios and Percents", "What is a unit rate?", "x"]]), ar = NB.generate("finn", rat), br = NB0.generate("finn", rat);
+    ok("the 5th–6th Ratios and percents page is byte for byte as before (only the Before algebra page is filled)", ar.student === br.student && ar.parent === br.parent && page(ar, "Ratios and percents").length > 500 && page(ar, "Ratios and percents").indexOf("mf-") < 0, pagesOf(ar.student).map((x) => x.name));
+    const rows = {}; SRC.slice(SRC.indexOf("var MF_BFN = {"), SRC.indexOf("var MF_SHOW_MIN")).replace(/\n    ([a-z0-9]+): \["/g, (x, k) => { rows[k] = 1; return x; });
+    ok("every kind a 5th or 6th grader's page can hold has its row in the 7th–8th block's table", Object.keys(WANT).map((n) => WANT[n]).concat(["grid4", "dist", "ineq", "wexp"]).every((k) => rows[k]), Object.keys(rows));
+    const pt = (nb) => nb.generate("nora", ctxFor("nora", "5", B5, { pageTurns: { on: true, perDay: 5 } })).pageTurns;
+    ok("pages a day: the filled page has a day or waits its turn", DAYS.indexOf(pt(NB).days[NAME]) >= 0 || pt(NB).waiting.indexOf(NAME) >= 0);
+  }
+
   console.log("(f) in a browser");
   let chromium = null; try { if (!process.env.NO_CHROME) chromium = require("playwright").chromium; } catch (e) { chromium = null; }
   if (!chromium) { console.log("  skip - no browser here (Playwright missing or NO_CHROME set)"); return done(); }
@@ -140,10 +165,11 @@ console.log("(c) a child started at each stage");
       const o = NB.generate(kid, ctxFor(kid, g, rows, { weekNum: "week" + wk })), p = page(o, NAME); if (!p) { bad.push([g, st, wk, "no page"]); continue; }
       await pg.setContent(o.student.slice(0, o.student.indexOf('<div class="page"')).replace(/<link [^>]*fonts\.googleapis[^>]*>/g, "") + p, { waitUntil: "load" });
       const r = await pg.evaluate(() => { const p = document.querySelector(".page"), body = p.querySelector(".body") || p, lim = body.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom), out = { off: [], shown: 0, w: p.scrollWidth - p.clientWidth };
-        Array.prototype.slice.call(p.querySelectorAll(".bfn-box")).forEach((e) => { const r = e.getBoundingClientRect(); if (!r.height) return; out.shown++; if (r.bottom > lim + 0.5 || e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) out.off.push(Math.round(r.bottom - lim)); }); return out; });
-      n++; if (r.off.length || !r.shown || r.w > 2) bad.push([g, st, wk, r]);
+        out.own = p.querySelectorAll(".bfn-box").length; out.last = 0;
+        Array.prototype.slice.call(p.querySelectorAll(".bfn-box,.ff-box")).forEach((e) => { const r = e.getBoundingClientRect(); if (!r.height) return; out.shown++; if (r.bottom > lim + 0.5 || e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) out.off.push(e.className + " " + Math.round(r.bottom - lim)); if (r.bottom > out.last) out.last = r.bottom; }); out.blank = Math.round(lim - out.last); return out; });
+      n++; if (r.off.length || r.shown < r.own + 1 || r.w > 2 || r.blank > 40) bad.push([g, st, wk, r]);
     }
-    ok("every stage start, 5th and 6th, two weeks (" + n + " pages): every box shows, none runs off the sheet or is cut", n === 68 && bad.length === 0, bad);
+    ok("every stage start, 5th and 6th, two weeks (" + n + " pages): every one of the page's own boxes shows with at least one added box, none runs off the sheet or is cut, and the page is filled to the foot", n === 68 && bad.length === 0, bad);
     await pg.close();
   } catch (e) { ok("the browser part ran", false, String(e && e.message)); }
   if (b) await b.close();

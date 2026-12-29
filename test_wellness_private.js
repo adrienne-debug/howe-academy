@@ -99,7 +99,7 @@ async function boot(indexPath, o) {
   return dev;
 }
 const pathOf = s => s.replace(/^\S+ /, "");
-const wellReads = d => d.reads.map(pathOf).filter(p => p === "" || p === "wellness" || p.indexOf("wellness/") === 0);
+const wellReads = d => d.reads.map(pathOf).filter(p => p !== "wellness/medDad").filter(p => p === "" || p === "wellness" || p.indexOf("wellness/") === 0);   // MEDDAD (2026-12-28): the short list of medicines Dad's link may see, no names; not one of the seven
 const above = d => d.reads.map(pathOf).filter(p => p === "" || p === "wellness");   // a read of the root or wellness/ would carry all seven
 const diffSeq = (a, b) => { const out = []; const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (a[i] !== b[i]) { out.push(i + ": " + a[i] + " | " + b[i]); if (out.length > 6) break; } return out; };
 const typeCode = (d, code, fn, id) => { d.D.set("__c", code); d.run('document.getElementById("' + id + '").value=__c;' + fn + '(document.getElementById("' + id + '"),true);delete globalThis.__c;1'); };
