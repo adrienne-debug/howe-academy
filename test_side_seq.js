@@ -11,7 +11,7 @@
  * Reads the index.html beside it. Writes nothing; no network.
  */
 const fs = require("fs"), path = require("path");
-const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
+const DIR = __dirname, src = require(path.join(__dirname, "test_fixtures", "geo78_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🌏 GEO78 (Stages 22–26, 2026-12-28, test_geo78.js) is newer and sits right after this block: taken out first
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "side_seq_out.js"));
 const OLD = FIX.out(src);
 let pass = 0, fail = 0;

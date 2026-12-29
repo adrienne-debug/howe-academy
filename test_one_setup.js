@@ -46,6 +46,24 @@ console.log("2. the plan");
   ok("'Nothing yet' says what to add beside the app", /a math program and real books/.test(h) && /aren.t meant to be all of school/.test(h));
   ok("the plan says any part can go first", /Start with any part you like/.test(h)); }
 
+console.log("2b. a family that doesn't have every part (FAMPARTS)");
+{ const mk = parts => { const c = W({ fam: { plan: { at: 1, order: ["meals", "drills", "curriculum"], want: {} } } }); c.partOn = p => parts.includes(p);
+    E(c, "svyH=(a,b)=>a+'. '+b; svyLabel=t=>'['+t+']'; svyPill=(o,k,h)=>h; svyRow3=a=>a.join(''); svyChoice=(o,k,a)=>a+'|'; _wv=wvNew(); wvDraw=()=>{}; wvKeep=()=>{};"); return c; };
+  const all = (c, v) => E(c, "(function(){ _wv.scr='" + v + "'; const x=WV_VIEW." + v + "(); return x.body+(x.back||'')+(x.go||''); })()");
+  const names = { curriculum: /curriculum|books and classes/i, drills: /drills/i, notebooks: /notebook/i, chores: /chores/i, meals: /meals|dinner/i };
+  [["curriculum", "drills"], ["chores", "meals"], ["notebooks"], ["meals"], ["curriculum", "chores"]].forEach(P => { const c = mk(P), off = Object.keys(names).filter(p => !P.includes(p));
+    const t = all(c, "hello").replace(/wv\w+\([^)]*\)/g, "") + (P.length > 1 ? all(c, "ask").replace(/Our own books and classes/, "").replace(/wv\w+\([^)]*\)/g, "") : "") + all(c, "plan"), said = off.filter(p => names[p].test(t));
+    ok(P.join(" + ") + ": nothing that is off is asked about or offered", !said.length && P.every(p => names[p].test(t)), said);
+    ok("  …a tap on one that is off does nothing", E(c, off.map(p => "(_wv.part='',wvPart('" + p + "'),_wv.part==='')").join("&&")));
+    ok("  …the order she is offered holds only theirs", E(c, "wvOrder().slice().sort().join()") === P.slice().sort().join() && E(c, "wvRank({want:{food:true},have:'none'}).every(partOn)"));
+    ok("  …the next part on Mom's Day too", !off.includes(E(c, "wvNextPart()")));
+    ok("  …and the words on the door", !off.some(p => names[p].test(E(c, "wvPartWords()+wvPartWords('your own books and classes')")))); });
+  const g = mk(["garden"]); ok("none of the five: no door, no note, and set-up doesn't open", E(g, "svyDoorHtml()+svyInviteHtml()") === "" && E(g, "wvOpen()") === false);
+  const e = mk(["curriculum", "drills", "notebooks", "chores", "meals"]), z = W({ fam: { plan: { at: 1, order: ["meals", "drills", "curriculum"], want: {} } } });
+  E(z, "svyH=(a,b)=>a+'. '+b; svyLabel=t=>'['+t+']'; svyPill=(o,k,h)=>h; svyRow3=a=>a.join(''); svyChoice=(o,k,a)=>a+'|'; _wv=wvNew(); wvDraw=()=>{}; wvKeep=()=>{};");
+  ok("every part, or an app without the switches: the words are what they were", ["hello", "ask", "plan"].every(v => all(e, v) === all(z, v)) && /Three parts\. Use what fits/.test(all(z, "hello")) && /Chores and meals are here too\. You can start with those instead\./.test(all(z, "hello")) && /The order is yours\. Chores or meals can come first, and you can leave any part out\./.test(all(z, "plan")) &&
+    E(z, "wvPartWords()") === "Curriculum, notebooks, drills, chores and meals, one part at a time." && E(z, "wvPartWords('your own books and classes')") === "Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready."); }
+
 console.log("3. a class row");
 { const c = W({ curr: { subjects: { rosie: { math: { display: "Math" } } } } });
   E(c, "_wv=wvNew(); _wv.days=['Mon','Tue','Wed','Thu','Fri']; _wv.kid='rosie'; row=(s,x)=>Object.assign({i:_wv.n++,s:s,name:'',tot:'',at:'',days:null,min:30,mom:'maybe',kind:'',time:''},x||{});");

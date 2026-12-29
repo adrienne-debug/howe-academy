@@ -40,16 +40,16 @@ function loadAll(o) {   // the browser's way: geo.js, the photo files, us.js —
 const WIN = loadAll(), L = WIN.HoweUS;
 
 // The made-up kid with live U.S. History cards: the first 13 built-ins (Jamestown → Reconstruction) at mixed rungs, one card
-// Mom added herself ("Dust Bowl", not on the path), her own wording on Jamestown, the deck flip, 2 at a time.
+// Mom added herself ("Watergate", not on the path), her own wording on Jamestown, the deck flip, 2 at a time.
 function fixture(G) {
   const items = [];
   for (let i = 0; i < 12; i++) items.push({ id: "kid_mf" + i, subject: "Math Facts", prompt: i + " × 4", answer: String(i * 4), status: "active", tier: "weekly", review_mode: "flash", next_due: 30 + i });
   BUILT.slice(0, 13).forEach((n, i) => items.push({ id: "kid_us" + i, subject: H, type: "u.s. history", prompt: n, answer: i === 0 ? "1607 — the first lasting English town" : VD[n.toLowerCase()],
     status: i > 10 ? "introduction" : "active", tier: i > 10 ? "daily" : ["monthly", "bi_weekly", "weekly"][i % 3], review_mode: "flip", next_due: 40 + i, consecutive_correct: i }));
-  items.push({ id: "kid_us_px", subject: H, prompt: "Dust Bowl", answer: "1930s — dry winds blew the soil off the plains", status: "active", tier: "weekly", review_mode: "flip", next_due: 60 });
+  items.push({ id: "kid_us_px", subject: H, prompt: "Watergate", answer: "1972–1974 — a break-in and a cover-up led a president to resign", status: "active", tier: "weekly", review_mode: "flip", next_due: 60 });
   G.masteryData[KID] = items;
-  G.masteryData[KID + "_custom_items"] = [{ cat: "Vocabulary", name: "harbor" }, { cat: H, name: "Dust Bowl" }];
-  G.masteryData[KID + "_settings"] = { cat_modes: { [H]: "flip", "Math Facts": "quiz" }, cat_intro_max: { [H]: 2 }, definitions: { "Dust Bowl": "1930s — dry winds blew the soil off the plains" } };
+  G.masteryData[KID + "_custom_items"] = [{ cat: "Vocabulary", name: "harbor" }, { cat: H, name: "Watergate" }];
+  G.masteryData[KID + "_settings"] = { cat_modes: { [H]: "flip", "Math Facts": "quiz" }, cat_intro_max: { [H]: 2 }, definitions: { "Watergate": "1972–1974 — a break-in and a cover-up led a president to resign" } };
   G.masteryData[LISTONLY] = []; G.masteryData[LISTONLY + "_custom_items"] = []; G.masteryData[LISTONLY + "_settings"] = {};
   G.masteryData[NEW] = []; G.masteryData[NEW + "_custom_items"] = []; G.masteryData[NEW + "_settings"] = {};
   G.masteryData[LATE] = [{ id: "d1", subject: H, prompt: "Civil War", answer: VD["civil war"], status: "active", tier: "weekly", review_mode: "flip" },
@@ -153,7 +153,7 @@ console.log("── a kid with live U.S. History cards: hooked up, not enrolled 
   w.unitStageFormOpen(UNIT, KID); w.unitStageEnroll();
   ok("…so the Start form / enroll writes nothing for that kid", G.writes.length === 0 && snap(G, KID) === before);
   const P = w.uaPlanAttach(UNIT, KID, 7), S = P.sum, paths = P.writes.map(x => x.path);
-  ok("the plan is ok: 6 live stage-5 cards kept, 7 later ones kept, Mom's “Dust Bowl” a stray left alone", P.ok && S.liveKept === 6 && S.later === 7 && JSON.stringify(S.stray) === JSON.stringify([H + " · Dust Bowl"]), S);
+  ok("the plan is ok: 6 live stage-5 cards kept, 7 later ones kept, Mom's “Watergate” a stray left alone", P.ok && S.liveKept === 6 && S.later === 7 && JSON.stringify(S.stray) === JSON.stringify([H + " · Watergate"]), S);
   const st = P.writes.filter(x => /^mastery\/kida\//.test(x.path)), n0 = JSON.parse(before)[0].length;   // HOOKSTART
   ok("the three decks new to the kid start their first cards (2 founders, 3 colonies, 3 battles), after every card they have", st.map(x => x.value.subject).join() === "Famous Americans,Famous Americans,13 Colonies,13 Colonies,13 Colonies,American Battles,American Battles,American Battles" && st.every((x, i) => x.path === "mastery/kida/" + (n0 + i) && x.value.status === "introduction" && x.value.answer === w.u.decks.find(d => d.key === x.value.subject).cards.find(c => c.name === x.value.prompt).def), st.map(x => [x.path, x.value.subject]));
   ok("no card the kid has is written, no cat_modes or intro cap for U.S. History, no back for the 20", paths.every(p => !/^mastery\/kida(\/|$)/.test(p) || Number(p.split("/")[2]) >= n0) && !paths.some(p => /\/(cat_modes|cat_intro_max|cat_instructions(_kid)?)\/U_S_ History$|\/(cat_modes|cat_intro_max)\/U\.S\. History$/.test(p)) &&
