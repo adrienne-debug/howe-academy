@@ -85479,25 +85479,24 @@ if(typeof PLC_CHECKS!=="undefined"){
 // HOW A NEW CLASS JOINS (either way; no other line here changes):
 //  • the unit says so on its own STARTER_UNITS record: course:{ key:"biology", name:"Biology", subject:"science", usual:["9"],
 //    after:[], stage:1, what:"cells, heredity, ecology" } — or
-//  • one row in HSC_LIST, naming its units the plain way (the id without "_path", spaces for underscores) with a stage each. A
-//    row whose unit is not in this tree yet is not offered.
+//  • one row in HSC_LIST, naming each of its units by the unit's title (without the word Path) with a stage. A row whose unit
+//    is not in this tree yet is not offered. No unit id is written here: many unit tests allow their id nowhere else.
 // The rows below are the classes that can run today from units that already exist; each is replaced by its full class when that
 // one is written.
 const HSC_GRADES={ "9":"9th grade", "10":"10th grade", "11":"11th grade", "12":"12th grade" };
 const HSC_SUBJECTS=[["math","\u{1F522}","Math"],["english","\u{1F4D6}","English"],["science","\u{1F52C}","Science"],["social","\u{1F30D}","History and government"],["life","\u{1F4B5}","Life skills"],["arts","\u{1F3A8}","Arts"]];
 const HSC_LIST=[
-  {key:"algebra_ready",name:"Getting ready for algebra",subject:"math",usual:[],after:[],what:"square roots, two-step equations, inequalities, exponent rules",parts:[["before algebra",11]]},
-  {key:"algebra1_a",name:"Algebra 1, the first half",subject:"math",usual:["9"],after:["algebra_ready"],what:"slope, lines, functions, two equations at once",parts:[["lines functions",1]]},
-  {key:"geometry_start",name:"Geometry, the first steps",subject:"math",usual:["10"],after:["algebra1_a"],what:"circles, angle pairs, similar shapes, the Pythagorean theorem, volume",parts:[["shapes",11]]},
-  {key:"vocabulary",name:"Vocabulary",subject:"english",usual:["9","10"],after:[],what:"study words that turn up in high school reading",parts:[["first vocabulary",33]]},
-  {key:"civics_econ",name:"Civics and economics",subject:"social",usual:["9"],after:[],what:"how our government works and how an economy works",parts:[["civics econ",1]]},
-  {key:"world_history",name:"World history",subject:"social",usual:["10"],after:[],what:"the story of the world in time order, first cities to today",parts:[["world history",1]]},
-  {key:"money_teens",name:"Money for teens",subject:"life",usual:["9","10"],after:[],what:"careers and pay, credit scores, loans, contracts",parts:[["money",21]]}
+  {key:"algebra_ready",name:"Getting ready for algebra",subject:"math",usual:[],after:[],what:"square roots, two-step equations, inequalities, exponent rules",parts:[["Before Algebra",11]]},
+  {key:"algebra1_a",name:"Algebra 1, the first half",subject:"math",usual:["9"],after:["algebra_ready"],what:"slope, lines, functions, two equations at once",parts:[["Lines and Functions",1]]},
+  {key:"geometry_start",name:"Geometry, the first steps",subject:"math",usual:["10"],after:["algebra1_a"],what:"circles, angle pairs, similar shapes, the Pythagorean theorem, volume",parts:[["Shapes",11]]},
+  {key:"vocabulary",name:"Vocabulary",subject:"english",usual:["9","10"],after:[],what:"study words that turn up in high school reading",parts:[["First Vocabulary",33]]},
+  {key:"civics_econ",name:"Civics and economics",subject:"social",usual:["9"],after:[],what:"how our government works and how an economy works",parts:[["Civics & Economics",1]]},
+  {key:"world_history",name:"World history",subject:"social",usual:["10"],after:[],what:"the story of the world in time order, first cities to today",parts:[["World History",1]]},
+  {key:"money_teens",name:"Money for teens",subject:"life",usual:["9","10"],after:[],what:"careers and pay, credit scores, loans, contracts",parts:[["Money",21]]}
 ];
 (function(){ try{ if(typeof NB_LEVEL_CHOICES!=="undefined"&&Array.isArray(NB_LEVEL_CHOICES)) Object.keys(HSC_GRADES).forEach(function(g){ if(NB_LEVEL_CHOICES.indexOf(g)<0) NB_LEVEL_CHOICES.push(g); }); }catch(e){} })();
 let _hsc=null;        // the open sheet: {kid, pick:{key:true}, msg, busy}
 let _hscSeen=null;    // the class list, built once the units it reads are loaded
-function hscPlain(id){ return String(id||"").replace(/_path$/,"").replace(/_/g," "); }
 // "9" … "12" for a child the class list is for, else "": a grade Mom set (never a guess), and no notebook of their own.
 function hscTeen(kid){
   try{ const N=window.HoweNotebooks; if(!N||typeof N.notebookTypes!=="function") return "";
@@ -85510,10 +85509,10 @@ function hscAll(){
   if(_hscSeen) return _hscSeen;
   const byPlain={}, own=[], shells={}; let loading=false;
   Object.keys(STARTER_UNITS).forEach(function(id){
-    try{ const u=STARTER_UNITS[id](); if(!u) return; if(u._shell){ shells[hscPlain(id)]=true; return; } if(!u.stages) return;
-      const r={id:id,u:u,name:String(u.title||id).replace(/ Path$/,"")}; byPlain[hscPlain(id)]=r;
+    try{ const u=STARTER_UNITS[id](); if(!u) return; if(u._shell){ shells[String(u.title||"").replace(/ Path$/,"")]=true; return; } if(!u.stages) return;
+      const r={id:id,u:u,name:String(u.title||id).replace(/ Path$/,"")}; byPlain[r.name]=r;
       const c=(u.course&&typeof u.course==="object")?u.course:null;
-      if(c&&/^[a-z0-9_]+$/.test(String(c.key||""))) own.push({key:String(c.key),name:String(c.name||r.name),subject:String(c.subject||""),usual:Array.isArray(c.usual)?c.usual.map(String):[],after:Array.isArray(c.after)?c.after.map(String):[],what:String(c.what||""),parts:[[hscPlain(id),Number(c.stage)||1]]});
+      if(c&&/^[a-z0-9_]+$/.test(String(c.key||""))) own.push({key:String(c.key),name:String(c.name||r.name),subject:String(c.subject||""),usual:Array.isArray(c.usual)?c.usual.map(String):[],after:Array.isArray(c.after)?c.after.map(String):[],what:String(c.what||""),parts:[[r.name,Number(c.stage)||1]]});
     }catch(e){}
   });
   const seen={}, out=[];
