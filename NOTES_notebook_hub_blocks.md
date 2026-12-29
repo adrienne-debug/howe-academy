@@ -2302,3 +2302,10 @@ index.html has no line of it.
   the real units from index.html and starts a made-up 5th and 6th grader at every stage with the first two cards.
 - Test: `test_lead56.js`. Fixture: `test_fixtures/lead56_out.js`; `math_lead_out.nb` calls it first, and
   `test_math_lead.js` takes it out first.
+
+## MATHWORK
+
+✏️ The Math practice sheet (index.html MATHWORK, notes in NOTES_app_blocks.md). One block after `LOOKBACK_END`: `ctx.mathWork` puts one
+sheet right after the first sheet, front and back when it needs it, "Math practice" on every day's strip, and the answers in the
+parent guide. Items marked `mwPaper` are left out of Look back and Today's math and stay on their weekly page. Neither one handed
+over: every byte as before (`test_mathwork_nb.js`).

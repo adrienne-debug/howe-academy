@@ -77134,7 +77134,7 @@ function mwDue(kid,now){   // [{iso, rows}] printed days up to today that nobody
   Object.keys(r.weeks||{}).forEach(w=>{ const d=(r.weeks[w]||{}).d||{}; Object.keys(d).forEach(iso=>{ if((r.marks||{})[iso]||iso>t||iso<from||(iso===t&&h<12)) return; out.push({iso,rows:mwArr(d[iso]).map(M.unpack)}); }); });
   return out.sort((a,b)=>a.iso<b.iso?-1:1);
 }
-function mwMayMark(){ return momHere()||(typeof _spActOk==="function"&&_spActOk()); }
+function mwMayMark(){ return momHere()||(typeof _kioskD==="function"&&_kioskD()); }
 function mwBy(){ return momHere()?"mom":(typeof _kioskD==="function"&&_kioskD())?"dad":"app"; }
 let _mwUi={key:"",miss:{},more:{},last:null};
 function mwRowsOf(kid,iso){ const r=mwRec(kid), M=mwLib(); let l=null; Object.keys(r.weeks||{}).forEach(w=>{ const d=((r.weeks[w]||{}).d||{})[iso]; if(d) l=d; }); return mwArr(l||(r.live||{})[iso]).map(M.unpack); }

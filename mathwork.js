@@ -1427,7 +1427,7 @@
   function squeeze(h) { return h > 985 ? " mw-s mw-ss" : h > 850 ? " mw-s" : ""; }   // a page full of pictures draws them a little smaller
   function picH(p, room) { var t = (p.match(/<tr/g) || []).length, w = 0, h = 0, n = 0; p.replace(/width="(\d+(?:\.\d+)?)" height="(\d+(?:\.\d+)?)" xmlns/g, function (x, a, b) { n++; w += +a + 6; h = Math.max(h, +b); }); return (n > 1 ? h * Math.ceil(w / (room || 206)) : Math.min(92, h)) + (t ? t * 28 + 6 : 0); }
   function picW(p) { var m = /width="(\d+(?:\.\d+)?)" height="(\d+(?:\.\d+)?)"/.exec(p); return m ? +m[1] * Math.min(1, 112 / +m[2]) * 1.15 : 999; }
-  function tall(p, o) {   // about how many dots high this one needs (measured against the real pages in test_mathwork_page)
+  function tall(p, o) {   // about how many dots high this one needs (measured against the real pages in test_mathwork_nb.js)
     var side = p.pic && o.young && p.pic.indexOf("<table") < 0 && picW(p.pic) <= 175, room = o.young ? (side ? 322 - picW(p.pic) - 10 : 322) : 206, len = plain(p.q).length, calc = len < 26 && !p.pic, sz = o.young ? (calc ? 21 : len > 95 ? 13.5 : 15) : (calc ? 18 : len > 110 ? 12.2 : 13.4);
     var lines = Math.ceil((len + 2) * sz * .53 / room), lab = Math.ceil(((o.label ? String(o.label(p.s) || "").length : 0) + (p.c === 1 ? 10 : 0)) * 5.6 / (o.young ? 322 : 206)) || 1, os = Math.min(sz, 15);
     var h = lines * sz * (/\{/.test(p.q) ? 1.9 : 1.38), pic = p.pic ? picH(p.pic, room) + 8 : 0, op = p.opts ? Math.ceil(p.opts.reduce(function (t, x) { return t + plain(x).length * os * .55 + 32; }, 0) / room) * (os * 1.45 + 4) + 4 : 25;
