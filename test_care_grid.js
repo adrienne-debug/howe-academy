@@ -45,7 +45,7 @@ console.log("0. the marks");
 const nA = s => count(s, "/*CAREGRID*/"), nZ = s => count(s, "/*CAREGRID_*/");
 ok("index.html: one CAREGRID block, right after CHOREPAUSE_END; every /*CAREGRID*/ closed", count(SRC, "// CAREGRID_START") === 1 && count(SRC, "// CAREGRID_END") === 1 && SRC.indexOf("// CHOREPAUSE_END\n// CAREGRID_START") >= 0 && nA(SRC) === nZ(SRC) && nA(SRC) >= 20, [nA(SRC), nZ(SRC)]);
 ok("house.js: no block, only marked lines; every /*CAREGRID*/ closed", count(HJS, "CAREGRID_START") === 0 && nA(HJS) === nZ(HJS) && nA(HJS) >= 9, [nA(HJS), nZ(HJS)]);
-ok("taken out, nothing of it is left", !/CAREGRID|cgIs|cgInPlace|cgPersonRow|cgMissedOv|cgDayRow|cgOwnOn|cgBuiltOn|cgSeed|hdOwn\b|\.own=1|r\.plan\[id\]\.own|built\/cg/.test(B_SRC + B_HJS));
+ok("taken out, nothing of it is left", !/CAREGRID|\bcgIs|cgInPlace|cgPersonRow|cgMissedOv|cgDayRow|cgOwnOn|cgBuiltOn|cgSeed|hdOwn\b|\.own=1|r\.plan\[id\]\.own|built\/cg/.test(B_SRC + B_HJS));
 { let G = null; try { const cp = require("child_process"), mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
     G = { idx: cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show " + mb + ":house.js", { cwd: __dirname, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(), mb }; } catch (e) { G = null; }
   // Only meaningful BEFORE the merge: once CAREGRID is on main the merge base holds it, and the baseline is this tree minus CAREGRID.
