@@ -39,6 +39,7 @@ function out(s) {
   return t;
 }
 function nb(s) {
+  s = require("./math_lead_out.js").nb(s);   // 📈 MATHLEAD (2026-12-28) stands behind this block's kind reader and wraps its week and library page by name: taken out first
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name and lists its decks: taken out first
   const t = cut(s, "  // NB_LINEFUNC_START", "  // NB_LINEFUNC_END\n", "lines_functions_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !/\/\/ NB_LINEFUNC: /.test(l));

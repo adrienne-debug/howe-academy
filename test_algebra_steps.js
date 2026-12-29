@@ -17,7 +17,7 @@
 //   8. the fixture: test_fixtures/algebra_steps_out.js takes ALGSTEPS out of both files
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/math_fill_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ MATHFILL (2026-12-28, test_math_fill.js) adds its own boxes to the 7th–8th Ratios and Before algebra pages and uses the fill block's helpers by name: taken out first
 const FIX = require("./test_fixtures/algebra_steps_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -270,8 +270,12 @@ console.log("\n7. The notebooks");
   ok(["julian", "lucy", "ellis"].every(k => { let p, q; try { p = NB.generate(k, ctx(k, upto(17, 17))); q = NB.generate(k, ctx(k, [])); } catch (err) { return false; } return J(p) === J(q); }), "the Pre-K / K notebook, Lucy's and Ellis's own notebooks still have no Before algebra page (not built for them)"); }
 
 console.log("\n8. The fixture");
-ok(OLDHTML.indexOf("ALGSTEPS") < 0 && !/\bals[A-Z]|\bALS_|Algebra Steps/.test(OLDHTML) && FIX.out(OLDHTML) === OLDHTML && OLDHTML.length < HTML.length, "algebra_steps_out.js takes every piece out of index.html (and leaves a tree without it alone)");
-ok(OLDNB.indexOf("ALGSTEPS") < 0 && !/\baln[A-Z]|\bALN_|\bals[A-Z]|Algebra Steps/.test(OLDNB) && FIX.nb(OLDNB) === OLDNB && /MISSBACK_START/.test(OLDNB) && /LOOKBACK_START/.test(OLDNB), "…and out of notebooks.js, with the 🔁 and Look back blocks left in place");
+// 🌱 2026-12-28 (the 7th–8th build's shared pieces): SAME_CARDS pairs five Algebra Steps cards with the earlier deck that asks the
+// same thing, and LIB78 names the deck for the 7th–8th Today's math. Both stay in a tree without this path (rows that name no
+// card of the child's do nothing), so they are looked past here; test_grade78.js and test_lib78.js check them.
+const NO78 = (h) => h.split("\n").filter((l) => !/^  \[\[.*"Algebra Steps","/.test(l)).join("\n");
+ok(OLDHTML.indexOf("ALGSTEPS") < 0 && !/\bals[A-Z]|\bALS_|Algebra Steps/.test(NO78(OLDHTML)) && FIX.out(OLDHTML) === OLDHTML && OLDHTML.length < HTML.length, "algebra_steps_out.js takes every piece out of index.html (and leaves a tree without it alone)");
+ok(OLDNB.indexOf("ALGSTEPS") < 0 && !/\baln[A-Z]|\bALN_|\bals[A-Z]|Algebra Steps/.test(require("./test_fixtures/lib78_out.js").nb(OLDNB)) && FIX.nb(OLDNB) === OLDNB && /MISSBACK_START/.test(OLDNB) && /LOOKBACK_START/.test(OLDNB), "…and out of notebooks.js, with the 🔁 and Look back blocks left in place");
 { const chain = require("./test_fixtures/control_chain.js"), ba = fs.readFileSync(path.join(__dirname, "test_fixtures/before_algebra_out.js"), "utf8"), BA = require("./test_fixtures/before_algebra_out.js");
   ok(typeof FIX.controlChain === "string" && FIX.controlChain > BA.controlChain && (!chain.stripNew || chain.stripNew(HTML).indexOf("ALGSTEPS") < 0) && ba.split('require("./algebra_steps_out.js")').length === 3 && !/\bals[A-Z]|\bALS_|\bbfa[A-Z]|\bBFA_/.test(BA.out(HTML)), "control_chain.js finds it by itself (newer than the path's own fixture), and before_algebra_out.js takes it out first in out() and nb()"); }
 

@@ -16,7 +16,7 @@
 //   7. the places a unit joins (family, survey grade, unit path, placement check, missed cards) and the fixture
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/math_lead_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")) /* 📈 MATHLEAD (2026-12-28, test_math_lead.js) adds its own boxes to the 7th–8th Lines and functions page and a note to its guide line: taken out first */;
 const FIX = require("./test_fixtures/lines_functions_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
