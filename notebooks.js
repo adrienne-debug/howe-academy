@@ -8368,6 +8368,7 @@
       else { label = "find the centroid of each triangle. Then find the midpoint of side AB.";
         for (i = 0; i < 2; i++) { a = [R(i, -5, 2), R(i + 3, -5, 2)]; b = [a[0] + 2 * R(i + 5, 1, 3), a[1] + 2 * R(i + 7, 0, 2)]; c = [R(i + 9, -4, 4), R(i + 11, 1, 5)];
           c[0] += (3 - ((a[0] + b[0] + c[0]) % 3 + 3) % 3) % 3; c[1] += (3 - ((a[1] + b[1] + c[1]) % 3 + 3) % 3) % 3;
+          if ((b[0] - a[0]) * (c[1] - a[1]) === (c[0] - a[0]) * (b[1] - a[1])) c[1] += 3;   // never three corners in a line
           t = "A" + gmnPair(a[0], a[1]) + ", B" + gmnPair(b[0], b[1]) + ", C" + gmnPair(c[0], c[1]);
           two('<div>' + gmnBig(t) + '</div>' + gmnWork(2, 220) + '<div>centroid ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div><div>midpoint of AB ' + gmnBig("( ") + gmnBlank(30) + gmnBig(" , ") + gmnBlank(30) + gmnBig(" )") + '</div>');
           ans.push(t + ": centroid " + gmnPair((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3) + ", midpoint of AB " + gmnPair((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); } }
