@@ -12,7 +12,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const SRC = require("./test_fixtures/lead56_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")) /* 🧩 LEAD56 (2026-12-28, test_lead56.js) reads this block's opening-card rows by name from its own block right after: taken out first */, HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const OLD = require("./test_fixtures/math_lead_out.js").nb(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
