@@ -17,4 +17,4 @@ function cut(s, A, B, what) {
 }
 function out(s) { return cut(s, "// HSNOTEBOOK_START", "// HSNOTEBOOK_END\n", "HSNOTEBOOK"); }
 function nb(s) { return cut(s, "  // NB_HIGHSCHOOL_START", "  // NB_HIGHSCHOOL_END\n", "NB_HIGHSCHOOL"); }
-module.exports = { out, nb, controlChain: "2027-01-02r" };
+module.exports = { out, nb, controlChain: "2027-01-02s" };
