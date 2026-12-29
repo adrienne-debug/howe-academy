@@ -26513,9 +26513,9 @@ function renderMomsDay(el){
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ if(typeof lsnMomDayHtml==="function") h+=lsnMomDayHtml(); }catch(e){}   // 📖 LESSONS: what to teach for a new letter, shape or math stage ("" when nothing is new)
   try{ const _pg=(typeof ptdGoHTML==="function")?ptdGoHTML(iso):""; if(_pg) h+='<div style="margin:10px 0 0">'+_pg+'</div>'; }catch(e){}   // 🥧 PARTYDISH: the dish to take today
   try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"mom"):""; if(_go) h+='<div style="margin:10px 0 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: her Before leaving list, when she's ticked on an event today
-  try{ if(typeof lsnMomDayHtml==="function") h+=lsnMomDayHtml(); }catch(e){}   // 📖 LESSONS: what to teach for a new letter, shape or math stage ("" when nothing is new)
   try{ h+=momDayStripHTML(iso,today); }catch(e){}
   try{ h+=wsTaskHTML(); }catch(e){}   // 📋 From Adrienne — tap to answer, ✓ once sent
   try{ if(typeof stPendingHTML==="function") h+=stPendingHTML(); }catch(e){}   // 📝 spelling tests waiting to be graded

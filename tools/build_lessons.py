@@ -23,7 +23,7 @@ for m in ("weasyprint", "pymupdf"): sys.modules[m] = types.ModuleType(m)   # the
 sys.modules["weasyprint"].HTML = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("not here"))
 tmp = tempfile.mkdtemp()
 def folder(src, name):
-    d = os.path.join(tmp, name); shutil.copytree(src, d, ignore=shutil.ignore_patterns("__pycache__", "*.json", "*.pyc")); return d
+    d = os.path.join(tmp, name); shutil.copytree(src, d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "out")); return d
 css, pages = {}, []
 def style(c):
     c = re.sub(r"@font-face\{[^}]*\}", "", c); c = re.sub(r"\n+", "\n", c).strip()
@@ -46,21 +46,31 @@ for L, q in letters4.Q.items():
     add("letter-" + L, "%s says “%s”" % (L, q["say"]), "Letters", letters4.page(L, q), letters4.C, unit="letters_path", cards=lcards(L), order=100 + ord(L))
 # Shapes: the Gon family (lesson, story and song, wall strip) goes with every shape whose sides it counts.
 add("gon-family", "Meet the Gon family", "Shapes", shapes.P1 + shapes.P2 + shapes.P3, shapes.C, unit="shapes_path", cards=[["Shapes", s[0]] for s in shapes.S], order=300)
-# Math: the coin lesson, then every page in math/build that says which stage it teaches (key=(unit, stage)).
-add("addsub_path-5", "Taking away with a trade", "Math", math_page.H, math_page.C2, unit="addsub_path", stage=5, order=405)
-for m in ("plan", "math_page", "draw"): sys.modules.pop(m, None)
+# Math: the coin lesson, the first ten pages (key=(unit, stage)), then the full set (math/build/rest: p_a to p_j).
+# Each page names its unit and its stages; two small stages can share a page, and a big one can have two.
+add("math-coins", "Taking away with a trade", "Math", math_page.H, math_page.C2, unit="addsub_path", stage=5, order=405)
+def fresh(d, name):
+    for m in ("plan", "math_page", "draw", "eng"): sys.modules.pop(m, None)
+    sys.path.insert(0, folder(d, name))
 mdir = os.path.join(PLANS, "math", "build")
-if os.path.isdir(mdir):
-    sys.path.insert(0, folder(mdir, "math"))
-    for f in sorted(glob.glob(os.path.join(mdir, "*.py"))):
-        if "key=(" not in open(f, encoding="utf8").read(): continue
-        M = importlib.import_module(os.path.basename(f)[:-3])
-        for p in M.P:
-            if not p.get("key"): continue
-            unit, st = p["key"][0], p["key"][1]; first = st[0] if isinstance(st, (list, tuple)) else st
-            add("%s-%s" % (unit, first), p["t"], subject(unit), getattr(M, "tidy", lambda x: x)(M.page(p)), M.CSS, unit=unit, stage=list(st) if isinstance(st, (list, tuple)) else st, order=500)
+fresh(mdir, "math"); M = importlib.import_module("ten")
+for p in M.P: add("math-%s-%s" % p["key"], p["t"], subject(p["key"][0]), M.tidy(M.page(p)), M.CSS, unit=p["key"][0], stage=p["key"][1], order=500)
+REST = {}; fresh(os.path.join(mdir, "rest"), "rest"); E = importlib.import_module("eng")
+for f in sorted(glob.glob(os.path.join(mdir, "rest", "p_*.py"))):
+    importlib.import_module(os.path.basename(f)[:-3])
+    for p in E.P: REST[p["id"]] = p   # each file starts the engine's list again
+FIT = json.load(open(os.path.join(REPO, "tools", "lesson_fit.json")))   # how tight each page is set so it prints on one sheet (tools/lesson_fit.js measures it in a browser)
+for p in REST.values():
+    if len(sys.argv) > 4 and sys.argv[4].startswith("fit="): FIT[p["id"]] = int(sys.argv[4][4:])
+    add("math-" + p["id"], re.sub("<[^>]+>", "", p["t"]), subject(p["u"]), E.render(p)[0], E.CSS + E.TIGHT[FIT.get(p["id"], 0)], unit=p["u"], stage=list(p["ns"]), order=500)
+UNITS = ["math_fluency_path", "shapes_path", "addsub_path", "muldiv_path", "fractions_path", "ratio_path", "before_algebra_path", "money_path", "clock_path", "measure_path", "calendar_path"]
+for i, (o, n, e) in enumerate(pages):
+    if e.get("stage"): pages[i] = (500 + UNITS.index(e["unit"]), e["stage"][0], n, e)
+    else: pages[i] = (o, 0, n, e)
+# every math stage from Pre-K to 6th grade, by the app's own number and name (test_lessons.js: each one must open a page)
+with open(os.path.join(REPO, "test_fixtures", "lesson_math_stages.json"), "w", encoding="utf8") as f: json.dump({u: {str(s["n"]): s["label"] for s in E.S[u]["stages"]} for u in UNITS}, f, ensure_ascii=False, indent=0)
 for k, c in css.items(): put("pages/%s.css" % k, c + "\n")
-keep = {"pages/%s.html" % e["id"] for _, _, e in pages} | {"pages/%s.css" % k for k in css}
+keep = {"pages/%s.html" % e["id"] for *_, e in pages} | {"pages/%s.css" % k for k in css}
 for f in os.listdir(os.path.join(OUT, "pages")):
     if "pages/" + f not in keep: os.remove(os.path.join(OUT, "pages", f))
 
@@ -87,9 +97,9 @@ if FONTS:
     from fontTools import subset; from fontTools.ttLib import TTFont; import io
     f = TTFont(io.BytesIO(base64.b64decode(b[1]))); o = subset.Options(); o.flavor = "woff2"; s = subset.Subsetter(o); s.populate(text="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"); s.subset(f); f.flavor = "woff2"; f.save(os.path.join(OUT, "fonts/nt.woff2"))
 
-pages.sort(key=lambda p: (p[0], p[1]))
+pages.sort(key=lambda p: p[:3])
 files = sorted(f for d in ("pages", "video") for f in glob.glob(os.path.join(OUT, d, "*")))
 ver = hashlib.md5(b"".join(open(f, "rb").read() for f in files)).hexdigest()[:8]   # new words or drawings → a new ?v=, so no device keeps an old file
-put("index.json", "{\"v\":\"" + ver + "\",\n\"pages\":[\n" + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for _, _, e in pages) + "\n],\n\"videos\":[\n" + ",\n".join(json.dumps(v, ensure_ascii=False, separators=(",", ":")) for v in videos) + "\n]}\n")
+put("index.json", "{\"v\":\"" + ver + "\",\n\"pages\":[\n" + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for *_, e in pages) + "\n],\n\"videos\":[\n" + ",\n".join(json.dumps(v, ensure_ascii=False, separators=(",", ":")) for v in videos) + "\n]}\n")
 shutil.rmtree(tmp)
 print(len(pages), "pages,", len(videos), "videos")

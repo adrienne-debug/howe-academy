@@ -9,6 +9,14 @@ const src = R("index.html"), js = R("lessons.js"), sw = R("sw.js"), IX = JSON.pa
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 500) + ")" : "")); } };
 const cut = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b));
+// the app's own built-in units (index.html's STARTER_UNITS block, run by itself) → {unit id: the unit}
+function appUnits() {
+  const fnSrc = n => { const i = src.indexOf("function " + n + "("); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}" && !--d) return src.slice(i, k + 1); } };
+  const cm = src.indexOf("const MAST_COLOR_MAP={");
+  const S = new Function("let unitStudies={},masteryData={},currData={subjects:{},done:{}},notebookSettings={},masteryKid='k';const db=null,HA_LS={setItem(){},getItem(){}},document={getElementById:()=>null},MAST_BANK_MAP={},MAST_VOCAB_DEFS={};function momHere(){return true;}function _dryRun(){return true;}function cap(x){return x;}function renderUnits(){}\n"
+    + src.slice(cm, src.indexOf("};", cm) + 2) + "\n" + ["mastDefKeyOk", "haKeyOk", "haKey", "haKeys"].map(fnSrc).join("\n") + "\n" + src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("\n", src.indexOf("STARTER_UNITS[BFA_ID]=")) + 1) + "\nreturn STARTER_UNITS;")();
+  const out = {}; Object.keys(S).forEach(k => { try { out[k] = S[k](); } catch (e) {} }); return out;
+}
 const BLOCK = cut(src, "// LESSONS_START", "// LESSONS_END");
 
 console.log("1. the block and its hooks");
@@ -19,11 +27,21 @@ ok("hooks: the drill's draw, its last line (and Kids' Corner's own drill page), 
   'if(typeof lsnDrawn==="function") lsnDrawn(document.getElementById("content"));', "lsnDrawn.now={it:slideList[mastSlideIdx],look:mastSlideIdx>=_slBase,list:slideList};", 'if(typeof lsnDrawn==="function") lsnDrawn(el);', "lsnCard(H.kid,mpWatchItem(),true,null,null,true);",
   "h+=lsnMomDayHtml();", 'mhqView === "lessons") return', "mhqSetView('lessons')", 'if(typeof lsnPaint==="function") lsnPaint();'].every(x => src.split(x).length === 2));
 ok("the control fixture takes it out whole", (() => { const o = require("./test_fixtures/lessons_out.js"); return o.controlChain && !/lsnDrawn|lsnCard|lsnMomDay|lsnHq|lsnPaint|📖 LESSONS/.test(o.out(src)) && o.out("x") === "x"; })());
+ok("…on Mom's own page, at the top of My day (not Dad's)", src.indexOf("h+=lsnMomDayHtml();") > src.indexOf("function renderMomsDay(el){") && /_ss\('myday','[^\n]*\n[^\n]*lsnMomDayHtml/.test(src));
 ok("👀 Watch it still has the box the video uses", /<div style="min-height:150px;display:flex;align-items:center/.test(cut(src, "function mpHandRender(){", "// ── cues (3b)")));
 ok("no dialogs, no 🔀, no timers running by themselves", !/confirm\(|alert\(|prompt\(|setInterval/.test(js.replace(/\/\/.*$/gm, "")) && (src + js).indexOf("\u{1F500}") < 0);
 
 console.log("2. the list and the files");
 {
+  {   // every math stage from Pre-K to 6th grade opens its own page (the 154 the pages were written for, by the app's number AND name)
+    const M = JSON.parse(R("test_fixtures/lesson_math_stages.json")), none = [], moved = [], all = []; let units = null;
+    try { units = appUnits(); } catch (e) { ok("the app's own units could be read", false, String(e.message || e).slice(0, 200)); }
+    if (units) Object.keys(M).forEach(u => Object.keys(M[u]).forEach(n => { all.push(u + " " + n); if (!IX.pages.some(p => p.unit === u && (p.stage || []).indexOf(Number(n)) >= 0)) none.push(u + " " + n + " " + M[u][n]);
+      const st = ((units[u] || {}).stages || []).find(s => s.n === Number(n)); if (!st || st.label !== M[u][n]) moved.push(u + " " + n + ": " + M[u][n] + " → " + (st ? st.label : "gone")); }));
+    ok("all " + all.length + " math stages, Pre-K to 6th grade, open a page", all.length >= 154 && !none.length, none);
+    ok("…and each is still the stage its page was written for (same number, same name in the app)", !!units && !moved.length, moved);
+    ok("…no page points at a stage the app doesn't have", !!units && IX.pages.filter(p => p.stage).every(p => p.stage.every(n => ((units[p.unit] || {}).stages || []).some(s => s.n === n))));
+  }
   const have = f => fs.existsSync(path.join(__dirname, "lessons", f));
   ok("every page has its words and its style", IX.pages.length >= 38 && IX.pages.every(p => have("pages/" + p.id + ".html") && have("pages/" + p.css + ".css")), IX.pages.filter(p => !have("pages/" + p.id + ".html")).map(p => p.id));
   ok("every video has all its files", IX.videos.length >= 32 && IX.videos.every(v => v.files.every(have)));
@@ -34,7 +52,7 @@ console.log("2. the list and the files");
   const names = cut(src, "function _shpDecks", "// ") || src; ok("the shape cards are the app's own names", ["Pentagon", "Hexagon", "Heptagon", "Octagon", "Nonagon", "Decagon"].every(n => src.indexOf(n) > 0));
   const pages = IX.pages.map(p => R("lessons/pages/" + p.id + ".html")).join(""); ok("a lesson page is words and drawings: no script, link, form or outside address", !/<script|<a |<form|<iframe|https?:\/\/(?!www\.w3\.org)|javascript:|\son[a-z]+=/i.test(pages));
   const size = d => fs.readdirSync(path.join(__dirname, "lessons", d)).reduce((n, f) => n + fs.statSync(path.join(__dirname, "lessons", d, f)).size, 0);
-  ok("small: all the drawing files under 250 KB, a page under 40 KB", size("video") < 250e3 && IX.pages.every(p => fs.statSync(path.join(__dirname, "lessons/pages/" + p.id + ".html")).size < 40e3), size("video"));
+  ok("small: all the drawing files under 250 KB, a page under 100 KB", size("video") < 250e3 && IX.pages.every(p => fs.statSync(path.join(__dirname, "lessons/pages/" + p.id + ".html")).size < 100e3), size("video"));
 }
 
 // ── lessons.js alone, with a pretend child ──

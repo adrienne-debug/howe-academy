@@ -4173,6 +4173,9 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   wasn't taught yet, "go ahead with the video". Rules are at the top of `lessons.js`; index.html's LESSONS block only wakes it and says which card is up.
 - `lessons/` holds everything shown: `index.json` (the list), `pages/` (a lesson's words and drawings), `video/` (drawing code, not films: all 26 letters and
   the six Gon shapes are 140 KB; as films they are 18 MB), `fonts/`. `python3 tools/build_lessons.py …` writes it all. A new letter, shape or stage page = run it again.
+- Math: all 154 stages from Pre-K to 6th grade open a page (`test_fixtures/lesson_math_stages.json` = the stages the pages were written for, by number and name;
+  `test_lessons.js` fails when one has no page, or when the app renames or renumbers one). `tools/lesson_fit.json` = how tight each page is set to print on one
+  sheet, measured in a browser by `tools/lesson_fit.js`. A device downloads the list (about 4 KB) and then only the page that is opened (about 5 KB).
 - A page belongs to cards (`cards: [deck, card, name on the button]`) or to a unit's stage (`unit` = the starter id, `stage`).
 - Mom's Day ▸ 🏡 My day ▸ "Lessons to teach": New today · Missed again · New next time (today's drill is already saved) · Still learning; math 3 days from the stage's start.
 - Leaves: `mastery/<kid>_settings/lessonsOff/<subject>` = true · `mastery/<kid>_settings/lessonsDone/<card id or lesson id>` = ts · `lessonSeen/<kid>/<video id>` = ts.
