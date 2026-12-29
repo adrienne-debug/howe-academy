@@ -30595,7 +30595,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
     if (typeof trlDoc === "function" && typeof trlDressAll === "function") { var mwDoc0 = trlDoc;   // 🐴 a page design: its title page first, then the sheet, dressed like the week's other pages
       trlDoc = function (html, d, ctx) {
-        var M = mwLibNb(ctx), A = M && String(html).indexOf('data-mw-page="1"') >= 0 ? M.aside(html) : null; if (!A || !A.txt.length) return mwDoc0(html, d, ctx);
+        var M = mwLibNb(ctx), A = M && String(html).indexOf('data-mwk-page="1"') >= 0 ? M.aside(html) : null; if (!A || !A.txt.length) return mwDoc0(html, d, ctx);
         var h = mwDoc0(A.html, d, ctx); return M.back(h, A.txt.map(function (x) { return h === A.html ? x : trlDressAll(x, d); }));
       }; }
     if (typeof trlFill === "function") { var mwFill0 = trlFill; trlFill = function (body, d, title, foot) { return /Math practice|Room to work/.test(String(title)) ? body : mwFill0(body, d, title, foot); }; }   // the sheet fills its own room
