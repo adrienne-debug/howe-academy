@@ -3641,8 +3641,9 @@ takes SCI78 out first, so the older science tests still hold the unit as it was.
 - A result saved before the block says "top" with no mark: `plcAt` reads it as the first new rung (the stage it started
   before), and Shapes (whose line named no `ends`) stays "knows it". A result saved from now on carries `x78:1` in the same
   record (the wrap of `plcWrite` adds it; still one targeted set).
-- 7th and 8th graders only: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
-  (`p78GradeStage`). Seen and left alone: the same drop to Money stage 8 happens to a 5th or 6th grader who knows coins.
+- Every grade: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
+  (`p78GradeStage`). First 7th and 8th only; widened 2026-12-28 on her "Yes, fix both" (5th: Money 10, 6th: 13, were 8).
+  Below 7th grade Money is the only unit it changes.
 - A parent's-choice stage is never a placement (`p78Open`, by the stage's name or mark; `plcNextStage` skips one).
 - A NEW 7th–8th STAGE on one of the five units: add a rung to `P78_MORE` and move `last`; test_place78.js fails when a line
   does not ask through the unit's last stage or jumps more than one stage.
