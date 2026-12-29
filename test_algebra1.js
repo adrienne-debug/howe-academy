@@ -16,9 +16,10 @@
 //   9. the fixture, and nothing changes for a child without the class (the Howe children's own notebooks print the same)
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const FX = require("./test_fixtures/algebra1_out.js"), OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
+const FX = require("./test_fixtures/algebra1_out.js");
+const HTML = FX.later(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), "out");   // 🎓 the tree with every later class taken out: this test is about Algebra 1 alone
+const NBSRC = FX.later(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), "nb");
+const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;

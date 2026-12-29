@@ -4821,3 +4821,26 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## ENGVOCAB — 💬 English: vocabulary, a high school class (2026-12-29)
+
+Adrienne 2026-12-29, asked whether the other 17 high school classes should be built the same way as Algebra 1: "Yes, build all 17".
+Built the way ALGEBRA1 is (read that section first).
+
+- **index.html `ENGVOCAB`** (right after `VOCAB78_END`, names `hvc…` / `HVC_…`): unit `english_vocab_class`, title "English: Vocabulary",
+  family words, no gradeStart, 11 stages, one flip deck "English Vocabulary" of 278 cards. Stage 1 is a catch-up on roots and word
+  parts: 30 cards, 24 of them twins of earlier cards (8 from the Word Skills deck, 16 from the Greek & Latin Roots deck), pushed onto
+  `HS_CLASS_REG.twins`. Stages 2–11 are 248 words, none of them a card name in any other unit. A card is the word and its meaning.
+- **course record**: key `english_vocabulary`, subject english, `bundle:"english"` (one of the four English classes; the picker does
+  not read it), usual 9 and 10, after nothing, `needs:[{own:0,stage:1}]` for the catch-up check. The stand-in row "Vocabulary" is gone
+  from `HSC_LIST`.
+- **notebooks.js `NB_ENGVOCAB`** (right after `NB_VOCAB78_END`, names `hvn…` / `HVN_…`): the weekly "English vocabulary" page, pushed onto
+  `HS_CLASS_PAGES`. Three boxes: two kinds from the newest stage, one looking back. Kinds: a the word that fits a sentence, b the closest
+  word, c own sentences, e another form of the word (word stages); d a new word broken into parts, p what a root means, u a new word in a
+  sentence (catch-up). Words already in the teen's drills come first; the stage's next words fill a box that needs more. One 💡 how-to
+  line a box (`HVN_HOW`). No drawing. The guide prints one answer to a line.
+- **The card list** (`HVCDATA_START … HVCDATA_END`) is the same text in both files. A word row is
+  `[word, meaning, close words, example sentence, other form]`; only the first two are on the card.
+- **Shared test change**: `test_fixtures/algebra1_out.js` takes every later class fixture (`hsClass: true` on its exports) out first, and
+  `test_algebra1.js` reads the tree that way. A later class adds `hsClass: true` to its own fixture and edits neither file.
+- Tests: `test_eng_vocab.js`; fixture `test_fixtures/eng_vocab_out.js` (controlChain "2027-01-03d").
