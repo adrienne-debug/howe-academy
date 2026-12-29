@@ -63586,7 +63586,7 @@ function nbtColorSegHtml(kid){
 function nbtColorHeld(v){
   try{
     if(!v||!nbtColorHoldOn(v.kid)||momHere()) return false;
-    const wd=new Date().getDay(); if(wd===0||wd===6||(typeof schoolOffToday==="function"&&schoolOffToday())) return false;
+    const wd=new Date().getDay(); if(wd===0||wd===6||(typeof scheduleBreakToday==="function"&&scheduleBreakToday())||(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek())) return false;   // no school today
     if(typeof nbtBmDayDone==="function"&&nbtBmDayDone(v.kid)) return false;
     const w=nbtBmWhere(v.kid,""); if(w.done) return false;
     if(String(w.wk)!==String(v.wk)) return true;   // an older week is open, and the day's pages are in another one
