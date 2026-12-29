@@ -4843,6 +4843,6 @@ formulas; a how-to is a line on the notebook page; problems are practiced in the
 - The door for a missed problem (NOT built): `gmnBox(stage, kind, seed)` → `{concept:"geometry.s7.a", …}`; `data-gmn`.
 - Tests: `test_geometry.js` (80; works every printed answer out a second time, 754 boxes). Fixture
   `test_fixtures/geometry_out.js`, `hsClass: true` (algebra1_out takes later classes out first), controlChain "2027-01-03b".
-  test_hs_courses ticks "geometry" where it ticked the stand-in.
+  test_hs_courses takes later classes out first (the shared one-line fix), so it still sees the stand-in row.
 - Limits: not seen on a device or on paper; no proofs of geometry theorems to write (reasons of an algebra proof only); no
   constructions with compass and ruler; trigonometry stops at the three ratios as fractions (no calculator work).
