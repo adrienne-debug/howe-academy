@@ -55318,7 +55318,6 @@ function kcTodayHTML(k){
   { const _go=(typeof evGoHTML==="function")?evGoHTML(iso,k):""; if(_go) h+='<div style="padding:12px 12px 0">'+_go+'</div>'; }   // 🚪 EVGO: today's get-out-the-door list(s)
   h+=kcPointsHTML(k);
   h+=kcSchoolHTML(k);
-  if(typeof mwKcHTML==="function") h+=mwKcHTML(k);   // ✏️ MATHWORK: today's math, for a child whose math is on the screen
   if(typeof actHTML==="function") h+=actHTML("kc",k);   // ACTTIME: 🎯 Activity time, after the school cards / the break part
   try{ h+=grKidBoxHTML(k); }catch(e){}   // 🛒 ask Mom to buy something (her pick of kids)
   try{ h+='<div style="padding:0 12px">'+calDaySheetHTML(iso,{breaks:true,coops:true,events:true,meals:true},_calDinnerOf,k,{noWork:true,noClose:true,flat:true,title:"Also today"})+'</div>'; }catch(e){}
@@ -62276,7 +62275,6 @@ function nbtBarRender(){
   nbtTodayRender();   // NBT_TODAY: the list follows every bar repaint (page, day, ink)
   nbtSayTick(v);   // 🔊 NBLADTAB_SAY: a 🔊 beside each number question the child can tap to hear
   if(typeof rsTick==="function") rsTick(v);   // 🪜 READSTEP: the three words over a reading page
-  if(typeof mwTick==="function") mwTick(v);   // ✏️ MATHWORK: the button over the math page
 }
 function nbtTool(t){ if(!nbtView) return; nbtView.tool=t; nbtBarRender(); }
 function nbtTogglePen(){ if(!nbtView) return; nbtView.penOnly=!nbtView.penOnly; nbtBarRender(); }
@@ -77066,6 +77064,10 @@ function mwShow(kid,u,fn){ if(!mwLib()) return fn(); const M=mwLib(), st=mwState
   wrap("v",()=>typeof v34Frontier==="function"&&v34Frontier,f=>{ v34Frontier=f; },o=>function(u,kid,from){ return mwShow(kid,u,()=>o(u,kid,from)); });
   wrap("a",()=>typeof rfTrig==="function"&&rfTrig,f=>{ rfTrig=f; },o=>function(kid,a){ const un=a&&typeof rfUnit==="function"&&rfUnit(a.deck); return mwShow(kid,un&&un.u||null,()=>o(kid,a)); });
   wrap("h",()=>typeof sameHeld==="function"&&sameHeld,f=>{ sameHeld=f; },o=>function(kid){ return mwLib()?mwShow(kid,null,()=>o(kid)):o(kid); });
+  // Customize (under Look back) · Kids' Corner (under the day's school) · the button over the math page on a tablet
+  wrap("b",()=>typeof nbPaperRowHtml==="function"&&nbPaperRowHtml,f=>{ nbPaperRowHtml=f; },o=>function(kid){ return o.apply(this,arguments)+mwRowHtml(kid); });
+  wrap("k",()=>typeof kcSchoolHTML==="function"&&kcSchoolHTML,f=>{ kcSchoolHTML=f; },o=>function(k){ return o.apply(this,arguments)+mwKcHTML(k); });
+  wrap("m",()=>typeof rsTick==="function"&&rsTick,f=>{ rsTick=f; },o=>function(v){ try{ mwTick(v); }catch(e){} return o.apply(this,arguments); });
   // the records and the units as they arrive
   wrap("d",()=>typeof haDecodeMastery==="function"&&haDecodeMastery,f=>{ haDecodeMastery=f; },o=>function(v){ const m=o(v); try{ mwFold(m); mwSoon(); }catch(e){} return m; });
   wrap("i",()=>typeof haDecodeUnits==="function"&&haDecodeUnits,f=>{ haDecodeUnits=f; },o=>function(v){ const m=o(v); try{ mwSoon(); }catch(e){} return m; });
@@ -86547,7 +86549,6 @@ function nbCustomCardHtml(kid,p){
     ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     ((typeof nbShortDaysRowHtml==="function")?nbShortDaysRowHtml(kid):"")+   // 📅 NBSHORTDAYS_WIRE: Practice days (a ⏱ Short practice notebook)
     ((typeof nbPaperRowHtml==="function")?nbPaperRowHtml(kid):"")+   // 🔁 NBPAPER: Look back
-    ((typeof mwRowHtml==="function")?mwRowHtml(kid):"")+   // ✏️ MATHWORK: Math practice
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+

@@ -30565,6 +30565,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   })();
   // LOOKBACK_END
+
   // MATHWORK_START — ✏️ problems to work out live on the Math practice sheet (Adrienne 2026-12-28: "notebooks would have the problems that
   // practice the concepts"; "Yes, build the math"). mathwork.js makes the sheet; index.html MATHWORK hands it over as ctx.mathWork and marks
   // the cards it stands for (mwPaper). Here: the sheet goes in, every day's 📌 strip names it, and the boxes that print a drill card as it
