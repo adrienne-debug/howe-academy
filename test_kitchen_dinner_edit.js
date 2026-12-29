@@ -159,7 +159,7 @@ console.log("\n── a rotation’s day counts as hand-edited afterwards (KITRO
 console.log("\n── 🗓 Plan it on an empty day ──");
 { const W=world({plan:PLAN,tab:"moms-plan"});
   const h=W.sheet("2026-10-30");
-  ok("Mom’s Day: No dinner planned · 🗓 Plan it opens the picker here · “or plan the week ›” keeps the old route", /No dinner planned<\/span><button class="act" style="background:#fff7ed;color:#c2410c" onclick="kitDinPickOpen\('2026-10-30','sheet'\)">🗓 Plan it<\/button><span onclick="mpGoto\('meals'\);kitPickDay\('2026-10-30'\)"[^>]*>or plan the week ›<\/span>/.test(h), h);
+  ok("Mom’s Day: No dinner planned · 🗓 Plan it opens the picker here · “or plan the week ›” keeps the old route", /No dinner planned<\/span><button class="act" style="background:#fff7ed;color:#c2410c" onclick="kitDinPickOpen\('2026-10-30','sheet'\)">🗓 Plan it<\/button><span onclick="(?:if\(typeof ckbPage!=='undefined'\)ckbPage='menu';)?mpGoto\('meals'\);kitPickDay\('2026-10-30'\)"[^>]*>or plan the week ›<\/span>/.test(h), h);
   W.run("kitDinPickOpen('2026-10-30','sheet')");
   const o=W.sheet("2026-10-30");
   ok("tap → the picker opens under the row, no ✕ Clear (nothing to clear)", /kitRotPickQ/.test(o)&&/🍽 Dinner · Fri, Oct 30/.test(o)&&!/kitRotPickClear/.test(o)&&!/now: /.test(o));
@@ -168,7 +168,7 @@ console.log("\n── 🗓 Plan it on an empty day ──");
   const S=world({plan:PLAN});
   ok("Schedule ▸ Calendar: 🗓 Plan it too, without the Meals link (that page is Mom’s Day’s)", /kitDinPickOpen\('2026-10-30','sheet'\)">🗓 Plan it<\/button><\/div>/.test(S.sheet("2026-10-30"))&&!/plan the week/.test(S.sheet("2026-10-30")));
   const B=world({plan:PLAN,tab:"moms-plan",base:true});
-  ok("(base, for the record: Plan it left the sheet for Meals)", /onclick="mpGoto\('meals'\);kitPickDay\('2026-10-30'\)">🗓 Plan it/.test(B.sheet("2026-10-30")));
+  ok("(base, for the record: Plan it left the sheet for Meals)", /onclick="(?:if\(typeof ckbPage!=='undefined'\)ckbPage='menu';)?mpGoto\('meals'\);kitPickDay\('2026-10-30'\)">🗓 Plan it/.test(B.sheet("2026-10-30")));
 }
 
 console.log("\n── Mom’s Day: the Tonight card ──");

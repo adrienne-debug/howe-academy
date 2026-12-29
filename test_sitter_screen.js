@@ -18,7 +18,7 @@ const FX = JSON.parse(read("test_fixtures/living_demo_family.json"));
 
 // ── the control: THIS tree with SITTERSCREEN taken out ──
 const HEAD = (RAW.match(/<script>\/\*SITTERSCREEN\*\/[^\n]*<\/script>\n/) || [""])[0], a0 = RAW.indexOf("// SITTERSCREEN_START"), BLOCK = RAW.slice(a0, RAW.indexOf("// SITTERSCREEN_END", a0));
-let CONTROL = "", once = true; try { CONTROL = require(path.join(__dirname, "test_fixtures", "sitter_screen_out.js")).out(require(path.join(__dirname, "test_fixtures", "home_first_out.js")).out(RAW)); } catch (e) { once = false; CONTROL = RAW; console.log(e.message); }
+let CONTROL = "", once = true; try { CONTROL = require(path.join(__dirname, "test_fixtures", "sitter_screen_out.js")).out(require(path.join(__dirname, "test_fixtures", "console_stays_home_out.js")).out(require(path.join(__dirname, "test_fixtures", "home_first_out.js")).out(RAW))); } catch (e) { once = false; CONTROL = RAW; console.log(e.message); }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "sitter_ctl_")), CTL = path.join(TMP, "index.html"), THIS = path.join(__dirname, "index.html"); fs.writeFileSync(CTL, CONTROL);
 
 console.log("\n── the pieces ──");
@@ -140,7 +140,7 @@ const labels = d => JSON.parse(d.run("JSON.stringify(sitRows(sitS.day,sitterWin(
     ok("a house job is offered, not added", /<option value="j_car">Wash the car/.test(h));
     M.run("sitSit('j_hop','skip')"); M.run("sitSit('j_cage','yes')"); M.run("sitSit('j_trash','')"); M.run("sitSit('j_car','yes')"); await W9.flush(1000);
     ok("each choice writes only that job's own mark", JSON.stringify(W9.writes("devM").slice(n0)) === JSON.stringify(["set household/jobs/j_hop/sit", "set household/jobs/j_cage/sit", "set household/jobs/j_trash/sit", "set household/jobs/j_car/sit"]) && W9.db.get("household/jobs/j_hop/sit") === "skip" && W9.db.get("household/jobs/j_cage/sit") === null && W9.db.get("household/jobs/j_car/sit") === "yes", W9.writes("devM").slice(n0));
-    M.run("sitMark(true)"); ok("This screen stays home marks this device only (no database write)", M.store.getItem(KEY) === "1|||" && W9.writes("devM").length === n0 + 4); M.run("sitMark(false)"); ok("…Undo clears it", M.store.getItem(KEY) === null);
+    M.run("sitMark(true)"); await W9.flush(300); ok("This screen stays home marks this device; the database only hears that one is set (KKSIT)", M.store.getItem(KEY) === "1|||" && JSON.stringify(W9.writes("devM").slice(n0 + 4)) === '["set household/sitter/home"]'); M.run("sitMark(false)"); await W9.flush(300); ok("…Undo clears both", M.store.getItem(KEY) === null && W9.db.get("household/sitter/home") === null);
     M.run("sitS.note='Heat at 68'; sitSit('j_hop','yes')"); await W9.flush(500); ok("house notes typed and not saved are kept by the next tap", W9.db.get("household/sitter/notes") === "Heat at 68" && W9.db.get("household/jobs/j_hop/sit") === null);
     K.run("sitMark(true); sitSit('j_am','skip'); sitPractice(true)"); ok("a kid's device can do none of it", K.store.getItem(KEY) === null && !W9.writes("devK").some(w => /sitter|\/sit$/.test(w)));
     ok("the button is on Mom's animals page only", /if\(mom&&ids\.length&&typeof sitterGo==="function"\)/.test(HJS) && count(HJS, "sitterGo('sitterSheet')") === 1); }

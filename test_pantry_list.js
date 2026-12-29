@@ -20,7 +20,7 @@ const ctx={console,Math,JSON,Object,Array,String,Number,Date,RegExp,parseInt,isN
   grRepaint:()=>{}, mwToast:m=>toasts.push(m), confirm:()=>true, panDel:id=>dels.push(id),
   grMemUpdate:(n,p)=>mem.push([n,p]), grAdd:(t,by,x)=>adds.push([t,by,x]), grFromPantry:id=>adds.push(["mom",id]),
   grIsBasic:n=>/^(salt|water)$/i.test(n),
-  grIngParse:l=>{ const s=String(l).replace(/^[\d\s\/.]+(?:lbs?|tsp|tbsp|cups?)?\s*/i,"").trim(); return s?{name:s}:null; },
+  grIngSplit:l=>String(l).split(/ \+ /), grIngParse:l=>{ const s=String(l).replace(/^[\d\s\/.]+(?:lbs?|tsp|tbsp|cups?)?\s*/i,"").trim(); return s?{name:s}:null; },
   grPanFind:n=>{ const k=Object.keys(ctx.kitPantry).find(id=>String(ctx.kitPantry[id].name).toLowerCase()===String(n).toLowerCase()); return k?{pid:k,how:"exact"}:null; },
   kitPantry:{}, kitMeals:{}, kitPlan:{}, kitStaples:{}};
 vm.createContext(ctx);
