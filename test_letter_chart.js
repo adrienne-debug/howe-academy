@@ -23,5 +23,6 @@ const a = IDX.indexOf("function mastLetterVis"), src = IDX.slice(a, IDX.indexOf(
 const vis = new Function("_lpEnsureFont", src + ";return mastLetterVis;")(() => {});
 ok("…and it draws that letter alone, in the handwriting font, with no sound question", /NoTears/.test(vis("D", "Letters")) && /220px/.test(vis("D", "Letters")) && />D<\/span>$/.test(vis("D", "Letters")), vis("D", "Letters"));
 ok("a word in a Letters deck still draws as before", !/^[A-Z]$/.test("Aa") && IDX.includes('const _lf=cat==="Letters"?"font-family:\'Fraunces\',serif;":""'));
+{ const was = require("./test_fixtures/letter_chart_out.js").nb(SRC); ok("only the directions changed in notebooks.js (the older pages can be compared)", !/LETTERCHART/.test(was) && /G: "magic C · little line up · stop"/.test(was)); }
 ok("no 🔀 in the block", !B.includes("\u{1F500}"));
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

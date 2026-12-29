@@ -11,7 +11,7 @@
 //   • no kid or family names in the new code
 // If a notebook is changed ON PURPOSE later, refresh the snapshots: node test_prek_notebook_levels.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const src = require("./test_fixtures/el_room_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ ELROOM (2026-12-28, test_el_room.js) lets the writing lines on the 4th-grade daily page grow; taken out first, so these snapshots stay about this test's own change
+const src = require("./test_fixtures/el_room_out.js").nb(require("./test_fixtures/letter_chart_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));   // ✍️ LETTERCHART (2026-12-28, test_letter_chart.js) rewords the big-letter directions · ELROOM (2026-12-28, test_el_room.js) lets the writing lines on the 4th-grade daily page grow; taken out first, so these snapshots stay about this test's own change
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const SP_STAGES = new Function(html.slice(html.indexOf("const SP_STAGES=["), html.indexOf("function _spDecks()")) + "; return SP_STAGES;")();   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 global.window = {};
