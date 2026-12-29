@@ -66,10 +66,9 @@ function lsnSeen(kid,vid){
   return "wait";
 }
 function lsnMarkSeen(kid,vid){ lsnLocal(kid+"|"+vid); if(lsnSeenDb[kid]&&lsnSeenDb[kid]!=="wait") lsnSeenDb[kid][vid]=Date.now(); if(!lsnDry()){ try{ const p=db.ref("lessonSeen/"+kid+"/"+vid).set(Date.now()); if(p&&p.catch) p.catch(function(){}); }catch(e){} } }
-function lsnDay(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 // Should this card's video start by itself now? "new" | "again" | "" | "wait"
 function lsnAuto(C,v){
-  if(C.look){ const n=lsnMisses(C.kid,C.it); return n>=LSN_AGAIN&&n%LSN_AGAIN===0&&!lsnLocal()[C.kid+"|"+v.id+"|"+lsnDay()]?"again":""; }
+  if(C.look){ const n=lsnMisses(C.kid,C.it); return n>=LSN_AGAIN&&n%LSN_AGAIN===0&&lsnIso(lsnLocal()[C.kid+"|"+v.id+"|again"]||0)!==lsnIso(Date.now())?"again":""; }
   if(C.it.status!=="introduction"||C.it.tally_dots>0) return "";
   if(!mastLogMode&&momHereCards()) return "";   // Mom looking through the cards: the child's one first time is not used up
   try{ if(mastLogMode&&mastLogScores[C.it.id]) return ""; }catch(e){}
@@ -123,7 +122,7 @@ function lsnStart(C,v,key,why){
   host.appendChild(el); lsnMark(host,true);
   const cv=el.querySelector("canvas"), css=Math.max(120,Math.min(480,el.clientWidth,el.clientHeight-58)), px=Math.round(Math.min(720,css*Math.min(2,window.devicePixelRatio||1)));
   cv.width=cv.height=px; cv.style.width=cv.style.height=css+"px";
-  if(why==="new") lsnMarkSeen(C.kid,v.id); else if(why==="again") lsnLocal(C.kid+"|"+v.id+"|"+lsnDay());
+  if(why==="new") lsnMarkSeen(C.kid,v.id); else if(why==="again") lsnLocal(C.kid+"|"+v.id+"|again");
   lsnPlay={key:key,vid:v.id,kid:C.kid,el:el,cv:cv,cx:cv.getContext("2d"),px:px,t:0,last:0,shown:-1,draw:D.draw,end:D.end,spare:null,ms:0,n:0};
   lsnTick(performance.now()); 
 }

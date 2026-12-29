@@ -77,6 +77,7 @@ console.log("4. when a video starts by itself");
   ok("Mom only looking through does not use it up; in her Log, and on Kids' Corner, it plays", world().auto("d") === "" && world({ kids: true }).auto("d") === "new" && world({ log: true }).auto("d") === "new");
   ok("the second look: at 2 misses, 4, 6; not at 0, 1, 3", [0, 1, 2, 3, 4, 5, 6].map(n => world({ miss: { b: n } }).auto("b", true) ? 1 : 0).join("") === "0010101");
   ok("…counting the ✗ just given in this drill", world({ miss: { b: 1 }, log: true, scores: { b: "m" } }).auto("b", true) === "again");
+  { const w = world({ miss: { b: 2 } }), a = w.auto("b", true); w.run("lsnLocal('june|letter-B|again')"); ok("…once a day for a card", a === "again" && w.auto("b", true) === ""); }
   ok("no video for a card without one, or a hidden subject", world().run("lsnVideo('june',{subject:'Shapes',prompt:'Circle'})") === null && world({ set: { lessonsOff: { Letters: true } } }).run("lsnVideo('june',{subject:'Letters',prompt:'D'})") === null);
 }
 
