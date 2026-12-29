@@ -355,7 +355,7 @@
       .map(function (u) { return { emoji: u.emoji || "📘", label: u.title || "Unit Study", unit: true }; });
   }
   // Everything assigned to this weekday — extra pages and unit inserts in one strip.
-  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []).concat(ctx && ctx.mathWork && (ctx.mathWork.live || Object.keys(ctx.mathWork.days || {}).length) ? [{ emoji: "✏️", label: "Math practice", unit: true }] : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
+  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
   // Compact themed "work on these today" strip for a daily page ("" when nothing assigned).
   function xpStrip(pages, accent, bg, ink) {
     if (!pages || !pages.length) return "";
@@ -472,7 +472,7 @@
   // Pages are found by the tags of NBT_TODAY; a build that did not ask for tags gets them taken back off, so paper is unchanged
   // apart from the pages that wait and the 📌 strip. Nothing here reads or writes saved data (test_page_turns.js).
   var PT_REF = { "My week": 1, "Week overview": 1, "Cover": 1, "My notebook": 1 };
-  var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1, "Math practice": 1 };
+  var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1 };
   var PT_EVERY = { "Number thinking": 1, "Spelling": 1 };   // these move a saved place forward when they print: never left out
   function ptPlain(name) { return String(name == null ? "" : name).replace(/&amp;/g, "&").replace(/^[^A-Za-z0-9]+/, "").trim(); }
   function ptOn(ctx) { var P = ctx && ctx.pageTurns, n = P ? parseInt(P.perDay, 10) : NaN; return (P && P.on === true && n >= 1) ? Math.min(n, 12) : 0; }
@@ -26908,7 +26908,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var ltmPool = function (ctx) {
       var seen = {}, out = [];
       ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).forEach(function (it, i) {
-        if (!it || it.status === "parked" || it.mwPaper) return;   // ✏️ MATHWORK: a problem to work out is on the Math practice page
+        if (!it || it.status === "parked") return;
         var deck = String(it.subject || "").trim(), q = String(it.prompt == null ? "" : it.prompt).trim(), a = String(it.answer == null ? "" : it.answer).trim();
         if (LTM_DECKS.indexOf(deck) < 0 || !q || !a || q.length > 110 || LTM_PICTURE.test(q) || seen[deck + "\u0001" + q]) return;
         seen[deck + "\u0001" + q] = 1;
@@ -28129,11 +28129,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
     if (typeof pskAppend === "function") out = pskAppend(kid, ctx, out);   // 🗓️ PLANPATH: the Planning path pages (and its parent page), when it is on for this kid
-    if (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork) out = window.HoweMathWork.append(kid, ctx, out, function (h, d, nm) { return nbTag(ctx, h, d, nm); });   // ✏️ MATHWORK (mathwork.js): the Math practice sheet and its answers
     if (typeof mypAppend === "function") out = mypAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out, and the paper goes in day order (before the binding margin: that one counts fronts and backs)
-    if (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork && (!ctx.nbPageTags || ctx.nbDayOrder)) out = window.HoweMathWork.place(out);   // ✏️ MATHWORK: one sheet of paper of its own, near the front
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
     }
@@ -30043,7 +30041,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var rm = parseInt(it.recentMiss, 10) || 0, dc = parseInt(it.drop_count, 10) || 0;
     return (rm > 0 || (dc > 0 && !MB_SLOW[String(it.tier || "")])) ? rm * 3 + dc * 2 : 0;
   }
-  function mbItems(ctx) { return (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems.filter(function (it) { return !(it && it.mwPaper); }) : []; }   // ✏️ MATHWORK: its misses come back on the Math practice page
+  function mbItems(ctx) { return (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []; }
   function mbAny(ctx) { return mbItems(ctx).some(function (it) { return mbScore(it) > 0; }); }
   function mbNum(wn) { return parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1; }
   function mbS(it) { return String((it && it.subject) || "").trim(); }
@@ -30567,6 +30565,27 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   })();
   // LOOKBACK_END
+  // MATHWORK_START — ✏️ problems to work out live on the Math practice sheet (Adrienne 2026-12-28: "notebooks would have the problems that
+  // practice the concepts"; "Yes, build the math"). mathwork.js makes the sheet; index.html MATHWORK hands it over as ctx.mathWork and marks
+  // the cards it stands for (mwPaper). Here: the sheet goes in, every day's 📌 strip names it, and the boxes that print a drill card as it
+  // is leave those cards out. No ctx.mathWork and no such card → every notebook byte for byte as before (test_mathwork_nb.js).
+  if (typeof ptTrim === "function") {
+    PT_QUICK["Math practice"] = 1;   // a part of every day, so it takes no day of its own
+    var mwLibNb = function (ctx) { return (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork) || null; }, mwTrim0 = ptTrim, mwDay0 = pagesForDay;
+    ptTrim = function (ctx, out) {
+      var M = mwLibNb(ctx), paper = ctx && (!ctx.nbPageTags || ctx.nbDayOrder);
+      if (M) out = M.append(ctx.mathWork.kid, ctx, out, function (h, d, n) { return nbTag((ctx._ptMark || ctx.nbPageTags) ? Object.assign({}, ctx, { nbPageTags: true }) : ctx, h, d, n); });
+      out = mwTrim0(ctx, out); return M && paper ? M.place(out) : out;
+    };
+    pagesForDay = function (ctx, kid, day, list) {
+      var out = mwDay0(ctx, kid, day, list), m = ctx && ctx.mathWork;
+      return m && (m.live || Object.keys(m.days || {}).length) ? out.concat([{ emoji: "✏️", label: "Math practice", unit: true }]) : out;
+    };
+    var mwLess = function (ctx) { var L = ctx && Array.isArray(ctx.masteryItems) ? ctx.masteryItems : null; return L && L.some(function (it) { return it && it.mwPaper; }) ? Object.assign({}, ctx, { masteryItems: L.filter(function (it) { return !(it && it.mwPaper); }) }) : ctx; };
+    if (typeof mbItems === "function") { var mwItems0 = mbItems; mbItems = function (ctx) { return mwItems0(mwLess(ctx)); }; }
+    if (typeof ltmPool === "function") { var mwPool0 = ltmPool; ltmPool = function (ctx) { return mwPool0(mwLess(ctx)); }; }
+  }
+  // MATHWORK_END
 
   // NBTRAIL_START — 🐴 Trail, the first page design made for one child (Adrienne 2026-12-28: "Why do the ready-made notebooks look
   // nothing as good as like my kids' notebooks?"; "I would like it to feel like each notebook is custom made for a child and made
