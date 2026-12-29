@@ -8076,6 +8076,465 @@
   HS_CLASS_PAGES.push({ name: "Algebra 1", week: function (c, wn) { return a1nWeek(c, wn); }, page: function (o, w) { return a1nLbPage(o, w); }, guide: function (w) { return a1nLbGuide(w); } });
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Algebra 1"] = "🧮";   // its picture on the day menu
   // NB_ALGEBRA1_END
+  // NB_TESTPRAC_START — 🎯 the weekly "Test practice" page of the high school class in the style of the PSAT, the SAT and the
+  // ACT (Adrienne 2026-12-29, to building the other 17 high school classes the way Algebra 1 is built: "Yes, build all 17";
+  // her rule for every class 2026-12-29, "Yes, move those 38": the drills hold only what is memorized, and problems and how-to
+  // are practiced in the notebook; her rule 2026-12-18: everything on a notebook page comes from a unit that is on for the
+  // child, and the notebook does not run ahead of the drill). The class is index.html TESTPRAC: its cards are facts, rules and
+  // formulas only. This page is where they are used: multiple choice questions in the tests' style, only from the stages the
+  // teen holds a card of (hstnStage reads a card's stage off the class's own card list, the same text as in index.html). Up to
+  // three boxes: both kinds of box from the newest stage, then one that looks back at an earlier stage, each in its turn.
+  // WHERE THE QUESTIONS COME FROM: every one was written for this class, and none is copied from a real test. The math, the
+  // pacing and score sums, and the science tables are made new each week from the week's seed, and every answer is worked out
+  // here from the same numbers. The wording questions (72) and the reading passages (12, with 24 questions) are a written
+  // bank that a box takes in turn, so they come round again after some weeks. The parent guide has every answer on a line of
+  // its own, with the reason. No card of the class → null and no page: every notebook prints exactly as before, and none of
+  // the Howe children's own notebooks has it. Lincoln's and Ellis's own test banks and daily boxes are other code and are not
+  // read or changed here. A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once); the
+  // door is ready: each box carries its concept (data-hstn="testprac.s6.a") and hstnBox(stage, kind, seed) makes a fresh box
+  // of that same concept. Writes nothing. More: NOTES_app_blocks.md § TESTPRAC.
+  // HSTPDATA_START — the class's cards by stage (the same text in index.html TESTPRAC and notebooks.js NB_TESTPRAC; test_test_practice.js holds the two together).
+  // A card is [front, back]. Every front is this class's own: no earlier unit and no other class has a card of that name.
+  var HSTP_DECK = "Test Practice";
+  var HSTP_STAGES = [
+    { n: 1, label: "Know the tests", fams: [
+      ["The three tests", [["What is the SAT?", "A college entrance test with two sections: Reading and Writing, then Math"], ["What is the ACT?", "A college entrance test with English, Math and Reading sections, plus Science and Writing sections you may add"], ["What is the PSAT?", "A practice test for the SAT, built the same way and scored a little lower, taken in 10th or 11th grade"], ["Which year of the PSAT counts for National Merit scholarships?", "The one taken in 11th grade"], ["Do colleges prefer the SAT or the ACT?", "Neither: a college that asks for a score takes either one"]]],
+      ["How the SAT works", [["How long is the SAT?", "2 hours and 14 minutes of testing, with a 10 minute break between the two sections"], ["How many questions are on the SAT?", "98: 54 in Reading and Writing and 44 in Math"], ["How is each SAT section split?", "Into two timed modules: 32 minutes each in Reading and Writing, 35 minutes each in Math"], ["What does it mean that the SAT is adaptive?", "How you do on the first module of a section decides whether its second module is harder or easier"], ["What is the score range of the SAT?", "400 to 1600: each of the two sections is scored 200 to 800"], ["What is the score range of the PSAT in 10th and 11th grade?", "320 to 1520: each of the two sections is scored 160 to 760"], ["Can you use a calculator on SAT Math?", "Yes, on every question: a graphing calculator is built into the test, and you may bring your own"], ["Does the SAT give you the geometry formulas?", "Yes: a reference sheet with area, volume and right triangle facts is built into the Math section"], ["What are the four kinds of SAT Reading and Writing question?", "Information and ideas, craft and structure, expression of ideas, and standard English conventions"], ["What are the four areas of SAT Math?", "Algebra, advanced math, problem solving and data analysis, and geometry and trigonometry"]]],
+      ["How the ACT works", [["How many questions and minutes is ACT English?", "50 questions in 35 minutes"], ["How many questions and minutes is ACT Math?", "45 questions in 50 minutes"], ["How many questions and minutes is ACT Reading?", "36 questions in 40 minutes"], ["How many questions and minutes is ACT Science?", "40 questions in 40 minutes, and you choose whether to take it"], ["What is the score range of the ACT?", "1 to 36, for each section and for the composite"], ["What is the ACT composite score?", "The average of the English, Math and Reading scores, rounded to the nearest whole number"], ["Does the ACT give you a formula sheet?", "No: the math formulas must be known by heart"]]],
+      ["Scores", [["Is there a penalty for a wrong answer on the SAT or the ACT?", "No: a wrong answer and a blank count the same, so answer every question"], ["What does the percentile of a score tell you?", "The percent of test takers who scored at or below that score"], ["What is a superscore?", "Your best section scores from different test dates, put together into one score"], ["What does test-optional mean?", "The college lets you decide whether to send a test score"]]]
+    ] },
+    { n: 2, label: "Sentences and punctuation", fams: [
+      ["Whole sentences", [["Test grammar: What is a comma splice?", "Two complete sentences joined by a comma alone: always wrong on the tests"], ["Test grammar: Which marks can stand between two complete sentences?", "A period, a semicolon, or a comma with a joining word such as and, but or so"], ["Test grammar: What are the FANBOYS?", "The seven joining words: for, and, nor, but, or, yet, so"], ["Test grammar: What must be on both sides of a semicolon?", "A complete sentence"], ["Test grammar: What must come before a colon?", "A complete sentence: what follows can be a list, an explanation or a quotation"], ["Test grammar: Is a group of words that begins with because or when a sentence by itself?", "No: it must be joined to a complete sentence"]]],
+      ["Commas and dashes", [["Test grammar: What do two commas or two dashes around a phrase tell you?", "The phrase is extra information: the sentence must still be whole with it taken out"], ["Test grammar: Can extra information open with a comma and close with a dash?", "No: the two marks must match"], ["Test grammar: Does a clause that begins with that get commas around it?", "No: it is information the sentence needs"], ["Test grammar: Where does the comma go when a sentence opens with a when, because or although clause?", "After the clause: When the bell rang, we left"], ["Test grammar: Does a single comma ever go between a subject and its verb?", "No, never"], ["Test grammar: What mark goes after however when it joins two complete sentences?", "A comma after it, and a semicolon or a period before it"]]],
+      ["Apostrophes", [["Test grammar: Which shows belonging, its or it's?", "its: it's always means it is or it has"], ["Test grammar: Which shows belonging, their, there or they're?", "their: there is a place, and they're means they are"], ["Test grammar: Which shows belonging, whose or who's?", "whose: who's means who is or who has"], ["Test grammar: Where does the apostrophe go for one owner?", "Before the s: the dog's bowl"], ["Test grammar: Where does the apostrophe go for owners whose name already ends in s?", "After the s: the dogs' bowls"], ["Test grammar: Does a plain plural take an apostrophe?", "No: two bakeries, three dogs"]]]
+    ] },
+    { n: 3, label: "Grammar and usage", fams: [
+      ["Subjects and verbs", [["Test grammar: What must a verb agree with?", "Its subject, in number: one thing takes a singular verb"], ["Test grammar: When words come between the subject and the verb, what does the verb agree with?", "Still the subject: The box of nails is heavy"], ["Test grammar: Are each, every one and neither singular or plural?", "Singular: Each of the boys has a ticket"], ["Test grammar: With neither and nor, which subject does the verb agree with?", "The one closer to the verb"], ["Test grammar: Is a group word such as team or family singular or plural?", "Singular: The team is ready"], ["Test grammar: What stays the same through a paragraph unless the time changes?", "The verb tense"]]],
+      ["Pronouns", [["Test grammar: What must a pronoun agree with?", "The noun it stands for, in number"], ["Test grammar: When is it I, and when is it me?", "I for a subject, me for an object: take the other person out and listen"], ["Test grammar: When is it who, and when is it whom?", "Who does the action, like he. Whom receives it, like him"], ["Test grammar: What does a pronoun need to be clear?", "One noun it can plainly stand for: if it could be two, name the noun"]]],
+      ["Describing and comparing", [["Test grammar: What must come right after an opening describing phrase?", "The person or thing it describes"], ["Test grammar: What is a dangling modifier?", "An opening phrase whose doer is not the subject that follows the comma"], ["Test grammar: What is parallel structure?", "Items in a list or a pair written in the same form: to run, to swim and to bike"], ["Test grammar: Which words compare two things, and which compare three or more?", "More or -er for two. Most or -est for three or more"], ["Test grammar: What must be compared with what?", "Like with like: her score with his score, not her score with him"]]],
+      ["Word pairs", [["Test grammar: When is it fewer, and when is it less?", "Fewer for things you can count. Less for an amount"], ["Test grammar: When is it affect, and when is it effect?", "Affect is usually the verb. Effect is usually the noun"], ["Test grammar: When is it than, and when is it then?", "Than compares. Then tells when"], ["Test grammar: Which is right, could have or could of?", "Could have: could of is never right"], ["Test grammar: Which word pairs must be kept whole?", "Either with or, neither with nor, not only with but also, both with and"]]]
+    ] },
+    { n: 4, label: "Wording and transitions", fams: [
+      ["Transitions", [["Test wording: What is a transition?", "A word or phrase that shows how one idea connects to the next"], ["Test wording: Which transitions show a contrast?", "However, but, yet, still, nevertheless, in contrast, on the other hand"], ["Test wording: Which transitions show a cause and its result?", "Therefore, thus, so, as a result, consequently"], ["Test wording: Which transitions add a point of the same kind?", "Also, in addition, furthermore, moreover, similarly, likewise"], ["Test wording: Which transitions bring in an example?", "For example, for instance, specifically"], ["Test wording: Which transitions show order in time?", "First, next, then, later, meanwhile, finally"]]],
+      ["Short and exact", [["Test wording: What does concise mean?", "Said in the fewest words that keep the full meaning"], ["Test wording: What is redundancy?", "Saying the same thing twice, like annual and every year together"], ["Test wording: When every choice is good grammar, which one does the test want?", "The shortest one that keeps the full meaning"], ["Test wording: What is precise wording?", "The word that says exactly what is meant, not a vague or near-miss word"], ["Test wording: What is formal tone?", "Wording that fits school and published writing: no slang and no chatty phrases"], ["Test wording: What should a sentence added to a paragraph do?", "Support the main point of the paragraph: if it wanders off the point, leave it out"], ["Test wording: What does a words in context question ask?", "The meaning a word has in this sentence, which may not be its most common meaning"]]]
+    ] },
+    { n: 5, label: "Reading", fams: [
+      ["Kinds of question", [["Test reading: What does a main idea question ask?", "What the whole passage is mostly about, not one detail of it"], ["Test reading: What does a detail question ask?", "Something stated right in the passage: find the line and read it again"], ["Test reading: What does an inference question ask?", "What must be true from the passage, though it is not said outright"], ["Test reading: What does a purpose question ask?", "Why the writer wrote a part: to explain, to argue, to describe or to give an example"], ["Test reading: What does a command of evidence question ask?", "Which quotation or which data best supports a claim"], ["Test reading: What does a text structure question ask?", "How the passage is built: problem and solution, cause and effect, compare and contrast, or time order"], ["Test reading: What is a paired passage?", "Two short texts on one subject, with questions on how they agree or differ"]]],
+      ["Right and wrong answers", [["Test reading: Where must the proof for an answer be?", "In the passage itself, not in what you already know"], ["Test reading: What is an answer that is too broad?", "One that claims more than the passage says"], ["Test reading: What is an answer that is out of scope?", "One that brings in something the passage never mentions"], ["Test reading: What is an extreme answer?", "One with a word like always, never, all or only that the passage does not back up"], ["Test reading: What is the central claim of an argument?", "The main point the writer wants you to accept"]]]
+    ] },
+    { n: 6, label: "Math: algebra and word problems", fams: [
+      ["Words into math", [["Test math: In a word problem, which sign does the word is stand for?", "The equals sign"], ["Test math: After a fraction or a percent, what does the word of mean?", "Times"], ["Test math: What does per mean?", "For each: it names a rate"], ["Test math: Which sign means at least?", "≥: greater than or equal to"], ["Test math: Which sign means at most?", "≤: less than or equal to"], ["Test math: How is 5 less than x written?", "x − 5: the order turns around"]]],
+      ["Lines in stories", [["Test math: In a story written as y = mx + b, what is b?", "The starting amount or the one-time fee"], ["Test math: In a story written as y = mx + b, what is m?", "The rate: how much is added for each one more"], ["Test math: What is the formula for distance traveled?", "Distance = rate × time"]]],
+      ["Test words", [["Test math: What is a student-produced response?", "A math question with no choices: you enter your own answer"], ["Test math: What is backsolving?", "Trying the answer choices in the problem to see which one works"], ["Test math: What does in terms of x mean?", "The answer is an expression with x in it, not a number"]]]
+    ] },
+    { n: 7, label: "Math: percents, ratios and data", fams: [
+      ["Percents and ratios", [["Test math: What is the formula for percent change?", "The change divided by the original amount, times 100"], ["Test math: What do you multiply by to raise an amount by 20 percent?", "1.2"], ["Test math: What do you multiply by to lower an amount by 20 percent?", "0.8"], ["Test math: What is a proportion?", "Two ratios set equal: solve it by cross multiplying"], ["Test math: What is a unit rate?", "The amount for one: miles for each hour, dollars for each pound"]]],
+      ["Data", [["Test math: What must you do before you find a median?", "Put the numbers in order"], ["Test math: What does an outlier do to the mean and to the median?", "It pulls the mean toward it. The median hardly moves"], ["Test math: What does standard deviation measure?", "Spread: it is bigger when the numbers lie farther from the mean"], ["Test math: What is the probability of an event?", "The number of ways it can happen divided by the number of all outcomes"], ["Test math: What does a line of best fit show?", "The trend of the points in a scatter plot: use it to predict"], ["Test math: What is a margin of error?", "How far a survey result may be from the true value for the whole group"], ["Test math: When can a survey result be said of a whole group?", "When the people asked were picked at random from that group"]]]
+    ] },
+    { n: 8, label: "Math: geometry and formulas to know", fams: [
+      ["Circles and solids", [["Test math: What is the formula for the area of a circle?", "A = πr²"], ["Test math: What is the formula for the circumference of a circle?", "C = 2πr, the same as π times the diameter"], ["Test math: How many degrees are in a full circle?", "360"], ["Test math: What is the formula for the volume of a box?", "V = length × width × height"], ["Test math: What is the formula for the volume of a cylinder?", "V = πr²h"], ["Test math: What is the equation of a circle on a grid?", "(x − h)² + (y − k)² = r², with the center at (h, k) and radius r"]]],
+      ["Triangles", [["Test math: What is the formula for the area of a triangle?", "A = ½ × base × height"], ["Test math: What do the three angles of a triangle add up to?", "180 degrees"], ["Test math: What does the Pythagorean theorem say?", "a² + b² = c² for a right triangle, where c is the longest side"], ["Test math: What are the sides of a 45-45-90 triangle?", "x, x and x√2"], ["Test math: What are the sides of a 30-60-90 triangle?", "x, x√3 and 2x: the shortest side is across from the 30 degree angle"], ["Test math: What are two whole number right triangles to know on sight?", "3, 4, 5 and 5, 12, 13"], ["Test math: What does SOHCAHTOA stand for?", "Sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, tangent is opposite over adjacent"]]],
+      ["On the grid", [["Test math: What is the midpoint formula?", "Average the two x values and average the two y values"], ["Test math: What is the formula for the distance between two points?", "d = √((x₂ − x₁)² + (y₂ − y₁)²)"], ["Test math: What is the formula for slope from two points?", "m = (y₂ − y₁) ÷ (x₂ − x₁)"], ["Test math: What formula solves any quadratic equation?", "The quadratic formula: x = (−b ± √(b² − 4ac)) ÷ (2a)"]]]
+    ] },
+    { n: 9, label: "Science charts and experiments", fams: [
+      ["Experiments", [["Test science: What is the independent variable of an experiment?", "The one thing the scientist changes on purpose"], ["Test science: What is the dependent variable of an experiment?", "What is measured to see the result"], ["Test science: What is a control group?", "The group that gets no treatment, kept for comparing"], ["Test science: What is a constant in an experiment?", "Something kept the same for every group, so the test is fair"], ["Test science: What is a hypothesis?", "A claim that an experiment can test"]]],
+      ["Reading data", [["Test science: What is a direct relationship?", "As one amount goes up, the other goes up too"], ["Test science: What is an inverse relationship?", "As one amount goes up, the other goes down"], ["Test science: What does it mean to interpolate?", "To estimate a value between two measured points"], ["Test science: What does it mean to extrapolate?", "To estimate a value past the measured points by following the trend"], ["Test science: Which axis usually shows the independent variable?", "The x-axis, along the bottom"], ["Test science: What does the legend of a graph tell you?", "Which line or bar stands for which group"]]],
+      ["The ACT Science section", [["Test science: What are the three kinds of ACT Science passage?", "Data representation, research summaries and conflicting viewpoints"], ["Test science: What is a conflicting viewpoints passage?", "Two or more scientists explain the same thing in different ways, and you compare their claims"], ["Test science: Does ACT Science mostly test science facts or reading data?", "Reading data: nearly every answer is in the charts, tables and passages"]]]
+    ] },
+    { n: 10, label: "Timed practice and test day", fams: [
+      ["Practice words", [["What is pacing on a test?", "Spreading your time so that you reach every question"], ["What is process of elimination?", "Crossing out the choices that cannot be right, then choosing from what is left"], ["What is a distractor?", "A wrong choice written to look right, often the answer to a common mistake"], ["What does it mean to flag a question?", "To mark it so that you can come back to it before time runs out"], ["What is a full-length practice test?", "A whole test taken in one sitting with a timer, the way test day will go"], ["What is a baseline score?", "The score on your first practice test, before any studying: growth is measured from it"], ["What is a target score?", "The score you are aiming for, set from the colleges or scholarships you have in mind"], ["What is an error log?", "A list of the questions you missed, why you missed each one, and the rule that fixes it"], ["What is a careless error?", "A miss on something you know: a misread question, a dropped sign, an answer marked in the wrong place"], ["What is the name of the app the SAT and the PSAT are taken in?", "Bluebook"]]]
+    ] }
+  ];
+  // HSTPDATA_END
+  // which stage of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts.
+  var HSTN_AT = null;
+  function hstnStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== HSTP_DECK) return 0;
+    if (!HSTN_AT) { HSTN_AT = {}; HSTP_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { HSTN_AT[c[0]] = st.n; }); }); }); }
+    return HSTN_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a stage's kinds of box, in the order they take turns
+  var HSTN_VARS = { 1: ["a", "b"], 2: ["a", "b"], 3: ["a", "b"], 4: ["a", "b"], 5: ["a", "b"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b"], 9: ["a", "b"], 10: ["a", "b"] };
+  // THE WORDING QUESTIONS, written for this class (none is from a real test). One row = [the sentence with its blank, the
+  // right choice, three wrong choices, the reason the grown-up reads]. By box kind (stage.kind); a box takes four in turn.
+  var HSTN_BANK = {
+    "2.a": [
+      ["The trail was steep _____ reached the top by noon.", ", but we", ", we", "we", "; but, we", "a comma with but joins two complete sentences"],
+      ["Maya packed three things _____ a map, a compass and a flashlight.", "for the hike:", "for the hike;", "for the hike, they were:", "for the: hike", "a colon after a complete sentence brings in a list"],
+      ["The museum opens at _____ the first tour starts at ten.", "nine;", "nine,", "nine", "nine; and", "a semicolon joins two complete sentences"],
+      ["Dr. Reyes _____ has studied bees for twenty years.", ", who teaches at the college,", ", who teaches at the college", "who teaches at the college,", "; who teaches at the college,", "extra information takes a comma on both sides"],
+      ["When the rain finally _____ ran out to see the creek.", "stopped, the children", "stopped the children", "stopped; the children", "stopped. The children", "a comma follows an opening when clause, which is not a sentence by itself"],
+      ["The bridge _____ was closed for repairs all summer.", "that crosses the river", ", that crosses the river,", "that crosses the river,", ", that crosses the river", "a that clause is needed information: no commas"],
+      ["The old clock tower _____ still keeps perfect time.", "\u2014 built in 1890 \u2014", "\u2014 built in 1890,", ", built in 1890 \u2014", "built in 1890,", "the two marks around extra information must match"],
+      ["Jonah wanted to stay _____ his ride was leaving.", "longer; however,", "longer, however,", "longer however,", "longer, however", "however between two complete sentences takes a semicolon before it and a comma after it"],
+      ["The bakery sells _____ on Saturdays.", "bread, muffins and pies", "bread, muffins, and, pies", "bread muffins and pies", "bread; muffins and pies", "commas separate the items of a list, with none after and"],
+      ["My grandmother grew up in a small _____ she moved to the city at eighteen.", "town. Then", "town, then", "town then", "town, then,", "two complete sentences need a period or a semicolon: then is not a joining word"],
+      ["The experiment had one clear _____ plants grew faster under blue light.", "result:", "result,", "result", "result; that", "a colon after a complete sentence brings in the explanation"],
+      ["Because the bus was _____ missed the opening song.", "late, we", "late. We", "late; we", "late we", "a because clause is not a sentence by itself: a comma joins it to one"]
+    ],
+    "2.b": [
+      ["The dog wagged _____ tail when the door opened.", "its", "it's", "its'", "their", "its shows belonging: it's means it is"],
+      ["Both _____ coats were hanging by the door.", "boys'", "boy's", "boys", "boys's", "two owners whose name ends in s: the apostrophe goes after the s"],
+      ["_____ going to be a long drive, so bring a book.", "It's", "Its", "Its'", "It", "It's means it is"],
+      ["The players left _____ bags on the bus.", "their", "there", "they're", "its", "their shows belonging, and players is plural"],
+      ["Do you know _____ jacket this is?", "whose", "who's", "whos", "who", "whose shows belonging: who's means who is"],
+      ["That one _____ nest is high in the oak tree.", "bird's", "birds", "birds'", "bird", "one owner: the apostrophe goes before the s"],
+      ["_____ planning to meet us at the library after lunch.", "They're", "Their", "There", "Theyre", "They're means they are"],
+      ["The two _____ are both on Main Street.", "bakeries", "bakery's", "bakeries'", "bakerie's", "a plain plural takes no apostrophe"],
+      ["The _____ meeting ran late, so all the teachers missed lunch.", "teachers'", "teacher's", "teachers", "teachers's", "all the teachers own the meeting: the apostrophe goes after the s"],
+      ["The company changed _____ logo last year.", "its", "their", "it's", "its'", "a company is one thing: its"],
+      ["_____ turn is it to wash the dishes?", "Whose", "Who's", "Whos'", "Who", "Whose shows belonging"],
+      ["The three _____ toys were all over the floor.", "children's", "childrens'", "childrens", "children", "children is already plural: add an apostrophe and s"]
+    ],
+    "3.a": [
+      ["The box of old letters _____ on the top shelf.", "sits", "sit", "are sitting", "have sat", "the subject is box, which is singular"],
+      ["Each of the runners _____ a number on the back.", "wears", "wear", "are wearing", "have worn", "each is singular"],
+      ["Neither the coach nor the players _____ ready to quit.", "are", "is", "was", "has been", "with neither and nor the verb agrees with the closer subject, players"],
+      ["The team _____ its first game on Friday.", "plays", "play", "are playing", "have played", "a team is one group: singular"],
+      ["Every one of the cookies _____ gone by noon.", "was", "were", "are", "have been", "every one is singular"],
+      ["My brother and _____ built the shelf ourselves.", "I", "me", "myself", "mine", "a subject takes I: I built the shelf"],
+      ["The teacher gave the tickets to Lena and _____.", "me", "I", "myself", "we", "an object takes me: gave the tickets to me"],
+      ["The scientist _____ we met at the fair studies frogs.", "whom", "who's", "whose", "which", "we met him: whom"],
+      ["Yesterday Priya walked to the store and _____ a loaf of bread.", "bought", "buys", "will buy", "is buying", "the tense stays in the past with walked"],
+      ["The paintings in the front hall _____ painted by students.", "were", "was", "is", "has been", "the subject is paintings, which is plural"],
+      ["By the time we arrived, the movie _____.", "had already started", "already starts", "will already start", "has already started", "the earlier of two past events takes had"],
+      ["There _____ several reasons for the delay.", "are", "is", "was", "has been", "the subject is reasons, which is plural"]
+    ],
+    "3.b": [
+      ["Walking home from practice, _____.", "Dev felt the first drops of rain", "the rain began to fall on Dev", "the first drops of rain were felt by Dev", "it started to rain on Dev", "Dev is the one walking, so Dev comes right after the comma"],
+      ["Lila likes hiking, swimming and _____.", "biking", "to bike", "she bikes", "a bike ride", "the items of a list take the same form"],
+      ["Of the two bridges, the stone one is _____.", "older", "oldest", "more older", "most old", "two things are compared with -er"],
+      ["There were _____ cars on the road than usual.", "fewer", "less", "lesser", "more few", "cars can be counted: fewer"],
+      ["The new rule will _____ every student in the school.", "affect", "effect", "affects", "effects", "affect is the verb"],
+      ["The coach asked us to stretch, to jog a lap and _____.", "to drink some water", "drinking some water", "we drink some water", "some water to drink", "the items of a list take the same form"],
+      ["Covered in mud, _____.", "the puppy ran through the clean kitchen", "the kitchen was run through by the puppy", "Mom saw the puppy run through the kitchen", "the clean kitchen got a visit from the puppy", "the puppy is the one covered in mud, so it comes right after the comma"],
+      ["Maria's score was higher than _____.", "Tom's", "Tom", "Tom was", "him", "a score is compared with a score"],
+      ["She would _____ finished sooner with a better map.", "have", "of", "had", "has", "would have: would of is never right"],
+      ["This summer was hotter _____ the last one.", "than", "then", "that", "as", "than compares"],
+      ["Of all the planets, Jupiter is the _____.", "largest", "larger", "most large", "more large", "three or more things are compared with -est"],
+      ["The job requires not only patience _____ a steady hand.", "but also", "and also", "but too", "as well", "not only goes with but also"]
+    ],
+    "4.a": [
+      ["The first two tests failed. _____, the team kept trying.", "Nevertheless", "Therefore", "For example", "Similarly", "the second sentence goes against the first: a contrast"],
+      ["Bees carry pollen from flower to flower. _____, many crops depend on them.", "As a result", "However", "In contrast", "For example", "the second sentence is the result of the first"],
+      ["Some birds travel far each fall. The arctic tern, _____, flies from one pole to the other.", "for example", "however", "therefore", "instead", "the tern is an example of the first sentence"],
+      ["The city added bike lanes downtown. _____, it lowered the speed limit on side streets.", "In addition", "Instead", "For instance", "Nevertheless", "a second step of the same kind is added"],
+      ["Mix the flour and the salt. _____, pour in the warm water.", "Next", "However", "In other words", "For example", "the steps are in time order"],
+      ["The plan looked simple on paper. _____, it took three years to finish.", "However", "Therefore", "Likewise", "For example", "the second sentence goes against the first: a contrast"],
+      ["Copper carries electricity well. _____, it is used in most house wiring.", "Therefore", "However", "Still", "On the other hand", "the second sentence is the result of the first"],
+      ["Frogs breathe partly through their skin. _____, salamanders take in air through theirs.", "Similarly", "In contrast", "As a result", "Instead", "the two animals are alike"],
+      ["The author never went to college. _____, she became one of the best known writers of her time.", "Still", "Thus", "For instance", "Likewise", "the second sentence is a surprise after the first: a contrast"],
+      ["The lake is frozen for half the year. _____, boats can use it only from May to October.", "Consequently", "Nevertheless", "Similarly", "For example", "the second sentence is the result of the first"],
+      ["Many people think bats are blind. _____, most bats see quite well.", "In fact", "Therefore", "In addition", "For example", "the second sentence corrects the first"],
+      ["The morning session covers map reading. The afternoon session, _____, is spent outdoors on the trail.", "by contrast", "for example", "as a result", "in other words", "the two sessions are set against each other"]
+    ],
+    "4.b": [
+      ["The festival is held _____.", "every year", "annually every year", "each and every year annually", "on a yearly basis each year", "the other choices say the same thing twice"],
+      ["The two teams _____ to finish the bridge.", "worked together", "cooperated together jointly", "worked together as a joint team", "collaborated together", "the other choices say together twice"],
+      ["She gave a _____ of the long report.", "summary", "short brief summary", "summary that was brief and short", "summed-up summary", "a summary is already short"],
+      ["The scientists will _____ the results next month.", "publish", "publish and make public", "publicly publish out", "make a publication of", "one exact word does the job"],
+      ["_____, the store closed early.", "Because of the storm", "Due to the fact that there was a storm", "On account of the storm that was happening", "Because of the reason of the storm", "the shortest choice keeps the whole meaning"],
+      ["The room was _____.", "empty", "completely empty with nothing in it", "empty and bare of anything", "vacant and empty", "the other choices say empty twice"],
+      ["The heavy rain _____ the hillside, and mud slid across the road.", "loosened", "bothered", "improved", "decorated", "loosened is the exact word for what rain does to soil before a slide"],
+      ["In a letter to the mayor: We ask that you _____ the plan.", "reconsider", "take another crack at", "rethink, like, all of", "give another shot to", "a formal letter takes formal wording"],
+      ["The medicine _____ the pain within an hour.", "eased", "calmed down and eased", "made less painful and reduced", "did an easing to", "one exact word does the job"],
+      ["_____ few people owned a telephone.", "In 1900,", "Back in the year of 1900,", "In the year 1900 at that point in time,", "During the time of the year 1900,", "the shortest choice keeps the whole meaning"],
+      ["The tower is _____.", "300 feet tall", "300 feet tall in height", "tall, with a height of 300 feet tall", "300 feet in tallness of height", "tall and in height say the same thing"],
+      ["The speaker's main point was _____: plant more trees.", "simple", "simple and not complicated", "a simple one that was easy", "simple in its simplicity", "the other choices say simple twice"]
+    ]
+  };
+  // THE READING PASSAGES, written for this class. One row = [the passage, question 1, question 2]; a question is a row like
+  // the ones above. "5.a" asks for the main idea and an inference; "5.b" asks for a word's meaning in its place and for evidence.
+  var HSTN_READ = {
+    "5.a": [
+      ["For years, city planners counted trees mainly as decoration. That view is changing. A single large shade tree can cool the air around it by several degrees, and a row of them along a street can cut the need for air conditioning in nearby buildings. Trees also slow rainwater, which eases the load on storm drains. Because of findings like these, some cities now list trees in their budgets beside pipes and roads, as equipment that does a job.",
+        ["Which choice best states the main idea?", "Cities are starting to treat trees as working equipment, not only as decoration.", "Shade trees are the best way to cool a building.", "City planners have never cared about trees.", "Storm drains work badly in most cities.", "the whole passage builds to trees as equipment: the other choices are one detail or are never said"],
+        ["Why does the writer mention pipes and roads?", "To show that trees are now budgeted like other things a city needs", "To argue that pipes cost more than trees", "To explain how rainwater reaches the drains", "To show that roads make cities hotter", "the last sentence lists trees beside them as equipment"]],
+      ["Ines had kept the ledger for the ferry office since she was sixteen, and she knew every regular by the sound of their step on the dock. So when the new manager announced that tickets would now be sold by machine, she said nothing. She only straightened the pencils on her desk, one by one, until they lay in a row like fence rails. That evening she stayed an hour late, copying the names of the regulars into the back of the ledger, where no machine would look.",
+        ["What can be inferred about how Ines feels about the machine?", "She is troubled by it, though she does not say so.", "She is glad to have less work.", "She does not understand what it will do.", "She plans to quit the next day.", "her silence, the pencils and the late hour show it: nothing says she is glad, confused or leaving"],
+        ["Why does Ines copy the names into the ledger?", "She wants to keep a record of the people the machine will not know.", "The manager asked her to list the customers.", "She needs the names to run the machine.", "She is checking for unpaid tickets.", "she writes them where no machine would look"]],
+      ["Supporters of a later school day point out that the body clock shifts in the teenage years: teenagers grow sleepy later at night and wake later in the morning. A first class at 7:30, they argue, asks students to learn while half asleep. Critics answer that a later start pushes sports, jobs and bus routes later too, and that families plan around the present hours. Both sides agree on one thing. The question is not whether sleep matters, but who should bear the cost of changing the clock.",
+        ["Which choice best states the main idea?", "The debate is about who pays for a later start, since both sides accept that sleep matters.", "Teenagers should go to bed earlier.", "Later school days are bad for sports teams.", "Most schools have already moved to later start times.", "the last two sentences say what the question really is"],
+        ["According to the passage, what do critics say?", "A later start would push other activities later and upset family plans.", "The body clock does not really shift.", "Sleep has little to do with learning.", "Buses should stop running in the morning.", "it is stated in the sentence that begins Critics answer"]],
+      ["An octopus has no bones, so it can pour itself through any gap wider than its beak, the only hard part of its body. It can also change the color and even the texture of its skin in less than a second, matching sand, rock or weed. These tricks are not for show. An octopus has no shell and no spines; hiding and slipping away are nearly its whole defense. What looks to us like a display of cleverness is, for the animal, a matter of staying alive.",
+        ["Which choice best states the main idea?", "The striking abilities of the octopus are mainly ways to stay safe.", "The octopus is the cleverest animal in the sea.", "The beak of an octopus is its best weapon.", "Octopuses change color to attract a mate.", "the passage says the tricks are not for show but for staying alive"],
+        ["Why does the writer point out that the octopus has no shell and no spines?", "To explain why hiding and escaping matter so much to it", "To show that it is weaker than a fish", "To compare it with a crab", "To prove that it cannot be hurt", "with no armor, hiding is nearly its whole defense"]],
+      ["Before the railroads, every town kept its own time, setting its clocks by the sun overhead. Noon in one town came a few minutes before noon in the next town to the west. No one minded until trains began to link those towns, and a traveler found that a single line might run on dozens of local times. In 1883 the American railroads settled the matter themselves: they divided the country into time zones. The clocks on town halls soon followed the clocks in the stations.",
+        ["Which choice best states the main idea?", "Railroad travel led to the time zones that replaced the local time of each town.", "Towns in the west always had the correct time.", "Trains ran late before 1883.", "The government forced the railroads to change their clocks.", "the passage moves from local time, to the trouble it gave trains, to the zones the railroads made"],
+        ["What does the last sentence suggest?", "Towns took up railroad time, though the railroads had set it for themselves.", "Town halls had better clocks than stations.", "Stations were built before town halls.", "Travelers stopped carrying watches.", "the town clocks followed the station clocks"]],
+      ["A map is never just a picture of the land. Someone decided what to leave out. A road map drops the hills; a hiking map drops most of the roads. Even the choice of what to put in the center tells the reader what the mapmaker thought mattered most. To read a map well, then, is to ask two questions: what is shown here, and who needed it shown this way?",
+        ["Which choice best states the main idea?", "Every map reflects choices about what matters to its maker and its users.", "Road maps are less accurate than hiking maps.", "Maps should show hills and roads equally.", "Most mapmakers make careless mistakes.", "every sentence is about what a mapmaker chooses to show or leave out"],
+        ["Why does the writer compare a road map with a hiking map?", "To give examples of maps that leave out different things for different users", "To show which map is easier to read", "To explain how hills are drawn", "To argue that hikers do not need roads", "the two maps are the examples of someone deciding what to leave out"]]
+    ],
+    "5.b": [
+      ["The report of the committee was thorough but dry, and few people read past the first page. Its author, hoping to reach more readers, drafted a second version that kept every finding but told them through the story of one family.",
+        ["As used in the text, dry most nearly means", "dull", "not wet", "thirsty", "quietly funny", "few people read on: the report was dull"],
+        ["Why did the author write a second version?", "To get more people to read the findings", "To correct mistakes in the first report", "To leave out the findings people disliked", "To make the committee larger", "the text says hoping to reach more readers, and every finding was kept"]],
+      ["Marta claims that the new crosswalk has made the corner safer. She points out that drivers now slow down well before they reach it.",
+        ["Which finding would best support the claim Marta makes?", "Fewer accidents have happened at the corner since the crosswalk was painted.", "The crosswalk cost less than the town expected.", "Another town painted its crosswalks yellow.", "More cars use the corner now than last year.", "safer means fewer accidents: the other findings are not about safety at this corner"],
+        ["As used in the text, well most nearly means", "a good distance", "in good health", "skillfully", "a deep hole for water", "drivers slow down a good distance before the corner"]],
+      ["The glacier does not look as if it moves. Yet stakes driven into the ice in a straight row will, a year later, form a curve: the middle stakes travel farthest, because the ice at the edges drags against the valley walls.",
+        ["What does the curve of the stakes show?", "The middle of the glacier flows faster than its edges.", "The stakes were set in the wrong places.", "The valley walls are moving inward.", "The glacier melts fastest in the middle.", "the middle stakes travel farthest"],
+        ["As used in the text, drags most nearly means", "is slowed by rubbing", "pulls a heavy load", "becomes boring", "searches the bottom of a lake", "the ice at the edges is slowed by the walls"]],
+      ["Early reviewers found the novel cold. Later readers have argued that its plain sentences are a kind of restraint: the narrator says little because she feels too much, not too little.",
+        ["As used in the text, cold most nearly means", "lacking feeling", "low in temperature", "unprepared", "recently written", "the later readers answer that the narrator does feel"],
+        ["What do later readers argue?", "The plain style of the narrator hides strong feeling.", "The novel is colder than reviewers first thought.", "The narrator has no feelings.", "The sentences are too plain to enjoy.", "she says little because she feels too much"]],
+      ["A student predicts that seeds soaked overnight will sprout sooner than dry seeds. She plants twenty of each in the same soil and gives them the same light and water.",
+        ["Which result would best support her prediction?", "Most soaked seeds sprout in four days, and most dry seeds in seven.", "All forty seeds sprout on the same day.", "The dry seeds grow into taller plants.", "Some seeds of each kind never sprout.", "the prediction is that soaked seeds sprout sooner"],
+        ["Why does she give both groups the same soil, light and water?", "So that soaking is the only difference between the groups", "So that all the seeds sprout", "Because soaked seeds need less water", "So that the dry seeds sprout first", "a fair test changes one thing only"]],
+      ["The bridge was meant to stand for fifty years. It has now carried traffic for ninety, a record its builders would not have predicted, and one that owes less to their design than to the crews who have painted and patched it every spring.",
+        ["According to the text, what best explains the long life of the bridge?", "Steady upkeep by repair crews", "A design meant to last ninety years", "Light traffic over the years", "Rebuilding every fifty years", "the record owes less to the design than to the crews"],
+        ["As used in the text, stand most nearly means", "last", "rise to its feet", "put up with", "hold an opinion", "the bridge was meant to last fifty years"]]
+    ]
+  };
+  // HOW-TO LINES — her rule 2026-12-29 ("Yes, move those 38"): a how-to is practiced, not said by heart, so test strategy is
+  // never a drill card. It is taught here, as one short line under the title of the box whose questions use it; a box with
+  // more than one line takes them in turn, week by week. By box kind (stage.kind):
+  var HSTN_HOW = {
+    "1.a": ["How to: change the minutes to seconds (times 60), then divide by the number of questions.", "Pacing: no question is worth more than another. When one is taking too long, flag it, guess, and move on."],
+    "1.b": ["Remember: the SAT total is the two section scores added. The ACT composite is the average of English, Math and Reading, rounded to the nearest whole number.", "The Selection Index for National Merit: double the Reading and Writing score, add the Math score, then divide by 10."],
+    "2.a": ["Test it: cover each side of the mark. If both sides could stand alone as sentences, a comma alone is not enough.", "Extra information test: read the sentence without the part between the marks. It should still be a whole sentence."],
+    "2.b": ["Test it: say it is in place of the word. If the sentence still makes sense, write it's. If not, write its.", "First ask how many owners there are. Then put the apostrophe after the whole name of the owner: the boy's, the boys', the children's."],
+    "3.a": ["Find the subject first: cross out the words between it and the verb, then read the two together.", "For I or me, take the other person out and listen: gave the tickets to me, not to I."],
+    "3.b": ["Ask who is doing the opening phrase. That person or thing must come right after the comma.", "In a list, make every item the same kind of word or phrase."],
+    "4.a": ["Read the sentence before and the sentence after. Decide how they connect (same direction, opposite, cause, example) before you look at the choices."],
+    "4.b": ["When every choice is good grammar, pick the shortest one that loses no meaning.", "Cross out any choice that says the same thing twice."],
+    "5.a": ["Answer in your own words before you read the choices. Then pick the choice that matches, and point to the line that proves it.", "Cross out choices that are too broad, too narrow, or about something the passage never says."],
+    "5.b": ["For the meaning of a word, put each choice in its place and read the sentence again. The right one keeps the meaning.", "For evidence, ask what the claim says would happen. The best support shows exactly that."],
+    "6.a": ["Read the last line of the question again before you answer: it may ask for 2x, not x.", "No idea how to start? Try each answer choice in the problem. One of them must work."],
+    "6.b": ["Turn the words into math one phrase at a time: at least is \u2265, at most is \u2264, per means for each."],
+    "7.a": ["Percent change is the change divided by the original amount, never by the new one.", "For a ratio of a to b there are a + b parts in all. Find the size of one part first."],
+    "7.b": ["Put the numbers in order before you look for the median.", "To find a missing number from a mean, first find the total: the mean times how many numbers there are."],
+    "8.a": ["Draw the shape and write what you know on it before you reach for a formula.", "When the choices have \u03c0 in them, leave \u03c0 in your answer too."],
+    "8.b": ["Sketch the points on a quick grid: a picture catches sign mistakes.", "Check each solution by putting it back into the equation."],
+    "9.a": ["Read the labels first: what was changed, what was measured, and in what units. Then go to the questions.", "Most answers are in the table. Put your finger on the row and the column the question names."],
+    "9.b": ["Compare one column at a time, then look along each row for the trend."],
+    "10.a": ["Timed set: start a timer, answer every question, and mark any you guessed. Afterward, write the rule for each one you missed.", "Stuck between two choices? Find what is different between them: that difference is what the question tests."],
+    "10.b": ["Timed set: start a timer and do the fastest problems first. Guess on anything left when time is up: a blank is never better than a guess."]
+  };
+  function hstnHow(stage, v, seed) { var h = HSTN_HOW[stage + "." + v]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  // the week's numbers: the same week always prints the same page
+  function hstnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function hstnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(hstnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var HSTN_M = "\u2212", HSTN_INK = "#1e293b";
+  function hstnN(v) { return (v < 0 ? HSTN_M : "") + Math.abs(v); }
+  function hstnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2.5px solid ' + HSTN_INK + ';vertical-align:bottom;"></span>'; }
+  function hstnCell(inner, w) { return '      <div class="hstn-cell" style="width:' + w + ';display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:' + HSTN_INK + ';text-align:left;">' + inner + '</div>'; }
+  function hstnGcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function hstnFrac(n, d) { var g = hstnGcd(n, d); return (n / g) + "/" + (d / g); }
+  // ax + b as the tests print it: 3x + 5 · x − 2 · −2x + 7
+  function hstnLin(a, b, L) { L = L || "x"; return (a < 0 ? HSTN_M : "") + (Math.abs(a) === 1 ? "" : Math.abs(a)) + L + (b ? (b < 0 ? " " + HSTN_M + " " : " + ") + Math.abs(b) : ""); }
+  // three wrong choices, all different from the right one and from each other: the likely mistakes first, then near misses
+  function hstnWrong(right, cands, pos) {
+    var out = [], seen = {}; seen[String(right)] = 1;
+    cands.concat(typeof right === "number" ? [right + 1, right - 1, right + 2, right + 10, right + 3, right + 5] : []).forEach(function (c) {
+      if (out.length >= 3 || c == null || seen[String(c)]) return; if (typeof c === "number" && (c !== Math.round(c) || (pos && c <= 0))) return; seen[String(c)] = 1; out.push(c); });
+    return out;
+  }
+  // one multiple choice question → { html, ans }: the four choices are put in an order made from the seed, and the
+  // grown-up's line names the letter, the right choice and the reason
+  function hstnMC(num, stem, right, wrongs, seed, why, fmt) {
+    fmt = fmt || function (x) { return String(x); };
+    var opts = hstnShuf(seed * 7 + num * 53, [right].concat(wrongs.slice(0, 3))), L = "ABCD", at = opts.indexOf(right), longest = 0;
+    opts.forEach(function (o) { longest = Math.max(longest, fmt(o).length); });
+    var cs = opts.map(function (o, i) { return '<span class="hstn-c" data-c="' + L.charAt(i) + '" style="' + (longest <= 18 ? 'display:inline-block;width:48%;' : 'display:block;') + 'padding:1px 0;">' + L.charAt(i) + '. ' + fmt(o) + '</span>'; }).join("");
+    return { html: '<div class="hstn-q" style="font-weight:700;line-height:1.3;"><b>' + num + '.</b> ' + stem + '</div><div style="padding-left:16px;line-height:1.35;">' + cs + '</div>',
+      ans: num + ". " + L.charAt(at) + ": " + fmt(right) + (why ? " (" + why + ")" : "") };
+  }
+  function hstnTable(rows) {
+    var cell = function (v, head) { return '<td style="border:2px solid ' + HSTN_INK + ';padding:3px 8px;min-width:34px;height:22px;text-align:' + (head ? 'left' : 'center') + ';font-weight:' + (head ? 700 : 800) + ';' + (head ? 'background:#e2e8f0;' : 'background:#fff;') + '">' + v + '</td>'; };
+    return '<table class="hstn-t" style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:13.5px;color:' + HSTN_INK + ';">' + rows.map(function (r) { return '<tr>' + cell(r[0], true) + r[1].map(function (v) { return cell(v, false); }).join("") + '</tr>'; }).join("") + '</table>';
+  }
+  // ONE MATH QUESTION in the tests' style: which family ("6a" … "8b"), which of its four kinds (0–3), a seed → { stem, right,
+  // wrongs, why, fmt }. Every number is made here and every answer is worked out here from those numbers; the wrong choices
+  // are the answers to the usual mistakes.
+  function hstnMath(fam, t, seed) {
+    var R = function (j, lo, hi) { return lo + Math.floor(hstnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var P = function (j, arr) { return arr[R(j, 0, arr.length - 1)]; };
+    var a, b, c, d, k, x, y, m, n, F, M, T, N, S, D, G, W, B, h, r, s, p, q, pr, xs, i, sum, mean, sorted, med, x1, y1, x2, y2, tot;
+    var pi = function (v) { return v + "\u03c0"; }, deg = null;
+    if (fam === "6a") {
+      if (t === 0) { F = R(1, 4, 12) * 5; M = R(2, 2, 7) * 5; if (M === F) M += 5;
+        return { stem: "A gym charges " + F + " dollars to join and " + M + " dollars each month. Which equation gives the total cost C, in dollars, after n months?", right: "C = " + M + "n + " + F, wrongs: ["C = " + F + "n + " + M, "C = (" + M + " + " + F + ")n", "C = " + M + "n " + HSTN_M + " " + F], why: "the monthly charge is multiplied by n, and the fee to join is added once" }; }
+      if (t === 1) { a = R(1, 2, 6); x = R(2, 2, 9); b = R(3, 1, 12); k = R(4, 2, 4); c = a * x + b;
+        return { stem: "If " + a + "x + " + b + " = " + c + ", what is the value of " + k + "x?", right: k * x, wrongs: hstnWrong(k * x, [x, a * x, k * x + b], true), why: "x = " + x + ", and the question asks for " + k + "x" }; }
+      if (t === 2) { F = R(1, 6, 12) * 5; pr = R(2, 4, 9) * 5; h = R(3, 2, 6); T = F + pr * h;
+        return { stem: "A plumber charges " + F + " dollars for the visit plus " + pr + " dollars an hour. The bill is " + T + " dollars. How many hours did the job take?", right: h, wrongs: hstnWrong(h, [h + 1, h - 1, h + 2], true), why: "(" + T + " " + HSTN_M + " " + F + ") \u00f7 " + pr }; }
+      y = R(1, 5, 30); D = R(2, 2, 12); x = y + D; S = x + y;
+      return { stem: "The sum of two numbers is " + S + ". One number is " + D + " more than the other. What is the larger number?", right: x, wrongs: hstnWrong(x, [y, S - D, D], true), why: "the numbers are " + y + " and " + x };
+    }
+    if (fam === "6b") {
+      if (t === 0) { a = R(1, 8, 12); c = R(2, 4, 6); x = R(3, 2, 9); y = R(4, 2, 9); N = x + y; T = a * x + c * y;
+        return { stem: "Adult tickets cost " + a + " dollars and child tickets cost " + c + " dollars. A family buys " + N + " tickets for " + T + " dollars. How many adult tickets did they buy?", right: x, wrongs: hstnWrong(x, [y, N, x + 1], true), why: x + " adult and " + y + " child" }; }
+      if (t === 1) { B = R(1, 2, 8) * 10; W = [5, 15, 25, 35][R(2, 0, 3)]; G = R(3, 3, 8) * 50;
+        return { stem: "Sam has " + B + " dollars and saves " + W + " dollars each week. Which inequality shows the number of weeks w until he has at least " + G + " dollars?", right: B + " + " + W + "w \u2265 " + G, wrongs: [B + " + " + W + "w \u2264 " + G, B + "w + " + W + " \u2265 " + G, "(" + B + " + " + W + ")w \u2265 " + G], why: "at least means \u2265, and only the weekly saving is multiplied by w" }; }
+      if (t === 2) { m = P(1, [-4, -3, -2, 2, 3, 4]); d = R(2, 1, 3); x1 = R(3, -4, 3); y1 = R(4, -6, 6); x2 = x1 + d; y2 = y1 + m * d;
+        return { stem: "What is the slope of the line through (" + hstnN(x1) + ", " + hstnN(y1) + ") and (" + hstnN(x2) + ", " + hstnN(y2) + ")?", right: m, wrongs: hstnWrong(m, [-m, m * d === m ? m + 2 : m * d, m - 1]), why: "the change in y over the change in x: " + hstnN(m * d) + " \u00f7 " + d, fmt: hstnN }; }
+      a = R(1, 2, 7); b = P(2, [-9, -7, -5, -4, -3, 3, 4, 5, 6, 8]); k = R(3, 2, 6);
+      return { stem: "If f(x) = " + hstnLin(a, b) + ", what is f(" + k + ")?", right: a * k + b, wrongs: hstnWrong(a * k + b, [a * k, a * k - b, a + k + b]), why: a + " \u00d7 " + k + (b < 0 ? " " + HSTN_M + " " : " + ") + Math.abs(b), fmt: hstnN };
+    }
+    if (fam === "7a") {
+      if (t === 0) { pr = P(1, [40, 60, 80, 120, 160, 200]); p = P(2, [10, 20, 25, 30, 40]); if (pr * p % 100) p = 20;
+        return { stem: "A jacket costs " + pr + " dollars. It is on sale for " + p + " percent off. What is the sale price, in dollars?", right: pr * (100 - p) / 100, wrongs: hstnWrong(pr * (100 - p) / 100, [pr - p, pr * p / 100, pr * (100 + p) / 100], true), why: p + " percent of " + pr + " is " + (pr * p / 100) + ", taken off " + pr }; }
+      if (t === 1) { a = P(1, [20, 40, 60, 80, 200]); p = P(2, [10, 20, 25, 50]); if (a * p % 100) p = 50; b = a * (100 + p) / 100;
+        return { stem: "The price of a ticket rose from " + a + " dollars to " + b + " dollars. By what percent did the price rise?", right: p, wrongs: hstnWrong(p, [b - a, Math.round((b - a) * 100 / b), p + 5], true), why: "the change, " + (b - a) + ", divided by the original " + a } ; }
+      if (t === 2) { q = P(1, [[2, 3], [3, 5], [1, 4], [3, 4], [2, 5], [5, 7]]); k = R(2, 2, 9); N = (q[0] + q[1]) * k;
+        return { stem: "The ratio of red beads to blue beads in a jar is " + q[0] + " to " + q[1] + ". There are " + N + " beads in all. How many are red?", right: q[0] * k, wrongs: hstnWrong(q[0] * k, [q[1] * k, k, N - k], true), why: (q[0] + q[1]) + " parts of " + k + " beads each" }; }
+      s = R(1, 8, 13) * 5; h = R(2, 2, 4); k = R(3, 5, 8); D = s * h;
+      return { stem: "A car travels " + D + " miles in " + h + " hours. At the same rate, how many miles does it travel in " + k + " hours?", right: s * k, wrongs: hstnWrong(s * k, [D + s, s * k + s, D + k], true), why: s + " miles each hour" };
+    }
+    if (fam === "7b") {
+      if (t === 0 || t === 1) { xs = []; sum = 0; for (i = 0; i < 4; i++) { n = R(i * 3 + 1, 61, 97); while (xs.indexOf(n) >= 0) n++; xs.push(n); sum += n; }
+        n = 70 + ((5 - (sum + 70) % 5) % 5); while (xs.indexOf(n) >= 0) n += 5; xs.push(n); sum += n; mean = sum / 5; sorted = xs.slice().sort(function (u, v) { return u - v; }); med = sorted[2];
+        if (t === 0) return { stem: "Five quiz scores are " + xs.join(", ") + ". What is the mean of the scores?", right: mean, wrongs: hstnWrong(mean, [med, xs[2], mean + 5], true), why: "the sum, " + sum + ", divided by 5" };
+        return { stem: "Five quiz scores are " + xs.join(", ") + ". What is the median of the scores?", right: med, wrongs: hstnWrong(med, [xs[2], mean, sorted[3]], true), why: "in order: " + sorted.join(", ") }; }
+      if (t === 2) { a = R(1, 2, 8); b = R(2, 2, 8); c = R(3, 2, 8); tot = a + b + c;
+        return { stem: "A bag holds " + a + " red, " + b + " blue and " + c + " green marbles. One marble is picked without looking. What is the probability that it is blue?", right: hstnFrac(b, tot), wrongs: hstnWrong(hstnFrac(b, tot), [hstnFrac(b, a + c), hstnFrac(a, tot), hstnFrac(1, 3), hstnFrac(b + 1, tot), hstnFrac(c, tot), hstnFrac(1, b), hstnFrac(tot - b, tot), hstnFrac(b, tot + 1), hstnFrac(1, tot)]), why: b + " blue out of " + tot + " marbles" }; }
+      mean = R(1, 74, 82); a = mean + R(2, -6, 6); b = mean + R(3, -6, 6); c = mean + R(4, -6, 6); d = 4 * mean - a - b - c;
+      return { stem: "The mean of four test scores is " + mean + ". Three of the scores are " + a + ", " + b + " and " + c + ". What is the fourth score?", right: d, wrongs: hstnWrong(d, [mean, Math.round((a + b + c) / 3), d + 4], true), why: "the total is 4 \u00d7 " + mean + " = " + (4 * mean) + ", and the three add to " + (a + b + c) };
+    }
+    if (fam === "8a") {
+      if (t === 0) { r = R(1, 3, 9);
+        return { stem: "A circle has a radius of " + r + ". What is its area?", right: pi(r * r), wrongs: [pi(2 * r), pi(r), pi(4 * r * r)], why: "\u03c0 times the radius squared" }; }
+      if (t === 1) { q = P(1, [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [12, 16, 20]]);
+        return { stem: "A right triangle has legs of " + q[0] + " and " + q[1] + ". How long is its longest side?", right: q[2], wrongs: hstnWrong(q[2], [q[0] + q[1], q[1] + 1 === q[2] ? q[2] + 2 : q[1] + 1, q[2] - 1 === q[1] ? q[2] + 4 : q[2] - 1], true), why: q[0] + "\u00b2 + " + q[1] + "\u00b2 = " + (q[2] * q[2]) + ", which is " + q[2] + "\u00b2" }; }
+      if (t === 2) { x = R(1, 3, 9);
+        if (seed % 2) return { stem: "Each leg of a 45-45-90 triangle is " + x + ". How long is its longest side?", right: x + "\u221a2", wrongs: [String(2 * x), x + "\u221a3", String(x)], why: "the sides are x, x and x\u221a2" };
+        return { stem: "The shortest side of a 30-60-90 triangle is " + x + ". How long is its longest side?", right: String(2 * x), wrongs: [x + "\u221a2", x + "\u221a3", String(3 * x)], why: "the sides are x, x\u221a3 and 2x" }; }
+      a = R(1, 35, 80); b = R(2, 30, 70); if (a === b) b += 3; c = 180 - a - b;
+      return { stem: "Two angles of a triangle measure " + a + " and " + b + " degrees. What is the measure of the third angle, in degrees?", right: c, wrongs: hstnWrong(c, [a + b, 360 - a - b, Math.abs(90 - a)], true), why: "180 " + HSTN_M + " " + a + " " + HSTN_M + " " + b };
+    }
+    // "8b"
+    var pt = function (u, v) { return "(" + hstnN(u) + ", " + hstnN(v) + ")"; };
+    if (t === 0) { x1 = R(1, -8, 4); y1 = R(2, -8, 4); p = R(3, 1, 4); q = R(4, 1, 4); x2 = x1 + 2 * p; y2 = y1 + 2 * q;
+      return { stem: "What is the midpoint of the segment from " + pt(x1, y1) + " to " + pt(x2, y2) + "?", right: pt(x1 + p, y1 + q), wrongs: hstnWrong(pt(x1 + p, y1 + q), [pt(p, q), pt(x1 + x2, y1 + y2), pt(y1 + q, x1 + p), pt(x1 + p + 1, y1 + q), pt(x1 + p, y1 + q - 1), pt(x1 + p - 1, y1 + q + 1)]), why: "average the x values, and average the y values" }; }
+    if (t === 1) { q = P(1, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10], [12, 5, 13]]); x1 = R(2, -5, 3); y1 = R(3, -5, 3); x2 = x1 + q[0]; y2 = y1 + (R(4, 0, 1) ? q[1] : -q[1]);
+      return { stem: "What is the distance between the points " + pt(x1, y1) + " and " + pt(x2, y2) + "?", right: q[2], wrongs: hstnWrong(q[2], [q[0] + q[1], Math.max(q[0], q[1]) === q[2] - 1 ? q[2] + 2 : Math.max(q[0], q[1]), q[2] + 1], true), why: "across " + q[0] + " and up or down " + q[1] + ": a right triangle with sides " + q[0] + ", " + q[1] + " and " + q[2] }; }
+    if (t === 2) { r = P(1, [-7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7]); s = P(2, [-6, -5, -4, -3, -1, 1, 2, 3, 5, 6]); if (s === r || s === -r) s = r > 0 ? r + 1 : r - 1;
+      var two = function (u, v) { var lo = Math.min(u, v), hi = Math.max(u, v); return "x = " + hstnN(lo) + " and x = " + hstnN(hi); };
+      b = -(r + s); c = r * s;
+      return { stem: "What are the solutions of x\u00b2" + (b ? (b < 0 ? " " + HSTN_M + " " : " + ") + (Math.abs(b) === 1 ? "" : Math.abs(b)) + "x" : "") + (c < 0 ? " " + HSTN_M + " " : " + ") + Math.abs(c) + " = 0?", right: two(r, s), wrongs: hstnWrong(two(r, s), [two(-r, -s), two(-r, s), two(r, -s), two(r + s, c)]), why: "it factors with the numbers " + hstnN(-r) + " and " + hstnN(-s) }; }
+    r = R(1, 3, 6); h = R(2, 2, 9);
+    return { stem: "A cylinder has a radius of " + r + " and a height of " + h + ". What is its volume?", right: pi(r * r * h), wrongs: hstnWrong(pi(r * r * h), [pi(2 * r * h), pi(r * h), String(r * r * h), pi(r * r * h * 2)]), why: "\u03c0 times the radius squared times the height" };
+  }
+  // ONE BOX of the page: the class's stage + which of its kinds + the week's seed → { stage, v, concept, label, how, cells
+  // (html), rows (the grown-up's lines, one answer each) }. THE DOOR for a missed problem coming back as a new one of the same
+  // concept: hstnBox(stage, v, any new seed) is a fresh box of the very same concept (its name is in .concept and on the box
+  // as data-hstn). Nothing here keeps what was missed: that system is being designed for every grade at once and is not
+  // built in this block.
+  var HSTN_SECTIONS = [["SAT Reading and Writing", 54, 64], ["SAT Math", 44, 70], ["ACT English", 50, 35], ["ACT Math", 45, 50], ["ACT Reading", 36, 40], ["ACT Science", 40, 40]];
+  var HSTN_EXP = [
+    { tell: "A student tests how the hours of light a plant gets each day change its height after three weeks.", x: "Hours of light each day", y: "Height (cm)", xs: [2, 4, 6, 8], dir: 1, lo: 5, hi: 12, steps: [2, 4, 6] },
+    { tell: "A student tests how the temperature of water changes how much sugar dissolves in one cup.", x: "Water temperature (\u00b0C)", y: "Sugar dissolved (g)", xs: [20, 40, 60, 80], dir: 1, lo: 100, hi: 140, steps: [10, 20] },
+    { tell: "A student hangs masses on a spring and measures how long the spring becomes.", x: "Mass on the spring (g)", y: "Length of the spring (cm)", xs: [100, 200, 300, 400], dir: 1, lo: 10, hi: 15, steps: [2, 4] },
+    { tell: "A student lowers a thermometer into a lake and reads the temperature at each depth.", x: "Depth (m)", y: "Water temperature (\u00b0C)", xs: [4, 8, 12, 16], dir: -1, lo: 22, hi: 26, steps: [2, 4] },
+    { tell: "A student drops ice into a warm drink and reads its temperature every two minutes.", x: "Minutes after the ice went in", y: "Temperature of the drink (\u00b0C)", xs: [2, 4, 6, 8], dir: -1, lo: 30, hi: 40, steps: [4, 6] }
+  ];
+  var HSTN_TWO = [
+    { tell: "Two kinds of battery are run in the same flashlight, and its brightness is measured each hour.", x: "Hours of use", a: "Battery A (lumens)", b: "Battery B (lumens)", xs: [1, 2, 3, 4], dir: -1, y: "brightness" },
+    { tell: "Two plant foods are tested on bean plants of the same kind, and the plants are measured each week.", x: "Week", a: "Plant food A (cm)", b: "Plant food B (cm)", xs: [1, 2, 3, 4], dir: 1, y: "height" },
+    { tell: "Two cups of hot water are left on a table, one with a lid and one with no lid, and the temperature of each is read every ten minutes.", x: "Minutes", a: "With a lid (\u00b0C)", b: "With no lid (\u00b0C)", xs: [10, 20, 30, 40], dir: -1, y: "temperature", fixed: true }
+  ];
+  function hstnBox(stage, v, seed) {
+    var cells = [], rows = [], label = "", i, q, e, m, pool, ys, step, y0, sec, Q, S, M, n, A, B, C, T, ya, yb, sa, sb, key = stage + "." + v;
+    var R = function (j, lo, hi) { return lo + Math.floor(hstnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var half = function (inner) { cells.push(hstnCell(inner, "47%")); }, full = function (inner) { cells.push(hstnCell(inner, "100%")); };
+    var open = function (num, text, w) { return '<div class="hstn-q" style="font-weight:700;line-height:1.3;"><b>' + num + '.</b> ' + text + '</div><div style="padding-left:16px;">' + hstnBlank(w || 150) + '</div>'; };
+    var mc = function (num, it, sd) { var o = hstnMC(num, it[0], it[1], [it[2], it[3], it[4]], sd, it[5]); half(o.html); rows.push(o.ans); };
+    var math = function (num, fam, t, sd) { var g = hstnMath(fam, t, sd), o = hstnMC(num, g.stem, g.right, g.wrongs, sd, g.why, g.fmt); half(o.html); rows.push(o.ans); };
+    var wk = Math.abs(Math.floor(seed / 97));
+    if (stage === 1) {
+      if (v === "a") { label = "how fast must you go? Work out the pace.";
+        pool = hstnShuf(seed, HSTN_SECTIONS).slice(0, 2);
+        pool.forEach(function (s2, j) { var secs = Math.round(s2[2] * 60 / s2[1]); half(open(j + 1, s2[0] + " has " + s2[1] + " questions in " + s2[2] + " minutes. About how many seconds is that for each question?")); rows.push((j + 1) + ". about " + secs + " seconds (" + s2[2] + " \u00d7 60 \u00f7 " + s2[1] + ")"); });
+        Q = [6, 8, 10, 12, 15][R(3, 0, 4)]; S = [30, 40, 45, 50, 60, 75, 90][R(4, 0, 6)]; while (Q * S % 60) S += 5; M = Q * S / 60;
+        half(open(3, "You have " + M + " minutes left and " + Q + " questions to go. How many seconds can you spend on each one?")); rows.push("3. " + S + " seconds (" + M + " \u00d7 60 \u00f7 " + Q + ")");
+        S = [40, 45, 60, 75, 90][R(5, 0, 4)]; n = R(6, 8, 20); while (n * S % 60) n++; M = n * S / 60;
+        half(open(4, "Your plan is " + S + " seconds for each question. How many questions should be done after " + M + " minutes?")); rows.push("4. " + n + " questions (" + M + " \u00d7 60 \u00f7 " + S + ")"); }
+      else { label = "work out each score.";
+        A = R(1, 40, 76) * 10; B = R(2, 40, 76) * 10; half(open(1, "SAT: Reading and Writing " + A + ", Math " + B + ". What is the total score?")); rows.push("1. " + (A + B) + " (" + A + " + " + B + ")");
+        A = R(3, 14, 34); B = R(4, 14, 34); C = R(5, 14, 34); half(open(2, "ACT: English " + A + ", Math " + B + ", Reading " + C + ". What is the composite score?")); rows.push("2. " + Math.round((A + B + C) / 3) + " (the three add to " + (A + B + C) + ", divided by 3 and rounded)");
+        A = R(6, 40, 74) * 10; B = R(7, 40, 74) * 10; half(open(3, "PSAT: Reading and Writing " + A + ", Math " + B + ". What is the Selection Index?")); rows.push("3. " + ((2 * A + B) / 10) + " (2 \u00d7 " + A + " + " + B + ", divided by 10)");
+        T = R(8, 20, 26) * 50; B = R(9, 50, 70) * 10; half(open(4, "The goal is a total of " + T + " on the SAT. The Math score is " + B + ". What Reading and Writing score reaches the goal?")); rows.push("4. " + (T - B) + " (" + T + " " + HSTN_M + " " + B + ")"); }
+    } else if (stage >= 2 && stage <= 4) {
+      label = { "2.a": "which choice completes the sentence with correct punctuation?", "2.b": "which choice completes the sentence correctly?", "3.a": "which choice completes the sentence correctly?", "3.b": "which choice completes the sentence correctly?", "4.a": "which choice completes the text with the most logical transition?", "4.b": "which choice is the clearest and most exact?" }[key];
+      pool = HSTN_BANK[key];
+      for (i = 0; i < 4; i++) mc(i + 1, pool[(wk * 4 + i) % pool.length], seed + i);
+    } else if (stage === 5) {
+      label = v === "a" ? "read the passage. Then answer from the passage alone." : "read the text. Then answer from the text alone.";
+      pool = HSTN_READ[key]; q = pool[wk % pool.length];
+      full('<div class="hstn-p" style="font-size:13.5px;line-height:1.45;font-weight:500;border-left:4px solid #cbd5e1;padding:2px 0 2px 10px;">' + q[0] + '</div>');
+      mc(1, q[1], seed); mc(2, q[2], seed + 1);
+    } else if (stage >= 6 && stage <= 8) {
+      label = { 6: "choose the answer. Show your work beside it.", 7: "choose the answer. Show your work beside it.", 8: "choose the answer. No formula sheet: use what you know by heart." }[stage];
+      for (i = 0; i < 4; i++) math(i + 1, stage + v, i, seed + i * 17);
+    } else if (stage === 9) {
+      if (v === "a") { label = "read the table. Then answer from the data.";
+        e = HSTN_EXP[wk % HSTN_EXP.length]; step = e.steps[R(1, 0, e.steps.length - 1)] * e.dir; y0 = R(2, e.lo, e.hi); ys = e.xs.map(function (z, j) { return y0 + step * j; });
+        full('<div style="font-weight:600;line-height:1.35;">' + e.tell + '</div>' + hstnTable([[e.x, e.xs], [e.y, ys]]));
+        var dx = e.xs[1] - e.xs[0];
+        half(open(1, "What was changed on purpose (the independent variable)?", 230)); rows.push("1. " + e.x);
+        half(open(2, "As the top row goes up, does the bottom row go up or down?", 90)); rows.push("2. " + (e.dir > 0 ? "up (a direct relationship)" : "down (an inverse relationship)"));
+        half(open(3, "Estimate the bottom row when the top row is " + (e.xs[1] + dx / 2) + ".", 90)); rows.push("3. " + ((ys[1] + ys[2]) / 2) + " (halfway between " + ys[1] + " and " + ys[2] + ")");
+        half(open(4, "If the pattern goes on, what is the bottom row when the top row is " + (e.xs[3] + dx) + "?", 90)); rows.push("4. " + (ys[3] + step) + " (each step changes by " + hstnN(step) + ")"); }
+      else { label = "two groups in one table. Answer from the data.";
+        e = HSTN_TWO[wk % HSTN_TWO.length]; sa = [3, 4, 5][R(1, 0, 2)]; sb = sa + [2, 3, 4][R(2, 0, 2)]; if (!e.fixed && R(4, 0, 1)) { i = sa; sa = sb; sb = i; } y0 = e.dir > 0 ? R(3, 6, 14) : R(3, 80, 95);
+        ya = e.xs.map(function (z, j) { return y0 + e.dir * sa * (j + 1); }); yb = e.xs.map(function (z, j) { return y0 + e.dir * sb * (j + 1); });
+        full('<div style="font-weight:600;line-height:1.35;">' + e.tell + '</div>' + hstnTable([[e.x, e.xs], [e.a, ya], [e.b, yb]]));
+        half(open(1, "When the top row is " + e.xs[2] + ", how far apart are the two groups?", 90)); rows.push("1. " + Math.abs(ya[2] - yb[2]) + " (" + Math.max(ya[2], yb[2]) + " " + HSTN_M + " " + Math.min(ya[2], yb[2]) + ")");
+        half(open(2, "Which group changed more from the first reading to the last?", 200)); rows.push("2. " + (sb > sa ? e.b : e.a).replace(/ \(.*$/, "") + " (it changed by " + Math.max(Math.abs(yb[3] - yb[0]), Math.abs(ya[3] - ya[0])) + ", the other by " + Math.min(Math.abs(yb[3] - yb[0]), Math.abs(ya[3] - ya[0])) + ")");
+        half(open(3, "At which reading are the two groups farthest apart?", 90)); rows.push("3. " + e.xs[3] + " (they are " + Math.abs(ya[3] - yb[3]) + " apart)");
+        half(open(4, "As the top row goes up, does the " + e.y + " go up or down?", 90)); rows.push("4. " + (e.dir > 0 ? "up (a direct relationship)" : "down (an inverse relationship)")); }
+    } else {   // 10, timed sets from every part of the class
+      if (v === "a") { label = "timed set, 3 minutes. Answer all four, then check.";
+        pool = hstnShuf(seed, ["2.a", "2.b", "3.a", "3.b", "4.a", "4.b"]).slice(0, 4);
+        pool.forEach(function (k2, j) { var bk = HSTN_BANK[k2]; mc(j + 1, bk[(wk * 5 + j * 7 + seed) % bk.length], seed + j); }); }
+      else { label = "timed set, 5 minutes. Answer all four, then check.";
+        pool = hstnShuf(seed, ["6a", "6b", "7a", "7b", "8a", "8b"]).slice(0, 4);
+        pool.forEach(function (f2, j) { math(j + 1, f2, (wk + j) % 4, seed + j * 17); }); }
+    }
+    var st0 = HSTP_STAGES.filter(function (z) { return z.n === stage; })[0];
+    return { stage: stage, v: v, concept: "testprac.s" + stage + "." + v, label: "\ud83c\udfaf " + (st0 ? st0.label : "Test practice") + " \u2014 " + label, how: hstnHow(stage, v, seed), cells: cells, rows: rows };
+  }
+  // this week's boxes — up to three, only from the stages the teen holds a card of: both kinds of box from the stage being
+  // learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn by week. No
+  // card of the class → null, no page.
+  function hstnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = hstnStage(it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = HSTN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = HSTN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return hstnBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]. The boxes share the page's height, so no gap is left at the bottom.
+  function hstnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="hstn-box" data-hstn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 12px 9px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 2 : 6) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="hstn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + HSTN_INK + ';margin-bottom:6px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;align-content:space-evenly;row-gap:8px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function hstnLbPage(o, w) {
+    return lbPage("Test practice — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Test practice", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + hstnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Test practice", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own, each with its reason
+  function hstnLbGuide(w) {
+    var rows = [["\ud83c\udfaf", "Test practice \u2014 questions in the style of the PSAT, the SAT and the ACT, only from the parts of the class that have cards in the drills (Units \u25b8 Test practice). The drill cards hold the facts, rules and formulas; this page is where they are used, and where test strategy is taught. Every question was written for this class. The answers, box by box, each with its reason:"]];
+    w.boxes.forEach(function (bx, i) { bx.rows.forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the next line is the same in every class block; the first one to run
+  // makes the list): its weekly page. One line in the 📚 library notebook reads this, marked 🎓 HSCLASS.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Test practice", week: function (c, wn) { return hstnWeek(c, wn); }, page: function (o, w) { return hstnLbPage(o, w); }, guide: function (w) { return hstnLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Test practice"] = "🎯";   // its picture on the day menu
+  // NB_TESTPRAC_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in

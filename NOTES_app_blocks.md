@@ -4821,3 +4821,35 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## TESTPRAC · Test practice, a high school class in the style of the PSAT, SAT and ACT
+
+Adrienne 2026-12-29 "Yes, build all 17" (the classes after Algebra 1, built the same way). Her rules as for ALGEBRA1: practice
+beside a family's own plan, any order, drills hold what is memorized and the questions are worked in the notebook. Every
+question is written for this app; none is taken from a real test. Facts about the tests were read on the makers' own sites
+2026-12-29 (SAT 98 questions in 2 h 14 min, 400–1600; PSAT/NMSQT 320–1520; ACT English 50 in 35 min, Math 45 in 50,
+Reading 36 in 40, Science 40 in 40 and optional, composite = average of English, Math and Reading, 1–36). They change:
+read them again before a family leans on them.
+
+- index.html `TESTPRAC` (right after ALGEBRA1_END), prefix hstp / HSTP_. One unit `test_practice_class`, title "Test
+  practice", family language, NO gradeStart, 10 stages, ONE flip deck "Test Practice" of 154 cards (`HSTPDATA`).
+  `course:{key:"test_practice", subject:"life", usual:["10","11"], after:["algebra1"], needs:[two math placement steps]}`.
+  Pushes onto `HS_CLASS_REG` from its own block; edits no shared line. NO twins: every front is its own (fronts of stages
+  2–9 start "Test grammar:", "Test wording:", "Test reading:", "Test math:", "Test science:"), so a rule here may say the
+  same thing as a card of another class (English usage, Geometry, Statistics, Algebra 1). Sort that out when the classes meet.
+- notebooks.js `NB_TESTPRAC` (right after NB_ALGEBRA1_END), prefix hstn / HSTN_. The same card list text (held equal by the
+  test). `hstnWeek(ctx, wn)` counts only cards on deck "Test Practice": none → null → no page. The page "Test practice" has
+  two kinds of box from the newest stage and one looking back, a 💡 how-to line under each title (`HSTN_HOW`), answers on
+  the parent guide one to a line with the reason. Wording and reading questions come from a written bank (`HSTN_BANK` 72,
+  `HSTN_READ` 24) that comes round again; math, pacing, score and chart questions are made new each week (`hstnMath`,
+  wrong choices are the usual mistakes). `hstnBox(stage, kind, seed)` → `{concept:"testprac.s6.a", …}` is the door for a
+  missed problem (nothing built).
+- Lincoln's and Ellis's own test banks and daily boxes are not read or changed; the test prints their notebooks with and
+  without the class and holds them equal.
+- Writes nothing of its own.
+- Tests: `test_test_practice.js` (72; works every math, pacing, score and chart answer a second time from the printed
+  words, 960 boxes, and checks each written question against the bank with the guide's letter). Fixture
+  `test_fixtures/test_practice_out.js`, controlChain "2027-01-03r", exports `hsClass: true` so `algebra1_out.js`'s `later()`
+  takes it out first. test_hs_courses reads index.html through `later()` (one line; good for every later class).
+- Limits: the right answer of a wording question cannot be proved by a machine (written and read by hand); not seen on a
+  device or on paper; no full timed test, no score estimate.
