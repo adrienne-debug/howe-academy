@@ -36,7 +36,7 @@ function ncoName(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.c
 
 // ── a shape's outline: the edge of the patch, walked round and simplified ──
 // loops of [x,y,…]; the outside first, holes after it (a hole smaller than `hole` dots is closed: a letter, a speck)
-function ncoTrace(id,W,b,hole,eps,stars){
+function ncoTrace(id,W,b,hole,eps,stars,only){
   const nx=new Map(), add=(a,z)=>{ const e=nx.get(a); if(e===undefined) nx.set(a,z); else if(typeof e==="number") nx.set(a,[e,z]); else e.push(z); }, S=W+1;
   const at=(x,y)=>x>=b[0]&&y>=b[1]&&x<=b[2]&&y<=b[3]&&id[y*W+x]===1;
   for(let y=b[1];y<=b[3];y++) for(let x=b[0];x<=b[2];x++){ if(id[y*W+x]!==1) continue; const v=y*S+x;
@@ -49,6 +49,7 @@ function ncoTrace(id,W,b,hole,eps,stars){
     if(pts.length<3) continue;
     let ar=0; for(let i=0,j=pts.length-1;i<pts.length;j=i++) ar+=(pts[j][0]*pts[i][1]-pts[i][0]*pts[j][1]); ar/=2;
     if(ar<0&&-ar<hole&&(-ar<36||!stars||!stars.length||!ncoHolds(pts,stars,W))) continue;
+    if(only&&ar<0&&!ncoHolds(pts,only,W)) continue;   // around a painting: only what has words or stars in it is left out
     loops.push([ar,ncoThin(pts,eps)]);
   }
   loops.sort((p,q)=>q[0]-p[0]); return loops.map(l=>l[1]).filter(p=>p.length>2);
@@ -63,7 +64,7 @@ function ncoThin(pts,eps){   // a closed line with the points that change nothin
     if(m>0){ keep[m]=1; st.push([a,m],[m,z]); } }
   return pts.filter((p,i)=>keep[i]);
 }
-function ncoOutline(id,W,b,hole,stars){ let e=0.9, s=""; for(let k=0;k<5;k++,e*=1.7){ s=ncoTrace(id,W,b,hole,e,stars).map(l=>{ let x=0, y=0; const o=[]; l.forEach(p=>{ o.push(p[0]-x,p[1]-y); x=p[0]; y=p[1]; }); return ncoEnc(o); }).join("."); if(s.length<=NCO_MAXPTS) break; } return s; }
+function ncoOutline(id,W,b,hole,stars,only){ let e=0.9, s=""; for(let k=0;k<5;k++,e*=1.7){ s=ncoTrace(id,W,b,hole,e,stars,only).map(l=>{ let x=0, y=0; const o=[]; l.forEach(p=>{ o.push(p[0]-x,p[1]-y); x=p[0]; y=p[1]; }); return ncoEnc(o); }).join("."); if(s.length<=NCO_MAXPTS) break; } return s; }
 
 // ── one board with the page's size, and the shape it is working in ──
 function ncoBoard(stage,lines){
@@ -192,7 +193,7 @@ function ncoAt(S,x,y){   // the shape under (or nearest) a dot of the sheet → 
   const spots=[[x,y]]; for(let r=3;r<=18;r+=3) for(let a=0;a<8;a++) spots.push([Math.round(x+r*Math.cos(a*Math.PI/4)),Math.round(y+r*Math.sin(a*Math.PI/4))]);
   const ok=spots.filter(s=>s[0]>=0&&s[1]>=0&&s[0]<W&&s[1]<H), light=ok.filter(s=>lum(s[0],s[1])>150); let got=0;
   const on=ncoOnPaint(S,x,y); if(on===2){ const str=ncoPuddle(x,y); S.B.cur=null; return ncoUse(S.B,str)?{str:str,words:false,thin:0.5}:null; }
-  let F=ncoSrcOf(S,on?ncoFlat(S):null);
+  let F=ncoSrcOf(S,on?ncoFlat(S):null), around=!!on;
   for(const s of (light.length?light:ok.slice(0,1)).slice(0,6)){
     kcdRegionAt(F,s[0],s[1]); let n=0;
     const need=s[0]===x&&s[1]===y?40:90;   // a small shape touched right inside is that shape (a star, a bit of a doodle); one only near the dot has to be bigger
@@ -200,12 +201,12 @@ function ncoAt(S,x,y){   // the shape under (or nearest) a dot of the sheet → 
     if(n>=need){ got=1; break; }
   }
   if(!got) kcdRegionAt(F,x,y);
-  if(!on&&(S.art||[]).length&&S.art.some(r=>{ for(let Y=r[1];Y<r[3];Y+=6) for(let X=r[0];X<r[2];X+=6) if(id[Y*W+X]===1) return true; return false; })){ F=ncoSrcOf(S,ncoFlat(S)); const s=light[0]||[x,y]; kcdRegionAt(F,s[0],s[1]); }   // the page around a painting reaches into it: on past the faint edges of the paint
+  if(!on&&(S.art||[]).length&&S.art.some(r=>{ for(let Y=r[1];Y<r[3];Y+=6) for(let X=r[0];X<r[2];X+=6) if(id[Y*W+X]===1) return true; return false; })){ around=true; F=ncoSrcOf(S,ncoFlat(S)); const s=light[0]||[x,y]; kcdRegionAt(F,s[0],s[1]); }   // the page around a painting reaches into it: on past the faint edges of the paint
   const box1=(S.words.letters||[]).find(r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]); if(box1&&!on&&ncoCount(S)>NCO_BIG){   // in a letter's box, but on the background: the nearest part of a letter
     let hit=null; for(let r=4;r<=40&&!hit;r+=4) for(let a=0;a<16&&!hit;a++){ const X=Math.round(x+r*Math.cos(a*Math.PI/8)), Y=Math.round(y+r*Math.sin(a*Math.PI/8)); if(X<box1[0]||X>box1[2]||Y<box1[1]||Y>box1[3]||lum(X,Y)<200) continue; if(id[Y*W+X]!==1) hit=[X,Y]; }
     if(hit){ kcdRegionAt(F,hit[0],hit[1]); const n=ncoCount(S); if(n<90||n>NCO_BIG) kcdRegionAt(F,x,y); }
   }
-  const words=S.words.some(i=>id[i]===1), str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],words?900:36,S.words.stars);
+  const words=S.words.some(i=>id[i]===1), str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],words?900:36,S.words.stars,around?S.words.concat(S.words.stars||[]):null);
   S.B.cur=null; const at=ncoUse(S.B,str); if(!at) return null;
   return {str:str,words:words};
 }
