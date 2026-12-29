@@ -86661,13 +86661,13 @@ function pcgTopicHtml(t,kid,S){
     '<span style="margin-left:auto;font-size:10.5px;font-weight:800;color:'+tag[1]+';background:'+tag[2]+';border-radius:8px;padding:2px 8px">'+tag[0]+'</span></button>';
   if(open){
     h+='<div style="padding:0 12px 12px">';
-    if(t.state==="added") h+=pcgOutHtml(t,kid,can);   // PCGOUT: already read, so Take out is on top, before the cards
-    h+='<div style="font-size:12px;font-weight:800;color:#1f2937;margin-top:'+(t.state==="added"?12:2)+'px">'+(t.look.length?(t.plain.length?'The '+t.look.length+' cards to read first':'Every card of this topic, to read first'):'No card of this topic needs a special look')+'</div>';
+    const top=t.state==="added"||(t.state==="out"&&!t.changed); if(top) h+=pcgOutHtml(t,kid,can);   // PCGOUT: the cards were read already, so the button is on top, before them
+    h+='<div style="font-size:12px;font-weight:800;color:#1f2937;margin-top:'+(top?12:2)+'px">'+(t.look.length?(t.plain.length?'The '+t.look.length+' cards to read first':'Every card of this topic, to read first'):'No card of this topic needs a special look')+'</div>';
     h+=t.look.map(pcgCardRow).join("");
     if(t.plain.length){ const more=!!S.more[key];
       h+='<button onclick="pcgMore(\''+pcgEsc(t.unitId)+'\','+Number(t.n)+')" style="margin-top:8px;background:none;border:none;padding:4px 0;font-size:12px;font-weight:800;color:#2563eb;cursor:pointer;font-family:inherit">'+(more?'\u25BE Hide':'\u25B8 See')+' the other '+t.plain.length+' cards</button>';
       if(more) h+=t.plain.map(pcgCardRow).join(""); }
-    if(t.state==="out"||(can&&t.held&&t.state!=="added")) h+=pcgOutHtml(t,kid,can);   // PCGOUT: Put back sits under the cards, like a yes
+    if(!top&&(t.state==="out"||(can&&t.held))) h+=pcgOutHtml(t,kid,can);   // PCGOUT: words that are new since the yes are read first, so the button sits under them
     if(can&&t.state!=="added"&&t.state!=="out"){
       h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
       if(t.state!=="yes") h+='<button onclick="pcgYes(\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n)+',\''+pcgEsc(t.sig)+'\')" style="background:#2d6a4f;color:#fff;border:1.5px solid #2d6a4f;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Yes, please add for '+who+'</button>';
@@ -86730,7 +86730,7 @@ function pcgUndo(unitId,kid,n){
 // on the same sheet, an added topic has "Take out for <child>", and a topic taken out has "Put back for <child>": one topic, one
 // child, one tap each way.
 //   · TAKE OUT moves the topic's cards, whole (their place on the ladder, dots, due day, picture), from the child's list and bank
-//     to unitStudies/<unit>/pcgKept/<kid>/s<n> = {items,bank,pn,ts} and saves the answer as {a:"out"}. No drill, notebook page or
+//     to unitStudies/<unit>/pcgKept/<kid>/s<n> = {items,bank,pn,ts} and saves the answer as {a:"out"} (with the words the yes was for). No drill, notebook page or
 //     game sees them, and since the answer is no longer "yes" the gate hands none out again. Past scores (mastery/history) are
 //     never touched. The keep is written FIRST; the cards leave the lists only when that write has landed, so nothing is in
 //     neither place.
@@ -86756,7 +86756,7 @@ function pcgTakeOut(unitId,kid,n){
   const was=pcgKept(u,kid,n)||{items:[],bank:[]}, have={}; M.items.forEach(i=>{ have[i.subject+"\u0001"+i.prompt]=1; }); const haveB={}; M.bank.forEach(b=>{ haveB[b.cat+"\u0001"+b.name]=1; });   // an older keep under it: the child's own cards now win
   const pn=(typeof mastSchoolDayNum==="function")?Number(mastSchoolDayNum(kid)):NaN;
   const keep=JSON.parse(JSON.stringify({items:M.items.concat(was.items.filter(i=>!have[i.subject+"\u0001"+i.prompt])),bank:M.bank.concat(was.bank.filter(b=>!haveB[b.cat+"\u0001"+b.name])),ts:Date.now()})); if(isFinite(pn)) keep.pn=pn;
-  const ans={a:"out",sig:pcgSig(u,n),ts:Date.now()}, ids=M.items.map(i=>i.id).filter(x=>x!=null), N=pcgNames(u,n), live=typeof db!=="undefined"&&db&&!_dryRun(), base="unitStudies/"+unitId+"/";
+  const ans={a:"out",sig:(pcgSaved(u,kid,n)||{}).sig||"",ts:Date.now()}, ids=M.items.map(i=>i.id).filter(x=>x!=null), N=pcgNames(u,n), live=typeof db!=="undefined"&&db&&!_dryRun(), base="unitStudies/"+unitId+"/";
   const done=()=>{ const v=unitStudies[unitId]||u; pcgKeepLocal(v,kid,n,keep,ans);
     masteryData[kid]=pcgList(kid).filter(i=>!N[i.subject+"\u0001"+i.prompt]); masteryData[kid+"_custom_items"]=pcgList(kid+"_custom_items").filter(b=>!N[b.cat+"\u0001"+b.name]);
     if(live){ mastRemoveByIds(kid,ids); mastBankRemove(kid,b=>!!N[b.cat+"\u0001"+b.name]); }

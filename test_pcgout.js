@@ -92,6 +92,7 @@ console.log("\n3. Take out");
   ok(J(u.kidStage) === place, "the child's place on the path has not moved");
   const h1 = text(w.P.html()); ok(T(w, "kida").state === "out" && w.P.ans(u, "kida", 27) === "" && !w.P.waiting("kida").some(t => t.n === 27) && /Taken out/.test(h1) && /Put back for Kida/.test(h1) && !/Take out for Kida|No thank you|Take my answer back/.test(h1.slice(h1.indexOf("World religions"))), "the topic reads Taken out, with Put back, and no alert asks about it", h1.slice(0, 400));
   ok(w.apply(u, "kida", 27) === null && (w.unitStageMoveUp(GEO, "kida"), !rel(w, "kida").length && !relB(w, "kida").length), "nothing hands the cards out again: no start, no next stage");
+  ok(h1.indexOf("Put back for Kida") < h1.indexOf("holy book of Judaism"), "the same words as the yes: Put back is where Take out was, one tap away");
   w.G.mom = false; w.G.dad = true; const hd = text(w.P.html()); ok(/Taken out/.test(hd) && !/Put back for/.test(hd), "Dad's link reads it, without a button"); w.G.mom = true; w.G.dad = false; }
 
 console.log("\n4. Put back");
@@ -117,7 +118,7 @@ console.log("\n5. offline, a changed topic, practice mode");
   deck.cards.push({ name: "A card added later?", def: "Yes", family: "Who", stage: 27, order: 999 }); const t = T(w, "kida");
   w.P.open("kida"); if (w.P.sheet().open !== GEO + "|27") w.P.toggle(GEO, 27); const h = text(w.P.html());
   ok(t.state === "ask" && t.held === 26 && /Take out for Kida/.test(h) && !/No thank you/.test(h) && /26 of these cards are in Kida/.test(h), "a topic whose words changed since the yes can be taken out too (in place of No thank you)", [t.state, t.held]);
-  await w.P.takeOut(GEO, "kida", 27); const t2 = T(w, "kida"); ok(t2.state === "out" && /A card added later/.test(text(w.P.html())), "taken out; the new card is on the screen to read before it goes back");
+  await w.P.takeOut(GEO, "kida", 27); const t2 = T(w, "kida"); ok(t2.state === "out" && t2.changed && (h => h.indexOf("A card added later") > 0 && h.indexOf("A card added later") < h.indexOf("Put back for Kida"))(text(w.P.html())), "taken out; the new card is on the screen to read, and Put back sits under it");
   await w.P.putBack(GEO, "kida", 27, t2.sig); ok(rel(w, "kida").length + relB(w, "kida").filter(b => !rel(w, "kida").some(i => i.prompt === b.name)).length === 27 && T(w, "kida").state === "added", "put back: the kept cards, and the new one"); }
 
 console.log("\n6. the Hard chapters page (USNBMORE)");
