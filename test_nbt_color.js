@@ -39,6 +39,8 @@ const w = world();
   const s = w.ncoOutline(id, W, [100, 100, 399, 399], 36), B = { W, H, cur: null, regions: { id: new Int32Array(W * H), box: new Int32Array(8) }, sg: w.c.document.createElement().getContext() };
   const at = w.ncoUse(B, s); let miss = 0, extra = 0; for (let i = 0; i < id.length; i++) { if (id[i] === 1 && B.regions.id[i] !== 1) miss++; if (id[i] !== 1 && B.regions.id[i] === 1) extra++; }
   ok(s.split(".").length === 2, "a ring is two lines: outside and hole; a speck is closed over"); ok(miss + extra < n * 0.02, "the shape drawn from its text is the shape that was tapped", [n, miss, extra]); ok(s.length < 450, "…in under 450 letters", s.length);
+  const dot = 250 * W + 250, big = 20000, all = w.ncoOutline(id, W, [100, 100, 399, 399], big), star = w.ncoOutline(id, W, [100, 100, 399, 399], big, [dot]);
+  ok(all.split(".").length === 1 && star.split(".").length === 2, "a box with words closes over the holes in its letters, but leaves a printed star alone");
   ok(at && B.regions.id[at.y * W + at.x] === 1 && B.regions.id[250 * W + 250] === 0 && B.regions.box[2] === -1, "nothing outside it can be filled");
 }
 { const pts = Array.from({ length: 50 }, (_, i) => ({ x: 100 + i * 5, y: 200 + (i % 7), p: .2 + i / 100 })), s = w.ncoStrokeText("pencil", "#1e88e5", 55, "", pts), got = [];

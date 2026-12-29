@@ -36,7 +36,7 @@ function ncoName(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.c
 
 // ── a shape's outline: the edge of the patch, walked round and simplified ──
 // loops of [x,y,…]; the outside first, holes after it (a hole smaller than `hole` dots is closed: a letter, a speck)
-function ncoTrace(id,W,b,hole,eps){
+function ncoTrace(id,W,b,hole,eps,stars){
   const nx=new Map(), add=(a,z)=>{ const e=nx.get(a); if(e===undefined) nx.set(a,z); else if(typeof e==="number") nx.set(a,[e,z]); else e.push(z); }, S=W+1;
   const at=(x,y)=>x>=b[0]&&y>=b[1]&&x<=b[2]&&y<=b[3]&&id[y*W+x]===1;
   for(let y=b[1];y<=b[3];y++) for(let x=b[0];x<=b[2];x++){ if(id[y*W+x]!==1) continue; const v=y*S+x;
@@ -48,11 +48,12 @@ function ncoTrace(id,W,b,hole,eps){
       if(z-cur!==pd){ pts.push([cur%S,(cur/S)|0]); pd=z-cur; } cur=z; if(cur===st) break; }
     if(pts.length<3) continue;
     let ar=0; for(let i=0,j=pts.length-1;i<pts.length;j=i++) ar+=(pts[j][0]*pts[i][1]-pts[i][0]*pts[j][1]); ar/=2;
-    if(ar<0&&-ar<hole) continue;
+    if(ar<0&&-ar<hole&&(-ar<36||!stars||!stars.length||!ncoHolds(pts,stars,W))) continue;
     loops.push([ar,ncoThin(pts,eps)]);
   }
   loops.sort((p,q)=>q[0]-p[0]); return loops.map(l=>l[1]).filter(p=>p.length>2);
 }
+function ncoHolds(pts,dots,W){ let x0=1e9, y0=1e9, x1=-1, y1=-1; pts.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }); return dots.some(i=>{ const x=i%W, y=(i/W)|0; return x>x0&&x<x1&&y>y0&&y<y1; }); }
 function ncoThin(pts,eps){   // a closed line with the points that change nothing taken out (Douglas–Peucker)
   const n=pts.length; if(n<5) return pts;
   let far=0, fd=-1; for(let i=1;i<n;i++){ const d=(pts[i][0]-pts[0][0])**2+(pts[i][1]-pts[0][1])**2; if(d>fd){ fd=d; far=i; } }
@@ -62,7 +63,7 @@ function ncoThin(pts,eps){   // a closed line with the points that change nothin
     if(m>0){ keep[m]=1; st.push([a,m],[m,z]); } }
   return pts.filter((p,i)=>keep[i]);
 }
-function ncoOutline(id,W,b,hole){ let e=0.9, s=""; for(let k=0;k<5;k++,e*=1.7){ s=ncoTrace(id,W,b,hole,e).map(l=>{ let x=0, y=0; const o=[]; l.forEach(p=>{ o.push(p[0]-x,p[1]-y); x=p[0]; y=p[1]; }); return ncoEnc(o); }).join("."); if(s.length<=NCO_MAXPTS) break; } return s; }
+function ncoOutline(id,W,b,hole,stars){ let e=0.9, s=""; for(let k=0;k<5;k++,e*=1.7){ s=ncoTrace(id,W,b,hole,e,stars).map(l=>{ let x=0, y=0; const o=[]; l.forEach(p=>{ o.push(p[0]-x,p[1]-y); x=p[0]; y=p[1]; }); return ncoEnc(o); }).join("."); if(s.length<=NCO_MAXPTS) break; } return s; }
 
 // ── one board with the page's size, and the shape it is working in ──
 function ncoBoard(stage,lines){
@@ -155,10 +156,12 @@ async function ncoPicture(doc,pg,k){
 }
 // where the page has words (not the outlined letters that are there to be colored): dots of the color sheet, a few to each word
 function ncoWords(page){
-  const out=[], doc=page.ownerDocument, w=doc.createTreeWalker(page,4), pr=page.getBoundingClientRect();
+  const out=Object.assign([],{stars:[]}), doc=page.ownerDocument, w=doc.createTreeWalker(page,4), pr=page.getBoundingClientRect();
+  page.querySelectorAll("svg path,svg polygon,svg circle,svg ellipse").forEach(e=>{ const q=e.getBoundingClientRect(); if(q.width>8&&q.height>8&&q.width<60&&q.height<60) out.stars.push((((q.top+q.bottom)/2-pr.top)*NCO_K|0)*NCO_W+(((q.left+q.right)/2-pr.left)*NCO_K|0)); });   // drawn stars and the like, beside words
   while(w.nextNode()){ const t=w.currentNode, e=t.parentElement; if(!t.data.trim()||!e||e.closest("style")) continue;
     const cs=doc.defaultView.getComputedStyle(e), f=e.closest("svg")?cs.fill:(cs.webkitTextFillColor||cs.color); if(/^none|rgba?\(2[45]\d, 2[45]\d, 2[45]\d|, 0\)$/.test(f)) continue;
-    const r=doc.createRange(); r.selectNodeContents(t);
+    const r=doc.createRange(), star=/^[\s\u2605\u2606\u2661\u25cb\u25ef\u25a1]+$/.test(t.data); r.selectNodeContents(t);
+    if(star){ Array.prototype.slice.call(r.getClientRects()).forEach(q=>{ for(let x=q.left+2;x<q.right;x+=3) out.stars.push((((q.top+q.bottom)/2-pr.top)*NCO_K|0)*NCO_W+((x-pr.left)*NCO_K|0)); }); continue; }   // "color the stars": a printed star is a shape to color, not a word, and the box around it leaves it alone
     Array.prototype.slice.call(r.getClientRects()).forEach(q=>{ for(let y=q.top+2;y<q.bottom;y+=4) for(let x=q.left+1;x<q.right;x+=4) out.push(((y-pr.top)*NCO_K|0)*NCO_W+((x-pr.left)*NCO_K|0)); }); }
   return out;
 }
@@ -170,11 +173,13 @@ function ncoAt(S,x,y){   // the shape under (or nearest) a dot of the sheet → 
   const ok=spots.filter(s=>s[0]>=0&&s[1]>=0&&s[0]<W&&s[1]<H), light=ok.filter(s=>lum(s[0],s[1])>150); let got=0;
   const F={W:W,H:H,regions:S.B.regions,board:{composite:()=>({getContext:()=>({getImageData:()=>S.src})})}};
   for(const s of (light.length?light:ok.slice(0,1)).slice(0,6)){
-    kcdRegionAt(F,s[0],s[1]); let n=0; for(let Y=box[5];Y<=box[7]&&n<90;Y++) for(let X=box[4];X<=box[6];X++) if(id[Y*W+X]===1) n++;
-    if(n>=90){ got=1; break; }
+    kcdRegionAt(F,s[0],s[1]); let n=0;
+    const need=s[0]===x&&s[1]===y?40:90;   // a small shape touched right inside is that shape (a star, a bit of a doodle); one only near the dot has to be bigger
+    for(let Y=box[5];Y<=box[7]&&n<need;Y++) for(let X=box[4];X<=box[6];X++) if(id[Y*W+X]===1) n++;
+    if(n>=need){ got=1; break; }
   }
   if(!got) kcdRegionAt(F,x,y);
-  const words=S.words.some(i=>id[i]===1), str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],words?900:36);
+  const words=S.words.some(i=>id[i]===1), str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],words?900:36,S.words.stars);
   S.B.cur=null; const at=ncoUse(S.B,str); if(!at) return null;
   return {str:str,words:words};
 }
