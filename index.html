@@ -4307,7 +4307,7 @@ function nfAskShow(kind){
     +'<div style="background:#fff;border-radius:16px;padding:22px 20px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)">'
     +'<div style="font-size:34px">🔐</div><div style="font-weight:800;font-size:15px;margin:4px 0 6px">'+(dad?'Choose your own Dad code':hw?'Choose your own code':'Choose your own Mom PIN')+'</div>'
     +'<div style="font-size:12px;color:#64748b;margin-bottom:12px;line-height:1.45">'+(dad
-      ?'Star controls opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know. Mom can change it any time in PIN Settings.'
+      ?'Dad\'s controls opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know. Mom can change it any time in PIN Settings.'
       :hw?'This app unlocked with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they unlock this app and every lock from now on, on all your devices. Until you do, the starter code keeps working.'
       :'Mom mode opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they open Mom mode and every lock from now on, on all your devices. Until you do, the starter code keeps working.')+'</div>'
     +'<input id="nf-ask-a" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" autocomplete="off" style="'+box+'">'
@@ -4332,6 +4332,7 @@ function nfAskSave(kind){
   if(typeof renderAll==="function") renderAll();
 }
 // NFCODE_END
+// DADWORDS (2026-12-28, her "Start all five"): what the Dad code unlocks reads "Dad's controls" everywhere, locked and unlocked. It was "Star controls"; older notes still say so.
 let dadUnlocked=false;
 function dadAwardOk(){ return dadUnlocked===true; }
 // DADSWITCH_START — Dad's switch (her ask 2026-11-30: "could we make dad have like the mom switch where he can put code in and then
@@ -6624,6 +6625,7 @@ function initFb() {
       try{ if(typeof ptdSync==="function") ptdSync(); }catch(e){}   // 🥧 PARTYDISH: a dish's to-do follows its event
       if(kcLiveCal(_kcWas)) renderAllSoon();   // KCLIVECAL: Kids' Corner and the Schedule show another device's change, too
       if(typeof bagLive==="function"&&bagLive(_bgWas)) renderAllSoon();   // BAGEDIT: so do Mom's Day and Dad's page, for bags and their ticks
+      if(typeof dayLiveCal==="function") dayLiveCal(_kcWas);   // DAYLIVECAL: so do Home Base and Dad's page
     });
     db.ref("session_done").on("value",s=>{ sessionDone=s.val()||{}; });
     db.ref("trophies").on("value",s=>{ trophies=s.val()||{}; trophiesLoaded=true; });   // 🏴‍☠️ TCHEST: trophiesLoaded
@@ -16755,9 +16757,24 @@ function dadGlLateHTML(iso){
   try{ laundryNudgeList(Date.now()).filter(function(x){ return !nx||x.id!==nx.id; }).forEach(function(x){ n++; h+=laundryNudgeRowHTML(x); }); }catch(e){}
   try{ Object.keys(billsData||{}).map(function(id){ return {id:id,b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="overdue"; })
       .sort(function(a,b){ return a.st.days-b.st.days; })
-      .forEach(function(x){ n++; h+=dadGlRow("\u{1F4B3}",esc((x.b.name||"Bill")+(x.b.amt?" ("+x.b.amt+")":"")+": "+(-x.st.days)+" day"+(x.st.days===-1?"":"s")+" late"),"ssJumpTo('bills')",true); }); }catch(e){}
+      .forEach(function(x){ n++; h+=dadGlBillRow(x.id,dadGlRow("\u{1F4B3}",esc((x.b.name||"Bill")+(x.b.amt?" ("+x.b.amt+")":"")+": "+(-x.st.days)+" day"+(x.st.days===-1?"":"s")+" late"),"ssJumpTo('bills')",true)); }); }catch(e){}   // DADPAID
   try{ const k=kitDuePrepHTML().n; if(k){ n+=k; h+=dadGlRow("\u23F2\uFE0F",k+" kitchen prep step"+(k===1?"":"s")+" due now","ssJumpTo('kitchen')",true); } }catch(e){}
   return n?'<div id="dad-late"><div style="font-size:12px;font-weight:800;color:#b91c1c;margin:12px 0 6px">Late \u00B7 '+n+'</div>'+h+'</div>':'';
+}
+// DADPAID (2026-12-28, her "Start all five"): an overdue bill is marked paid from its own row here, one tap; the row itself still opens Bills. The same
+// billMarkPaid as the Bills card and Mom's Now. A second tap within a second does nothing: the next bill may have moved up under his finger.
+let dadGlPaidAt=0;
+function dadGlPaid(id){ const now=Date.now(); if(now-dadGlPaidAt<1000) return false; dadGlPaidAt=now; billMarkPaid(id); return true; }
+function dadGlBillRow(id,row){ return '<div style="display:flex;gap:6px;align-items:flex-start"><div style="flex:1;min-width:0">'+row+'</div>'
+  +'<button onclick="dadGlPaid(\''+id+'\')" style="flex:0 0 auto;min-height:44px;padding:7px 14px;border:none;border-radius:10px;background:#15803d;color:#fff;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap">\u2713 Paid</button></div>'; }
+// DADFOOD (2026-12-28, same ask): groceries to put away and food to use soon, the very lines Mom's Now shows (grPutAlertHTML, grUseSoonHTML).
+// Froze it / Using it ask for a code (grGate), so while his controls are locked the lines show without them, and one line says where his code goes.
+function dadFoodHTML(){
+  let n=0, h=''; const add=function(r){ n+=r.n; h+=r.html; };
+  try{ add(grPutAlertHTML()); }catch(e){}
+  try{ const u=grUseSoonHTML(), ok=(typeof momHere==="function"&&momHere())||(typeof dadAwardOk==="function"&&dadAwardOk());
+    if(u.n) add(ok?u:{n:u.n,html:u.html.replace(/<button onclick="grUse[\s\S]*?<\/button>/g,'')+'<div style="font-size:12px;color:#475569;margin:-1px 2px 8px">\u{1F512} Put your code in under Dad\'s controls to say it\u2019s used or frozen.</div>'}); }catch(e){}
+  return {n:n,html:h};
 }
 function dadGlRow(ic,html,on,hot){
   return '<button onclick="'+on+'" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;margin:0 0 5px;border:none;border-radius:10px;background:'+(hot?'#fef2f2':'#f3f7fb')+';color:'+(hot?'#991b1b':'#1f2937')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer">'
@@ -16785,9 +16802,11 @@ function dadGlanceHTML(iso,dn){
     +'<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:#1f2937;line-height:1.2">Today at a glance</div><div style="font-size:13px;color:#475569;margin-top:2px">'+esc(date)+'</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:0 22px;align-items:start"><div>';   // a phone: one column · a tablet: two
   // Needs you
+  let _md={n:0,html:''}; try{ if(typeof mrDadHTML==="function") _md=mrDadHTML(); }catch(e){} if(_md.html) h+=sub('Medicine due')+_md.html;   // MEDDAD: the kids' doses and his own, never Mom's
   let _ck={n:0,html:''}; try{ if(typeof mcNowHTML==="function") _ck=mcNowHTML(); }catch(e){} if(_ck.html) h+=sub('List checks')+_ck.html;   // 🌅 EARNCHECK: the same boxes as Mom's 🔴 Now
   let _rs={n:0,html:''}; try{ if(typeof rsNowHTML==="function"&&on('school')) _rs=rsNowHTML(); }catch(e){} if(_rs.html) h+=sub('Reading')+_rs.html;   // 🪜 READSTEP: the same lines as Mom's 🔴 Now
   const late=dadGlLateHTML(iso); h+=late;
+  let _fd={n:0,html:''}; try{ if(on('kitchen')) _fd=dadFoodHTML(); }catch(e){} if(_fd.html) h+=sub('Food')+_fd.html; _ck.n+=_md.n+_fd.n;   // DADFOOD · a dose or food waiting = not all caught up, the same as a list check
   const need=dadGlNeeds(iso,dn);
   let fresh=false; try{ fresh=!Object.keys(dcAll()).length&&!tdRunning(daddayData,iso).length; }catch(e){}
   const nx=(typeof dadNxNow==="function")?dadNxNow():null;   // 🧺 DADNEXT: a laundry job waiting = not all caught up
@@ -17054,21 +17073,21 @@ function renderDadsDay(el){
   h+=_ss('bp','🫀 BP');   // STICKYSTACK
   try{ const _bp=mdCardBPDad(), _bpNew=typeof dadFold==="function"&&typeof wellnessBPDad!=="undefined"&&!Object.keys(wellnessBPDad||{}).length;   // DADGLANCE: never logged one → one folded line
     h+='<div style="margin:10px 12px 0">'+(_bpNew?dadFold('bp','\u{1FAC0} Track blood pressure',_bp):_bp)+'</div>'; }catch(e){}
-  h+=_ss('kids','🧒 Kids');   // STICKYSTACK: the 🔒 Star controls row belongs with the kid rows it unlocks
+  h+=_ss('kids','🧒 Kids');   // STICKYSTACK: the 🔒 Dad's controls row belongs with the kid rows it unlocks
   // The ONLY place dadAwardOk() is consulted. Every other momHere() gate in the app is
   // untouched — the Dad code buys exactly this card's buttons and nothing more.
   const _dadAward=momHere()||dadAwardOk();
   if(!_dadAward){
     h+= DAD_PIN
       ? '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<span style="font-size:12px;font-weight:700;color:var(--muted)">🔒 Star controls</span>'
+        +'<span style="font-size:12px;font-weight:700;color:var(--muted)">🔒 Dad\'s controls</span>'
         +'<input id="dad-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key===\'Enter\')dadPinTry()" style="width:84px;text-align:center;font-size:15px;letter-spacing:5px;padding:6px 8px;border:1.5px solid var(--border);border-radius:9px;font-family:monospace">'
         +'<button onclick="dadPinTry()" style="padding:7px 14px;border-radius:9px;border:none;background:#2C5F8A;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Unlock</button>'
         +'<span id="dad-pin-err" style="font-size:11px;color:#b5394a"></span></div>'
-      : '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)">🔒 Star controls are off. Mom can set a <b>Dad code</b> in Settings ▸ 🔒 PIN Settings.</div>';
+      : '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)">🔒 Dad\'s controls are off. Mom can set a <b>Dad code</b> in Settings ▸ 🔒 PIN Settings.</div>';
   } else if(dadAwardOk()&&!momHere()){
     const _dsw=_kioskD();   // DADSWITCH: on his link it is a switch that stays on; elsewhere the old one-visit unlock
-    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;'+(_dsw?'flex-wrap:wrap;':'')+'font-size:12px;font-weight:700;color:#15803d">'+(_dsw?'🔓 Dad\'s controls: ON<span style="font-size:10.5px;font-weight:600;color:var(--muted)">stays on on this device until you turn it off</span>':'🔓 Star controls unlocked')
+    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;'+(_dsw?'flex-wrap:wrap;':'')+'font-size:12px;font-weight:700;color:#15803d">'+(_dsw?'🔓 Dad\'s controls: ON<span style="font-size:10.5px;font-weight:600;color:var(--muted)">stays on on this device until you turn it off</span>':'🔓 Dad\'s controls unlocked')
       +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(_dsw?'Turn off':'Lock')+'</button></div>';
   }
   // 👨 DADMYDAY: Mom's kid rows (lights · rooms · ⭐ · 🏦) in place of Star Bank + Kids today. The − [5] + box and the
@@ -20904,7 +20923,7 @@ function ktDadCardHTML(){ try{ if(!(typeof _kioskD==="function"&&_kioskD())||(ty
   R.forEach(function(r){ const due=r.kind==="due", note=due?'<b style="color:#b45309">due now</b>':esc(r.note);
     h+='<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px"><span style="flex:1;font-weight:700">'+esc((r.job.emoji?r.job.emoji+' ':'')+r.job.label)+'</span><span style="font-size:10.5px;color:#6b6560">'+note+'</span>'
       /*DONEON*/+(can&&typeof doneOnBtn==="function"?doneOnBtn("job",r.id):'')/*DONEON_*/+'</div>'; });
-  if(!can) h+='<div style="margin-top:6px;font-size:11.5px;color:#6b7280">🔒 Put your code in under Star controls to mark one done today.</div>';
+  if(!can) h+='<div style="margin-top:6px;font-size:11.5px;color:#6b7280">🔒 Put your code in under Dad\'s controls to mark one done today.</div>';
   return h+'</div>'; }catch(e){ return ""; } }
 // DADDONE_CARD_END
 // DONEON_START — ✓ Done… on every chore and every laundry line item, wherever Mom or Dad sees it. Her words 2026-12-04: "for some of
@@ -24190,7 +24209,7 @@ function mdCardSpotCheck(){
     }
   });
   h+='<div style="font-size:10.5px;color:var(--muted);margin-top:8px">Only what a kid checked off themselves is picked. ✗ Not done puts it back to not done and takes its own stars back off'+(spPenalty().on?', plus '+spPenalty().pts+' ⭐ for not doing it':'')+'; each ✗ adds one more check a day for that kid (up to '+SP_MAX+'), and every clean day takes one away (down to '+SP_MIN+'). The kids never see this.</div>';
-  if(!_spActOk()) h+='<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Star controls to use ✓ Really done, ✗ Not done and 🎲 Draw now.</div>';   // DADSPOT: a locked Dad
+  if(!_spActOk()) h+='<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Dad\'s controls to use ✓ Really done, ✗ Not done and 🎲 Draw now.</div>';   // DADSPOT: a locked Dad
   return h+'</div></div>';
 }
 // SPOTCHECK_END
@@ -24449,7 +24468,7 @@ function mcNowHTML(){ if(!mcOn()||!_spSeeOk()) return {n:0,html:""}; mcSweep(); 
     if(L.length===1) h+=MC_EMO[L[0].slot]+' '+say(L[0],1)+'</span>'+undo(L[0])+ok+'</div>'+(L[0].ask?_mcRows(k,L[0],L[0].pend,act):'');
     else { const g=_mcGoneTxt(mcGone(k).filter(function(x){ return !x.next; })); h+='<b>'+esc(mcNm(k))+'</b>: '+L.length+' lists to look at'+(g?'. No '+esc(g)+' until tomorrow morning':'')+'</span>'+ok+'</div>'+L.map(function(S){ return '<div style="display:flex;align-items:center;gap:6px;font-size:13px;color:#92400e;padding:5px 0 3px;border-top:1.5px solid #fcd34d"><span style="flex:1;min-width:0">'+MC_EMO[S.slot]+' '+say(S)+'</span>'+undo(S)+'</div>'+(S.ask?_mcRows(k,S,S.pend,act):''); }).join(''); }
     h+='</div>'; });
-  if(n||(h&&!act)) h+='<div style="font-size:11.5px;color:#6b6560;margin:-1px 2px 8px">'+(act?'Answer job by job, or tap ✓ All done once for the whole list.':'🔒 Put your code in under Star controls to answer.')+'</div>';
+  if(n||(h&&!act)) h+='<div style="font-size:11.5px;color:#6b6560;margin:-1px 2px 8px">'+(act?'Answer job by job, or tap ✓ All done once for the whole list.':'🔒 Put your code in under Dad\'s controls to answer.')+'</div>';
   return {n:n,html:h}; }
 // The card above 🔎 Spot check: each child with a line for each checked list, and the settings.
 function mcCardHTML(){ try{ if(!_spSeeOk()||typeof _todayDay!=="string"||!ROSTER.length) return ""; const mom=_spMomOk(), act=_spActOk(); if(!mcOn()&&!mom) return ""; const W='margin:10px 12px;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden';
@@ -24538,7 +24557,7 @@ function kalAllBtn(kid,slot,d,re,led){ if(led) return _kalNoRead(function(){ ret
   return n?b("kalAll","✓ Check all"+(n>1?" "+n:""),1):p?b("kalAll","✓ All done",1):_kalU[kid+"|"+slot+"|"+d]?b("kalAllUndo","↩ Undo"):''; }
 // The way across: the pop-up's foot opens the 📒 Ledger on that child and day (give stars back, last week); the ledger's 🌅 (lgKalFoot, house.js) opens the pop-up that sends jobs to the morning.
 function kalFoot(kid,slot,d){ return kalTip()+(kalOk()&&kalDayOk(d)?'<div style="margin-top:8px;text-align:right"><button onclick="event.stopPropagation();kalBack(\''+kid+'\',\''+d+'\')" style="border:none;background:none;color:#2B7A78;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 2px;font-family:inherit">📒 This day in the ledger</button></div>':''); }
-function kalTip(){ return !kalOk()&&typeof _kioskD==="function"&&_kioskD()?'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Star controls to tick or check all.</div>':''; }
+function kalTip(){ return !kalOk()&&typeof _kioskD==="function"&&_kioskD()?'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Dad\'s controls to tick or check all.</div>':''; }
 // The one item behind a row ({k,…} of the checks), and ✓ OK on a row whose stars wait: the check's own answer, or 🕵️ Mom-checked chores' release
 function _kalItem(kid,slot,d,ref){ if(d!==_todayDay||typeof mcItems!=="function") return null; const am=ref.charAt(0)==="a"; return _kalPin(d,function(){ return mcItems(kid,slot).filter(function(y){ return am?y.kind==="am"&&y.id===ref.slice(2):y.kind==="step"&&y.i===+ref.split(":")[2]; })[0]||null; }); }
 function _kalBid(kid,slot,d,ref){ const am=ref.charAt(0)==="a", it=am&&amCarry[kid]&&amCarry[kid][ref.slice(2)], q=am?it&&it.done:_kalPin(d,function(){ return hdSlRec(slot,kid,d,+ref.split(":")[2]); }); return q&&(am||q.done)&&q.bid||""; }
@@ -25861,7 +25880,7 @@ function mdCardCheckLog(){
         });
       });
       h+='<div style="font-size:10.5px;color:var(--muted);margin-top:8px">A dock takes '+(fP.on?fP.pts+' ⭐ from the Star Bank':'no stars (the penalty is off)')+' and marks the line. A school card stays checked — use “'+cw("fixFalse")+'” in the subject sheet to undo the record.</div>';
-      if(!canDock) h+='<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Star controls to use '+fl+'.</div>';   // DADGATE: a locked Dad
+      if(!canDock) h+='<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Dad\'s controls to use '+fl+'.</div>';   // DADGATE: a locked Dad
       h+='</div>';
     }
     h+='</div>';
@@ -25876,7 +25895,7 @@ function rlDadToggle(){ rlDadOpen=!rlDadOpen; if(typeof renderAll==="function") 
 function rlDadDoorHTML(){
   if(!_kioskD()) return "";
   return '<div onclick="rlDadToggle()" style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;display:flex;font-size:12.5px;font-weight:800;color:#4c1d95;cursor:pointer;box-shadow:0 4px 20px rgba(43,122,120,0.13)">🕵️ Click-off Log (this week)<span style="margin-left:auto">'+(rlDadOpen?'▲':'›')+'</span></div>'
-    +(rlDadOpen?'<div style="margin:0 12px">'+chSettingsClickoffLogHTML()+(ckLogCanDock()?'':'<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Star controls to use ⚠️ '+flagLbl()+'.</div>')+'</div>':'');
+    +(rlDadOpen?'<div style="margin:0 12px">'+chSettingsClickoffLogHTML()+(ckLogCanDock()?'':'<div style="font-size:11.5px;color:#6b7280;margin-top:6px">🔒 Put your code in under Dad\'s controls to use ⚠️ '+flagLbl()+'.</div>')+'</div>':'');
 }
 // DADSPOTLOG_END
 // LEDGER_START — 📒 the Ledger's button on 🧒 Kids today (DESIGN_chore_ledger_2026-11-21 §2, L1: "moms day as a button to a pop up",
@@ -35552,6 +35571,24 @@ function renderMPAnimals(el){
   el.innerHTML=top+rlLoadingHTML(AN_WAIT);
 }
 // ANIMALSDOOR_END
+// MEDDAD_START — a dose due shows on Dad's page with ✓ Taken: the kids' and his own, never Mom's (her "Start all five", 2026-12-28; until now
+// only Mom's Now listed them). On his own link (?kiosk=dad) this device reads the short list wellness/medDad ({id:true}, kept by a device that
+// has the whole record, meds.js medDadSync) and then just those medicines, one by one, the way a child's tablet reads wellness/medKid: Mom's are
+// never downloaded for it. On a device in Mom mode the record is already here, and medNowHTML(true) leaves hers out. Anywhere else: nothing.
+// This door saves nothing.
+var _mdOn=false;
+function mrDadHere(){ try{ return _kioskD()&&!lgLite()&&areaOn("health"); }catch(e){ return false; } }
+function mrDadHTML(){
+  if(!mrOn()){ if(!mrDadHere()) return {n:0,html:""}; mrDadWatch(); }
+  return typeof medNowHTML==="function"?medNowHTML(true):{n:0,html:""};
+}
+function mrDadWatch(){
+  if(_mdOn||typeof db==="undefined"||!db) return; _mdOn=true;
+  db.ref("wellness/medDad").on("value",function(s){ const ids=Object.keys(s.val()||{}); if(!ids.length&&typeof medKidFeed!=="function") return;
+    haLazyLoad("meds").then(function(){ medKidFeed("dad",ids); },function(){ db.ref("wellness/medDad").off("value"); _mdOn=false; }); });   // the file did not come: the next draw asks again
+}
+function mrDadShowing(){ try{ return tab==="moms-plan"&&!momSchedView&&mpSubView==="dad"; }catch(e){ return false; } }
+// MEDDAD_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
@@ -55440,6 +55477,33 @@ function kcLiveCalBusy(){
 }
 function kcLiveCal(was){ try{ return !kcLiveCalBusy()&&kcLiveCalSig()!==was; }catch(e){ return false; } }
 // KCLIVECAL_END
+// DAYLIVECAL_START — the same for Mom's Home Base and Dad's page (his Calendar and All too): an event added, moved or removed on another
+// device shows on a page that is already open (her "Start all five", 2026-12-28; until now it waited for a tap or a reload).
+// It never interrupts: while somebody is typing, has a form half filled in, or is dragging a section, it looks again every few seconds and
+// draws once they are done. The draw is renderAllSoon (the page's place and typed text are kept), only when the calendar really changed.
+// The one timer runs only while a change is waiting, and stops if they leave the page. Display only: no listener, no write.
+const DLC_WAIT_MS=3000;
+var _dlcT=null;
+function dayLiveOn(){ try{ return tab==="moms-plan"&&!momSchedView&&(!mpSubView||["plan","dad","dadcal","dadall"].indexOf(mpSubView)>=0); }catch(e){ return false; } }
+// a field on the page holding something a redraw would lose. A text box with an id that started out empty is safe: _preserveUI puts its words back.
+function dayLiveField(f){
+  const ty=String(f.type||"").toLowerCase();
+  if(/^(button|submit|reset|hidden|file)$/.test(ty)) return false;
+  if(ty==="checkbox"||ty==="radio") return f.checked!==f.defaultChecked;
+  if(f.tagName==="SELECT"){ let d=0; for(let i=0;i<f.options.length;i++) if(f.options[i].defaultSelected) d=i; return f.selectedIndex!==d; }
+  return f.value!==f.defaultValue&&!(f.id&&f.defaultValue==="");
+}
+function dayLiveBusy(){
+  if((typeof _ssD!=="undefined"&&_ssD)||(typeof _mdw!=="undefined"&&_mdw)) return true;   // dragging a section or a My day widget
+  const a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")&&!/^(checkbox|radio|button|submit)$/i.test(a.type||"")) return true;
+  const c=document.getElementById("content"), L=c&&c.querySelectorAll?c.querySelectorAll("input,textarea,select"):[];
+  for(let i=0;i<L.length;i++) if(dayLiveField(L[i])) return true;
+  return false;
+}
+function dayLiveTry(){ _dlcT=null; if(!dayLiveOn()) return; if(dayLiveBusy()){ _dlcT=setTimeout(dayLiveTry,DLC_WAIT_MS); return; } renderAllSoon(); }
+function dayLiveCal(was){ try{ if(!_dlcT&&dayLiveOn()&&kcLiveCalSig()!==was) dayLiveTry(); }catch(e){} }
+// DAYLIVECAL_END
 function renderKidsCorner(el){
   _kcLoadKid();
   if(typeof kcStudyKid!=="undefined"&&kcStudyKid){ if(kcStudyOn()){ el.innerHTML=kcStudyHTML(kcKid); return; } kcStudyKid=null; }   // 🧒📚 KC_MASTERY
@@ -59802,7 +59866,7 @@ function rsBtn(lbl,on,main){ return '<button onclick="'+on+'" style="min-height:
 function rsAskHTML(s){   // one child: a question about the step (Mom answers), or "have them read one to you"
   const nm=esc(cap(s.kid)), q="'"+s.kid+"'", can=rsCan(), mom=momHere(), up=s.act==="up"?rsSay(rsNext(s.at,1)):"", dn=s.act==="down"?rsNext(s.at,-1):"", a=rsSplit(s.at);
   const box=(bg,bd,t,sub,btns)=>'<div class="rs-ask" style="background:'+bg+';border-left:3px solid '+bd+';border-radius:8px;padding:9px 11px;margin-bottom:6px;'+RS_F+'"><div style="font-size:14px;font-weight:800;color:#1f2937">'+t+'</div><div style="font-size:12.5px;color:#475569;margin:2px 0 8px;line-height:1.4">'+sub+'</div>'+btns+'</div>';
-  const wait='<div style="font-size:12px;font-weight:700;color:#475569">Mom picks this one.</div>', lock='<div style="font-size:12px;font-weight:700;color:#475569">🔒 Put your code in under Star controls to answer.</div>';
+  const wait='<div style="font-size:12px;font-weight:700;color:#475569">Mom picks this one.</div>', lock='<div style="font-size:12px;font-weight:700;color:#475569">🔒 Put your code in under Dad\'s controls to answer.</div>';
   if(s.act==="up") return box("#eff6ff","#1d4ed8","⬆ "+nm+" looks ready for "+esc((rsSplit(rsNext(s.at,1))||{}).lv===a.lv?"step "+(a.st+1):up),esc(s.why)+" Now on "+esc(rsSay(s.at))+".",mom?'<span style="display:inline-flex;gap:7px;flex-wrap:wrap">'+rsBtn("Move up","rsTapMove("+q+",1)",true)+rsBtn("Stay here","rsTapStay("+q+")")+'</span>':wait);
   if(s.act==="down") return box("#fef2f2","#b91c1c",nm+" had two hard ones",esc(rsSay(s.at))+". Pick what comes next.",mom?'<span style="display:inline-flex;gap:7px;flex-wrap:wrap">'+rsBtn("More at this step","rsTapStay("+q+")",true)+(dn?rsBtn((rsSplit(dn)||{}).lv===a.lv?"Go back one step":"Go back to "+esc(rsSay(dn)),"rsTapMove("+q+",-1)"):"")+'</span>':wait);
   return box("#fffbeb","#f59e0b","📖 Have "+nm+" read one to you",esc(s.why)+" About 3 minutes.",can?rsBtns(r=>"rsTapRate("+q+",\'"+r+"\')"):lock);
