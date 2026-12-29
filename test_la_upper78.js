@@ -16,7 +16,7 @@
 //      a kid with none of the new cards prints exactly as before; the page keeps its size budget and fits the sheet
 //   9. the fixture: test_fixtures/la_upper78_out.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/hs_usage_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // ✒️ HSUSAGE 2026-12-29 taken out: the usage class names some of these grammar words for its twin cards, and has its own test
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/la_upper78_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);

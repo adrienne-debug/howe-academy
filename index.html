@@ -71786,6 +71786,111 @@ if(typeof LAU_STAGES!=="undefined"&&typeof LAU_TERMS!=="undefined"&&typeof LAU_P
       return r; }; }
 }
 // LAU78_END
+// HSUSAGE_START — ✒️ English: Usage, a high school CLASS built the way Algebra 1 was (Adrienne 2026-12-29, in her main chat, to
+// the question whether the other 17 high school classes should be built the same way as Algebra 1: "Yes, build all 17". The
+// plan she settled 2026-12-28: for high school the app is practice "Beside their courses", never the whole course and never
+// called a credit; classes "in different orders in any order. So have that freedom". Her rule for every class, 2026-12-28 and
+// 2026-12-29 ("Yes, move those 38"): the drills hold only what is memorized, words, definitions and rules; a how-to or a
+// thinking question is not a card, it is taught on the class's notebook page as a short line under the box that uses it, and
+// concepts are practiced in the notebook. Don't change the cards of earlier units or build a second system. Her standing
+// rule 2026-12-24: a new unit joins every place that builds from the unit list).
+// WHAT IT IS: its own unit, so a mom can tick it in any year and in any order. Its record carries course:{…}, and that alone
+// puts it on the 🎓 class picker under English. It is one of the four English classes (vocabulary, literature and persuasion,
+// writing, usage): bundle:"english" on the course says so, and nothing reads that field yet (the class record may later count
+// the four as one English course). No stand-in row is replaced: no usage class was on the list before. No gradeStart: a
+// teen's classes are picked, never started by a grade.
+// THE CARDS, 107 on the class's own "Usage" deck, are of two kinds, both said by heart: a grammar word with what it means on
+// the back (the look of the grammar words of the 3rd to 8th grade grammar units), and a rule asked as a question (Who or whom:
+// which is the subject form?). Not one card asks the teen to fix or to work out a sentence. 29 of the words are ones the
+// earlier grammar units already teach. Those are written here with the very same name and back and named as twins on the
+// same-cards table (one line there reads every class's list), so earlier work counts: a teen who has the card in the
+// earlier deck is not given it twice, and a teen new to the app gets it here. test_hs_usage.js holds each twin's back equal
+// to its home unit's. The earlier units, their decks and their cards are not touched.
+// THE TEN STAGES, in teaching order (Common Core language standards for 9th to 12th grade, L.9-10.1 to 3 and L.11-12.1 to 3,
+// written from the standards as remembered, with the usage points high school handbooks and the ACT and SAT English tests
+// ask most): 1 Catch-up: clauses, phrases and kinds of sentence · 2 Whole sentences: fragments, run-ons and comma splices ·
+//   3 Agreement: subjects and verbs · 4 Pronouns: agreement, case and clear reference · 5 Modifiers and parallel structure ·
+//   6 Semicolons, colons and joining words · 7 Commas with extra information · 8 Apostrophes, hyphens and capitals ·
+//   9 Words often mixed up · 10 Style: clear and strong sentences
+// THE PRACTICE is on the notebook's weekly "Usage" page (notebooks.js NB_HSUSAGE): sentences to fix, join and choose a word
+// for, only from the stages the teen holds a card of, with the answers on the parent guide. The card list below is the same
+// text in both files (the page reads a card's stage off it); test_hs_usage.js holds the two together.
+// Nothing in this block writes anything: the class picker's Save and the Units tab's own steps do. The Howe children are in
+// 6th grade and below and none has this unit, so nothing of theirs changes. More: NOTES_app_blocks.md § HSUSAGE.
+const USG_ID="english_usage_class";
+// USGDATA_START — the class's cards by stage (the same text in index.html HSUSAGE and notebooks.js NB_HSUSAGE; test_hs_usage.js holds the two together).
+// A card is [front, back], or [front, back, "GR"] when an earlier unit already teaches it, word for word (GR = the grammar words' deck: index.html USG_FROM).
+var USG_DECK = "Usage";
+var USG_STAGES = [
+  { n: 1, label: "Catch-up: clauses, phrases and kinds of sentence", fams: [
+    ["Clauses and phrases", [["clause", "a group of words with a subject and a verb — the bridge creaked", "GR"], ["phrase", "a group of words that work together but have no subject and verb of their own — under the old bridge", "GR"], ["independent clause", "a group of words with a subject and verb that can stand alone as a sentence", "GR"], ["dependent clause", "a group of words with a subject and verb that cannot stand alone — needs an independent clause", "GR"], ["What is the difference between a phrase and a clause?", "A clause has a subject and a verb; a phrase does not"]]],
+    ["Joining words", [["coordinating conjunctions", "FANBOYS: for, and, nor, but, or, yet, so", "GR"], ["subordinating conjunctions", "words that begin dependent clauses: because, although, when, if, since", "GR"]]],
+    ["Kinds of sentence", [["simple sentence", "has one subject and one predicate", "GR"], ["compound sentence", "two independent clauses joined by a conjunction", "GR"], ["complex sentence", "has an independent and a dependent clause", "GR"], ["compound-complex sentence", "has two or more independent clauses and at least one dependent clause", "GR"], ["What does every sentence need at least one of?", "An independent clause"]]]
+  ] },
+  { n: 2, label: "Whole sentences: fragments, run-ons and comma splices", fams: [
+    ["Sentence faults", [["sentence fragment", "an incomplete sentence missing a subject, verb, or complete thought", "GR"], ["run-on sentence", "two or more independent clauses joined without proper punctuation", "GR"], ["comma splice", "two independent clauses incorrectly joined with only a comma", "GR"], ["fused sentence", "a run-on with no mark at all between its two independent clauses"]]],
+    ["Rules for whole sentences", [["What three things does a complete sentence need?", "A subject, a verb and a complete thought"], ["What must come with a comma to join two independent clauses?", "A coordinating conjunction: for, and, nor, but, or, yet, so"], ["What are four ways to fix a run-on or a comma splice?", "A period; a semicolon; a comma with a coordinating conjunction; or making one clause dependent"]]]
+  ] },
+  { n: 3, label: "Agreement: subjects and verbs", fams: [
+    ["Words for agreement", [["subject-verb agreement", "a singular subject takes a singular verb, and a plural subject takes a plural verb"], ["compound subject", "two or more subjects that share one verb — Tom and Ana"], ["indefinite pronoun", "a pronoun that names no one in particular — everyone, each, some, none, anybody"], ["collective noun", "a noun that names a group as one thing — team, family, class, jury"]]],
+    ["Rules for agreement", [["Two subjects joined by and: singular or plural verb?", "Plural: Tom and Ana are here"], ["Subjects joined by or or nor: which one does the verb agree with?", "The one nearer the verb: Neither the coach nor the players are ready"], ["Each, everyone, anybody and nobody: singular or plural?", "Singular: Everyone is here"], ["Which indefinite pronouns are always plural?", "Both, few, many and several"], ["Which does the verb agree with: the subject, or a noun in a phrase after it?", "The subject: The box of nails is heavy"], ["In a sentence that starts with there is or there are, where is the subject?", "After the verb: There are two reasons"], ["A collective noun acting as one unit: singular or plural verb?", "Singular: The team is winning"]]]
+  ] },
+  { n: 4, label: "Pronouns: agreement, case and clear reference", fams: [
+    ["Words for pronouns", [["antecedent", "the noun that a pronoun refers back to", "GR"], ["subjective case", "pronouns used as subjects — I, he, she, we, they", "GR"], ["objective case", "pronouns used as objects — me, him, her, us, them", "GR"], ["possessive case", "pronouns that show ownership — my, his, her, our, their", "GR"], ["pronoun-antecedent agreement", "a pronoun matches its antecedent in number and in person"], ["vague pronoun reference", "a pronoun whose antecedent is missing, or could be more than one noun"]]],
+    ["Rules for pronouns", [["Who or whom: which is the subject form?", "Who: who does the action, and whom receives it"], ["Which case follows a preposition?", "The objective case: between you and me, to whom"], ["Which case follows than or as in a comparison?", "The case the full sentence would use: taller than I (am)"], ["Which case comes before a gerund?", "The possessive case: We enjoyed his singing"]]]
+  ] },
+  { n: 5, label: "Modifiers and parallel structure", fams: [
+    ["Modifiers", [["modifier", "a word, phrase or clause that describes another word"], ["misplaced modifier", "a modifier placed too far from the word it describes, causing confusion", "GR"], ["dangling modifier", "a descriptive phrase that doesn't clearly connect to the word it modifies", "GR"], ["squinting modifier", "a modifier placed so that it could describe the words before it or the words after it"]]],
+    ["Parallel structure", [["parallel structure", "using the same grammatical pattern for items in a list or comparison", "GR"], ["correlative conjunctions", "pairs that work together: both/and, either/or, neither/nor, not only/but also", "GR"], ["faulty parallelism", "items in a list or a comparison that do not share the same grammatical pattern"]]],
+    ["Rules for modifiers", [["Where does a modifier belong?", "Next to the word it describes"], ["After an opening -ing phrase, what must come right after the comma?", "The one doing that action: Running home, I slipped"], ["Where do only, just, nearly and almost go?", "Right before the word they limit"]]]
+  ] },
+  { n: 6, label: "Semicolons, colons and joining words", fams: [
+    ["The marks", [["semicolon", "joins two related independent clauses without a conjunction", "GR"], ["colon", "introduces a list, explanation, or example after a complete sentence", "GR"], ["conjunctive adverb", "an adverb that links two complete sentences — however, therefore, moreover, instead, meanwhile"]]],
+    ["Rules for semicolons and colons", [["What punctuation goes around a conjunctive adverb that joins two sentences?", "A semicolon before it and a comma after it: I was tired; however, I finished"], ["When do semicolons separate the items in a list?", "When the items already have commas inside them"], ["What must come before a colon that introduces a list?", "A complete sentence"], ["Which two kinds of word should a colon never come right after?", "A verb or a preposition: not My pets are: a cat and a dog"], ["What can a colon introduce besides a list?", "An explanation, an example or a quotation"]]]
+  ] },
+  { n: 7, label: "Commas with extra information", fams: [
+    ["Words for extra information", [["appositive", "a noun phrase placed next to another noun to rename or describe it", "GR"], ["relative clause", "a dependent clause that starts with who, which, or that and describes a noun", "GR"], ["participial phrase", "a phrase beginning with a verb form (-ing or -ed) that acts as an adjective", "GR"], ["coordinate adjectives", "two describing words that describe the same noun equally, so a comma goes between them — a long, dusty road", "GR"], ["restrictive clause", "a clause the sentence needs to tell which one is meant; it takes no commas"], ["nonrestrictive clause", "a clause that only adds extra information; it is set off with commas"]]],
+    ["Rules for commas", [["That or which: which begins a restrictive clause?", "That; which begins a nonrestrictive clause and takes commas"], ["What comes after an introductory phrase or clause?", "A comma: After the game, we ate"], ["A dependent clause comes after the independent clause: comma or no comma?", "Usually no comma: We left because it rained"], ["What three marks can set off extra information?", "Commas, dashes and parentheses"]]]
+  ] },
+  { n: 8, label: "Apostrophes, hyphens and capitals", fams: [
+    ["Apostrophes", [["What two jobs does an apostrophe do?", "It shows possession, and it stands for the letters left out of a contraction"], ["Where does the apostrophe go in the possessive of a singular noun?", "Before the s: the dog’s bowl"], ["Where does the apostrophe go in the possessive of a plural that ends in s?", "After the s: the dogs’ bowls"], ["Its or it’s: which means it is?", "It’s; its with no apostrophe shows ownership"], ["Which possessive words never take an apostrophe?", "The possessive pronouns: his, hers, its, ours, yours, theirs, whose"]]],
+    ["Hyphens", [["compound modifier", "two or more words that work as one describing word before a noun — a well-known author"], ["When is a compound modifier hyphenated?", "When it comes before the noun: a well-known author, but the author is well known"], ["Which compound modifiers take no hyphen, even before a noun?", "Those that start with an -ly adverb: a highly paid actor"], ["Which numbers are written with a hyphen?", "Twenty-one to ninety-nine, and a fraction used as a describing word: a two-thirds vote"]]],
+    ["Capitals", [["proper adjective", "a describing word made from a proper noun, written with a capital — French bread, a Shakespearean play"], ["Which words in a title take a capital?", "The first word, the last word and every important word; not a, an, the or a short joining word in the middle"], ["When does a family word such as mom or uncle take a capital?", "When it is used as a name or with a name: I asked Mom, but I asked my mom"], ["Which take a capital: the days and months, or the seasons?", "The days and months; spring, summer, fall and winter do not"]]]
+  ] },
+  { n: 9, label: "Words often mixed up", fams: [
+    ["Verbs and nouns", [["Affect or effect: which is usually the verb?", "Affect is the verb (to change); effect is the noun (the result)"], ["Lie or lay: which needs an object?", "Lay: you lay a book down, but you lie down"], ["What are the past forms of lie, to rest?", "Lay, has lain: Yesterday I lay down"], ["What are the past forms of lay, to put?", "Laid, has laid: Yesterday I laid the book down"], ["Accept or except: which means to receive?", "Accept; except means leaving out"], ["Imply or infer: which does the speaker do?", "The speaker implies (hints); the listener infers (works it out)"], ["Which is right: could have or could of?", "Could have; could of is never right"]]],
+    ["How much and how many", [["Fewer or less: which goes with things you can count?", "Fewer: fewer cars, less traffic"], ["Number or amount: which goes with things you can count?", "Number: a number of people, an amount of water"], ["Between or among: which is for two?", "Between is for two; among is for three or more"], ["Farther or further: which is for distance you can measure?", "Farther; further means more, or to a greater degree"]]],
+    ["Sound-alikes", [["Than or then: which compares?", "Than compares; then tells when"], ["Whose or who’s: which shows ownership?", "Whose; who’s means who is or who has"], ["Their, there and they’re: what does each mean?", "Their shows ownership; there is a place; they’re means they are"], ["Principal or principle: which is a rule or a belief?", "Principle; a principal is the head of a school, or the main thing"], ["Good or well: which describes a verb?", "Well: she sings well; good describes a noun"]]]
+  ] },
+  { n: 10, label: "Style: clear and strong sentences", fams: [
+    ["Voice", [["active voice", "the subject performs the action — The dog bit the man", "GR"], ["passive voice", "the subject receives the action — The man was bitten by the dog", "GR"], ["When is the passive voice a good choice?", "When the doer is unknown or does not matter: The window was broken overnight"]]],
+    ["Words for style", [["wordiness", "using more words than the meaning needs"], ["redundancy", "saying the same thing twice — a free gift, past history"], ["shift in tense", "changing from past to present, or back, for no reason"], ["shift in person", "changing the point of view for no reason, such as from one to you"]]],
+    ["Usage", [["usage", "the way careful speakers and writers really use words; it is custom, and it changes over time"], ["standard English", "the English expected in school, in business and in formal writing"], ["style manual", "a book of rules for writing and for citing sources, such as MLA or APA"]]]
+  ] }
+];
+// USGDATA_END
+const USG_FROM={"GR":"Grammar"};   // the earlier grammar units' word deck behind the mark in the list above
+function _usgDecks(){ const deck={ key:USG_DECK, mode:"flip", introCap:2, groupBy:"family", cards:[] }; let o=0;
+  USG_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ deck.cards.push({name:c[0],def:c[1],family:f[0],stage:st.n,order:++o}); })));
+  return [deck]; }
+// The class's twins for the same-cards table: [[the earlier deck, name], [the class's deck, the same name]].
+function usgTwins(){ const out=[]; USG_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) out.push([[USG_FROM[c[2]],c[0]],[USG_DECK,c[0]]]); }))); return out; }
+function usgRecord(){ return { id:USG_ID, starter:USG_ID, starterVer:1,
+  title:"English: Usage", emoji:"\u2712\uFE0F", nbInsert:false, family:"language", familyOrder:10,   // drills; the notebook's Usage page prints practice from the stages this class has reached
+  course:{ key:"english_usage", name:"English: Usage", subject:"english", bundle:"english", usual:["9","10"], after:[], stage:1,   // the 🎓 class picker's row; one of the four English classes
+    what:"whole sentences, agreement, pronouns, modifiers, semicolons and colons, commas, apostrophes and hyphens, words often mixed up, style",
+    needs:["grammar/grammar/fragment","grammar/grammar/pronounCase","grammar/grammar/voice","grammar/grammar/sentKinds","grammar/grammar/phrases"] },   // what the short catch-up check asks before this class (steps of the placement checks, by their keys)
+  desc:"Grammar and usage for high school, as practice that goes beside your own English book or class. The drill cards hold only what is learned by heart: the grammar words and the rules, such as what a comma splice is, which case follows a preposition, and when a compound modifier takes a hyphen. Two new cards at a time; the teen says the answer, then flips to check. The practice is in the notebook: the weekly Usage page has sentences to fix, to join and to choose the right word for, from the parts of the class reached so far, and the answers are on the parent guide. Ten parts: a catch-up on clauses, phrases and kinds of sentence, then whole sentences, subject and verb agreement, pronouns, modifiers and parallel structure, semicolons and colons, commas with extra information, apostrophes, hyphens and capitals, words often mixed up, and style. Grammar words a child already learned in the 3rd to 8th grade grammar units count here too.",
+  stages:USG_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_usgDecks() }; }
+STARTER_UNITS[USG_ID]=usgRecord;
+// What every high school class tells the shared lists (the next line is the same in every class block; the first one to run
+// makes the list): its unit, its own deck and its twins. The lines that read this list are Algebra 1's (marked there).
+var HS_CLASS_REG=(typeof HS_CLASS_REG==="object"&&HS_CLASS_REG)||{ids:[],decks:{},twins:[]};
+HS_CLASS_REG.ids.push(USG_ID); HS_CLASS_REG.decks[USG_DECK]=1; usgTwins().forEach(function(row){ HS_CLASS_REG.twins.push(row); });
+if(typeof STARTER_HOWTO!=="undefined")
+  STARTER_HOWTO[USG_DECK]={main:"These are the grammar words and the rules of the class, to know by heart. For a word, they say what it means in their own words and give an example, then flip to check. For a rule, they say the answer, then flip. The sentences that use them are on the notebook\u2019s Usage page.",kid:"Say it by heart, then flip to check!"};
+// HSUSAGE_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
