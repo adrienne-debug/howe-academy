@@ -7847,13 +7847,15 @@
   // being designed for every grade at once and is not built in this block.
   // HOW-TO LINES — her yes 2026-12-29 ("Yes, move those 38"): 38 how-to and thinking questions left the drill deck, because a
   // how-to is practiced, not said by heart. Each is taught here instead, as one short line under the title of the box whose
-  // problems use it; a box with more than one line takes them in turn, week by week. By box kind (stage.kind):
+  // problems use it; a box with more than one line takes them in turn, week by week. After her look the same day (her main
+  // chat's two small fixes, with her "Yes, build all 17"): the two quadratics boxes got a line each, and the parallel line
+  // also says how perpendicular slopes go. By box kind (stage.kind):
   var A1N_HOW = {
     "1.a": ["How to: add or subtract the coefficients of like terms and keep the letter part: 3x + 5x = 8x.", "Remember: 3x + 4 stays as it is. A letter term and a plain number are not like terms."],
     "1.b": ["How to: multiply the number in front by every term inside: 3(x + 2) = 3x + 6.", "Remember: a negative number in front flips every sign inside: −2(x − 3) = −2x + 6.", "Remember: a minus sign in front of parentheses changes the sign of every term inside: −(x − 4) = −x + 4."],
     "2.a": ["How to: subtract the y’s, subtract the x’s in the same order, then divide: the change in y over the change in x."],
     "2.b": ["How to: for the x-intercept put 0 in for y and solve for x. For the y-intercept put 0 in for x and solve for y."],
-    "2.c": ["Remember: two lines with the same m and a different b are parallel: just as steep, never meeting."],
+    "2.c": ["Remember: two lines with the same m and a different b are parallel. Perpendicular slopes multiply to −1: flip the fraction and change the sign."],
     "3.a": ["Remember: a graph shows a function when no line straight up and down touches it twice (the vertical line test)."],
     "4.a": ["Check each solution: put it back in for the letter. Both sides must come out the same.", "Tip: when an equation has fractions in it, first multiply both sides by a common denominator, so the fractions are gone.", "Remember: ending with 3 = 3 means every number works. Ending with 0 = 5 means no number works.", "Remember: |x| = −3 has no solution, because a distance is never negative."],
     "4.b": ["Remember: the sign flips only when you multiply or divide both sides by a negative number, not when you add or subtract one."],
@@ -7864,6 +7866,8 @@
     "6.b": ["Careful: (a + b)² is not a² + b². The middle term, 2ab, would be missing."],
     "7.a": ["First look for a common factor in every term, and take it out.", "Check a factoring by multiplying it back out: you must get what you started with."],
     "7.b": ["In x² + bx + c: when c is positive, the two numbers have the same sign, the sign of b. When c is negative, they have different signs."],
+    "8.a": ["How to: get 0 on one side and factor. Then set each factor equal to 0 and solve: that gives the two solutions."],
+    "8.b": ["Remember: a positive discriminant means two real solutions, zero means one, and a negative one means none."],
     "9.a": ["How to: take out the biggest square factor: √50 = √25 × √2 = 5√2.", "Careful: √(a + b) is not √a + √b. √(9 + 16) is 5, and √9 + √16 is 7."],
     "10.a": ["In a table, growth is exponential when each y is the one before it times the same number.", "Linear growth adds the same amount at each step. Exponential growth multiplies by the same number at each step."],
     "10.b": ["Remember: in the long run, exponential growth always overtakes growth along a straight line."],
