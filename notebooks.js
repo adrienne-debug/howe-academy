@@ -19958,7 +19958,7 @@ ${extraStrip || ""}
   // note, cells (html), ans (the grown-up's lines, joined by " · ") }. THE DOOR for a missed problem coming back as a new one
   // of the same concept: epnBox(k, stage, v, any new seed) is a fresh box of the very same concept (its name is in .concept
   // and on the box as data-epn). Nothing here keeps what was missed: that system is not built in this block.
-  function epnBox(k, stage, v, seed) {
+  function epnBox(k, stage, v, seed, slim) {
     var key = k + stage + "." + v, cells = [], ans = [], say = "", note = "", kind = "", probs = null;
     if (EPN_SORT[key]) { kind = "sort"; var so = EPN_SORT[key], bank = []; say = so.say;
       so.heads.forEach(function (h, hi) { var got = epnShuf(seed + hi * 17, h[1]).slice(0, so.per); got.forEach(function (x) { bank.push(x); }); ans.push(h[0] + ": " + got.map(function (x) { return x.split(": ")[0]; }).join("; ")); });
@@ -19970,14 +19970,20 @@ ${extraStrip || ""}
         cells.push(epnCell('<div style="font-weight:800;">' + st[0] + '</div>' + epnShuf(seed + si * 7 + 1, st[1]).map(function (x) { return '<div><span style="display:inline-block;width:22px;height:20px;border:2px solid ' + EPN_INK + ';border-radius:5px;vertical-align:middle;margin-right:8px;"></span>' + x + '</div>'; }).join(""), "47%"));
         ans.push(st[0] + ": " + st[1].join(", ")); }); }
     else if (EPN_ASK[key]) { kind = "ask"; say = "answer each one in a sentence or two, in your own words.";
-      epnShuf(seed, EPN_ASK[key]).slice(0, 3).forEach(function (qa) { cells.push(epnCell('<div style="font-weight:700;">' + qa[0] + '</div>' + epnLines(2), "100%")); ans.push(qa[0] + " " + qa[1]); }); }
-    else { kind = "calc"; var pr = epnCalc(key, seed); probs = pr; var lay = EPN_LAY[key] || [pr.length > 3 ? 2 : (pr.length === 3 ? 3 : 2), 2], wd = lay[0] === 1 ? "100%" : lay[0] === 2 ? "47%" : "31%";
+      epnShuf(seed, EPN_ASK[key]).slice(0, 3).forEach(function (qa) { cells.push(epnCell('<div style="font-weight:700;">' + qa[0] + '</div>' + epnLines(slim ? 1 : 2), "100%")); ans.push(qa[0] + " " + qa[1]); }); }
+    else { kind = "calc"; var pr = epnCalc(key, seed); probs = pr; var lay = EPN_LAY[key] || [pr.length > 3 ? 2 : (pr.length === 3 ? 3 : 2), 2]; if (slim) lay = [lay[0], Math.max(Math.min(1, lay[1]), lay[1] - 1)]; var wd = lay[0] === 1 ? "100%" : lay[0] === 2 ? "47%" : "31%";
       say = { "P2.a": "change each measurement to the new unit.", "P3.a": "count the particles in each neutral atom.", "P4.a": "balance each equation: write a number in each blank so that both sides have the same atoms.", "E2.b": "find each density and name the mineral.", "E11.b": "work out the order of events from the clues." }[key] || "work each one out. Show your work, and write the unit with your answer.";
       if (key === "E2.b") note = "Densities in g/cm\u00b3: " + EPN_MINERALS.map(function (m) { return m[0] + " " + epnN(m[1]); }).join(", ") + ".";
       pr.forEach(function (qa, pi) { cells.push(epnCell('<div>' + qa[0] + '</div>' + epnLines(lay[1]) + (key === "P2.a" || key === "P4.a" ? "" : '<div>Answer: ' + epnBlank(lay[0] === 1 ? 300 : 130) + '</div>'), wd)); ans.push((key === "P2.a" || key === "P4.a") ? qa[1] : (pi + 1) + ") " + qa[1]); }); }
     var cl = epnClass(k), st0 = cl.stages.filter(function (z) { return z.n === stage; })[0];
     return { k: k, stage: stage, v: v, kind: kind, concept: EPN_KEY[k] + ".s" + stage + "." + v, label: EPN_EMOJI[k] + " " + (st0 ? st0.label.replace(/^Catch-up: (.)/, function (m, c) { return c.toUpperCase(); }).replace(/ \(a parent\u2019s choice\)$/, "") : cl.name) + " \u2014 " + say, how: epnHow(key, seed), note: note, probs: probs, cells: cells, ans: ans.join(" \u00b7 ") };
   }
+  // THE PAGE STAYS ON THE PAPER: how tall each kind of box is at its tallest, in px, as drawn in a browser [as written, with
+  // one writing line fewer], and the room the three boxes share (944 px on the page, a little kept back). A week whose three
+  // boxes are too tall together is printed with one writing line fewer in each problem; were that still too tall, the
+  // look-back box would be left out. Boxes with room to spare grow to fill the page, so no gap is left either way.
+  var EPN_ROOM = 920;
+  var EPN_TALL = { "E1.a": [223, 223], "E1.b": [324, 234], "E2.a": [362, 362], "E2.b": [248, 218], "E3.a": [235, 235], "E3.b": [229, 199], "E4.a": [301, 271], "E4.b": [251, 251], "E5.a": [277, 277], "E5.b": [266, 236], "E6.a": [248, 218], "E6.b": [197, 197], "E7.a": [266, 236], "E7.b": [228, 228], "E8.a": [204, 204], "E8.b": [305, 215], "E9.a": [248, 218], "E9.b": [305, 215], "E10.a": [219, 219], "E10.b": [199, 199], "E11.a": [229, 199], "E11.b": [265, 265], "P1.a": [246, 246], "P1.b": [228, 228], "P2.a": [115, 115], "P2.b": [248, 218], "P3.a": [240, 240], "P3.b": [173, 173], "P4.a": [162, 162], "P4.b": [197, 197], "P5.a": [247, 217], "P5.b": [324, 234], "P6.a": [344, 284], "P6.b": [210, 180], "P7.a": [359, 299], "P7.b": [362, 302], "P8.a": [343, 283], "P8.b": [244, 214], "P9.a": [363, 303], "P9.b": [251, 251], "P10.a": [341, 281], "P10.b": [291, 291], "P11.a": [359, 299], "P11.b": [215, 215] };
   // this week's boxes of class k — up to three, only from the stages the teen holds a card of: the two kinds of box of the
   // stage being learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn
   // by week. No card of the class → null, no page.
@@ -19989,7 +19995,10 @@ ${extraStrip || ""}
     var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, picks = [[top, EPN_VARS[n % 2]], [top, EPN_VARS[(n + 1) % 2]]];
     var back = held.filter(function (s) { return s !== top; });
     if (back.length) picks.push([back[n % back.length], EPN_VARS[Math.floor(n / back.length) % 2]]);
-    return { k: k, top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return epnBox(k, p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+    var mk = function (slim) { return picks.map(function (p, i) { return epnBox(k, p[0], p[1], n * 97 + i * 13 + p[0], slim); }); };
+    var tall = function (slim) { return picks.reduce(function (t, p) { var h = EPN_TALL[k + p[0] + "." + p[1]]; return t + (h ? h[slim ? 1 : 0] : 300) + 12; }, -12); };
+    var slim = tall(false) > EPN_ROOM; if (slim && tall(true) > EPN_ROOM && picks.length > 2) picks.pop();
+    return { k: k, top: top, held: held, learn: learn, slim: slim, boxes: mk(slim) };
   }
   // the page's boxes; col = [label color, box line color]
   function epnBody(w, col) {

@@ -319,6 +319,15 @@ function checkBox(bx) {
     ["E", "P"].forEach((k) => { for (let n = 1; n <= (k === "E" ? 10 : 11); n++) for (let wn = 1; wn <= 12; wn++) { const wk = P.epnWeek(k, { masteryItems: held(k, n) }, "week" + wn), st = wk.boxes.map((b) => b.stage);
       if (wk.top !== n || st.some((s) => s > n) || st[0] !== n || st[1] !== n || wk.boxes[0].v === wk.boxes[1].v || (n > 1 ? (wk.boxes.length !== 3 || st[2] >= n) : wk.boxes.length !== 2)) { good = false; why.push([k, n, wn, st]); } } });
     ok(good, "at every stage and week: the two kinds of box of the newest stage, then one looking back, never a stage ahead of the drill", why.slice(0, 5)); }
+  { // the page stays on the paper: every kind of box has its measured height, and no week's boxes are taller than the room
+    const T = new Function("lbPage", "lbEsc", "lbT", "WPD_EMOJI", nblk + "\n return { EPN_TALL, EPN_ROOM };")(0, 0, 0, {}), keys = [];
+    ["E", "P"].forEach((k) => { for (let n = 1; n <= 11; n++) P.EPN_VARS.forEach((v) => keys.push(k + n + "." + v)); });
+    ok(keys.length === 44 && keys.every((x) => Array.isArray(T.EPN_TALL[x]) && T.EPN_TALL[x][0] >= T.EPN_TALL[x][1] && T.EPN_TALL[x][1] > 100) && Object.keys(T.EPN_TALL).length === 44 && T.EPN_ROOM > 800 && T.EPN_ROOM < 944, "every kind of box has its height, as written and with one writing line fewer");
+    let over = [], slim = 0, all = 0;
+    ["E", "P"].forEach((k) => { for (let n = 1; n <= 11; n++) for (let wn = 1; wn <= 40; wn++) { const items = k === "E" && n === 11 ? held("E", 10).concat(it("E", 11, 1).slice(0, 2)) : held(k, n), wk = P.epnWeek(k, { masteryItems: items }, "week" + wn);
+      const h = wk.boxes.reduce((t, b) => t + T.EPN_TALL[k + b.stage + "." + b.v][wk.slim ? 1 : 0] + 12, -12); all++; if (wk.slim) slim++; if (h > T.EPN_ROOM || (n > 1 && wk.boxes.length !== 3)) over.push([k, n, wn, h]);
+      const full = P.epnBox(k, wk.boxes[0].stage, wk.boxes[0].v, wn * 97 + wk.boxes[0].stage); if (full.ans !== wk.boxes[0].ans) over.push([k, n, wn, "answers changed"]); } });
+    ok(over.length === 0 && slim > 0 && slim < all / 3, "no week's three boxes are taller than the page; a heavy week keeps all three boxes and every problem, with one writing line fewer (" + slim + " of " + all + " weeks)", over.slice(0, 5)); }
   { const seen = {}; for (let wn = 1; wn <= 40; wn++) P.epnWeek("P", { masteryItems: held("P", 9) }, "week" + wn).boxes.slice(2).forEach((b) => { seen[b.stage + b.v] = 1; });
     ok(Object.keys(seen).length === 16, "the looking-back box takes every earlier stage and both its kinds in turn", Object.keys(seen)); }
   { const a = P.epnWeek("P", { masteryItems: held("P", 7) }, "week5"), b = P.epnWeek("P", { masteryItems: held("P", 7) }, "week5"), c = P.epnWeek("P", { masteryItems: held("P", 7) }, "week6");
