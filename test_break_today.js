@@ -94,7 +94,7 @@ function strip(src){
 }
 console.log("the change is where it should be");
 ok("every BRKTODAY change is in index.html exactly once ("+CHANGES.length+")",CHANGES.every(c=>count(SRC,c[2])===1));
-const BASE=strip(SRC);
+const BASE=strip(require("./test_fixtures/mathwork_out.js").out(SRC));   // ✏️ MATHWORK (2026-12-28) asks schoolOffToday too, for the Kids' Corner math card: taken out first
 const noHT=s=>s.replace(/\/\/ 🎄 HOLTODAY_START[\s\S]*?\/\/ HOLTODAY_END\n/,"");   // 🎄 HOLTODAY (2026-12-04) asks this one rule (schoolOffToday) for "is today already a break"; its block is left out of this one question (test_holiday_today.js)
 ok("stripped, no BRKTODAY is left and the file is shorter",BASE.indexOf("BRKTODAY")<0&&noHT(BASE).indexOf("schoolOffToday")<0&&BASE.length<SRC.length);
 ok("…and every old line is back exactly once",CHANGES.every(c=>count(BASE,c[1])===1));
