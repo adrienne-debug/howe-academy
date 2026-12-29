@@ -28840,7 +28840,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div class="psk-card"><div class="psk-lab">📅 What is due — every class, written down the day you hear about it</div>' + pskTable([["Class", 17], ["What I have to do", 37], ["Due", 13], ["I will work on it", 21], ["Done", 12, 1]], test ? 6 : 7, 25) + '</div>\n' +
       '<div class="psk-card" data-hsk-strip="job"><div class="psk-lab">🧩 My long job — one step of it this week</div><div style="display:flex;gap:14px;">' + pskAsk("The job:") + pskAsk("Due:", "150px") + pskAsk("This week's step:") + '</div></div>\n' +
       (test ? '<div class="psk-card" data-hsk-strip="test"><div class="psk-lab">🧠 My next test — short sessions on different days</div><div style="display:flex;gap:14px;">' + pskAsk("Test:") + pskAsk("Day:", "150px") + pskAsk("I will quiz myself on:") + '</div></div>\n' : '') +
-      hskDayGrid(o, 6, "🗓️ My days — put each job on a day before it is due, and tick it when it is done") +
+      hskDayGrid(o, 10, "🗓️ My days — put each job on a day before it is due, and tick it when it is done") +
       '<div class="psk-card"><div class="psk-lab">🔎 Look back, at the end of the week</div><div style="font-size:12px;line-height:1.6;">Everything was done on time &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div>' + pskAsk("One thing I will change next week:") + '</div>\n';
     return hskSheet(o, "plan", "Plan my week", "📅 Plan my week", body);
   }
@@ -28861,11 +28861,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // step 8: six weeks at a glance
   function hskPageAhead(o) {
-    var W = ["This week", "Next week", "In 2 weeks", "In 3 weeks", "In 4 weeks", "In 5 weeks"], cols = [["Week", 16], ["Tests and quizzes", 26], ["Papers and projects due", 30], ["Everything else: games, trips, work, family", 28]];
-    var t = '<div style="display:flex;">' + cols.map(function (c) { return '<div style="width:' + c[1] + '%;box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;line-height:1.25;">' + c[0] + '</div>'; }).join("") + '</div>' +
-      W.map(function (w) {
+    var WK = ["This week", "Next week", "In 2 weeks", "In 3 weeks", "In 4 weeks", "In 5 weeks"], cols = [["Week", 16], ["Tests and quizzes", 26], ["Papers and projects due", 30], ["Everything else: games, trips, work, family", 28]];
+    var t = '<div style="display:flex;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;line-height:1.25;">' + c[0] + '</div>'; }).join("") + '</div>' +
+      WK.map(function (w) {
         return '<div data-hsk-week="1" style="flex:1;min-height:40px;display:flex;margin-top:-1.5px;">' + cols.map(function (c, i) {
-          return '<div style="width:' + c[1] + '%;box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;padding:4px 6px;">' + (i ? '' : '<div style="font-size:11.5px;font-weight:700;color:#0f766e;">' + w + '</div><div style="font-size:9.5px;color:#475569;margin-top:2px;">starts</div>') + '</div>';
+          return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;padding:4px 6px;">' + (i ? '' : '<div style="font-size:11.5px;font-weight:700;color:#0f766e;">' + w + '</div><div style="font-size:9.5px;color:#475569;margin-top:2px;">starts</div>') + '</div>';
         }).join("") + '</div>';
       }).join("");
     var body = hskHow("ahead") +
@@ -28876,7 +28876,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // step 9: a test, planned backward
   function hskPageTest(o) {
-    var q = ""; for (var i = 0; i < 7; i++) q += '<div data-hsk-q="1" class="psk-ln" style="flex:1;min-height:22px;"></div>';
+    var q = ""; for (var i = 0; i < 12; i++) q += '<div data-hsk-q="1" class="psk-ln" style="flex:1;min-height:22px;"></div>';
     var body = hskHow("test") +
       '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("Test:") + pskAsk("Class:", "26%") + pskAsk("Day:", "22%") + '</div><div class="psk-q" style="padding-top:8px;">What will be on it (chapters, kinds of questions):</div>' + pskLines(2, 26) + '</div>\n' +
       '<div class="psk-card"><div class="psk-lab">📆 My study sessions — count back from test day; the last one is the day before</div>' + pskTable([["Day", 14], ["What I will study", 34], ["How: quiz myself · practice problems · explain it out loud", 40], ["Done", 12, 1]], 5, 27) + '</div>\n' +
@@ -28898,7 +28898,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // step 11: a paper or project that takes weeks
   function hskPagePaper(o) {
-    var src = ""; for (var i = 0; i < 5; i++) src += '<div data-hsk-src="1" style="flex:1;min-height:22px;display:flex;">' + [34, 22, 22, 22].map(function (w, j) { return '<div style="width:' + w + '%;border-bottom:1.5px solid #94a3b8;' + (j < 3 ? 'border-right:1.5px solid #cbd5e1;' : '') + '"></div>'; }).join("") + '</div>';
+    var src = ""; for (var i = 0; i < 9; i++) src += '<div data-hsk-src="1" style="flex:1;min-height:22px;display:flex;">' + [34, 22, 22, 22].map(function (w, j) { return '<div style="width:' + w + '%;border-bottom:1.5px solid #94a3b8;' + (j < 3 ? 'border-right:1.5px solid #cbd5e1;' : '') + '"></div>'; }).join("") + '</div>';
     var body = hskHow("paper") +
       '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("The paper or project:") + pskAsk("Class:", "24%") + pskAsk("Due:", "20%") + '</div>' + pskAsk("What a finished one needs (length, sources, form):") + '</div>\n' +
       '<div class="psk-card"><div class="psk-lab">🪜 Milestones — fill the table from the bottom up: the last row is the due date</div>' + pskTable([["#", 6], ["Milestone", 56], ["Finish by", 26], ["Done", 12, 1]], 8, 27) + '</div>\n' +
@@ -28912,10 +28912,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // step 12: the week in review, and one goal
   function hskPageReview(o) {
     var cols = [["Class", 18], ["What I finished this week", 30], ["Where I stand", 20], ["Next week I will", 32]], rows = "";
-    for (var i = 0; i < 7; i++) rows += '<div data-hsk-class="1" style="flex:1;min-height:24px;display:flex;margin-top:-1.5px;">' + cols.map(function (c) { return '<div style="width:' + c[1] + '%;box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;"></div>'; }).join("") + '</div>';
+    for (var i = 0; i < 7; i++) rows += '<div data-hsk-class="1" style="flex:1;min-height:24px;display:flex;margin-top:-1.5px;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;border:1.5px solid #94a3b8;margin-left:-1.5px;"></div>'; }).join("") + '</div>';
     var body = hskHow("review") +
       '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">📋 Each class — where I stand can be a score, a grade, or on track / behind</div><div style="flex:1;min-height:0;display:flex;flex-direction:column;padding-left:1.5px;">' +
-      '<div style="display:flex;">' + cols.map(function (c) { return '<div style="width:' + c[1] + '%;box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;">' + c[0] + '</div>'; }).join("") + '</div>' + rows + '</div></div>\n' +
+      '<div style="display:flex;">' + cols.map(function (c, i) { return '<div style="' + (i === cols.length - 1 ? 'flex:1;' : 'width:' + c[1] + '%;') + 'box-sizing:border-box;font-size:10.5px;font-weight:700;padding:3px 6px;border:1.5px solid #94a3b8;margin-left:-1.5px;background:#f0fdfa;">' + c[0] + '</div>'; }).join("") + '</div>' + rows + '</div></div>\n' +
       '<div class="psk-card"><div class="psk-lab">📊 My plan against my week</div><div style="display:flex;gap:14px;">' + pskAsk("Jobs planned:") + pskAsk("Jobs done:") + pskAsk("Study hours planned:") + pskAsk("Study hours done:") + '</div></div>\n' +
       '<div class="psk-card"><div class="psk-lab">💡 What helped me learn this week</div><div style="display:flex;gap:4px 16px;flex-wrap:wrap;font-size:12px;line-height:1.6;">' +
       ["quizzing myself", "spreading it over days", "explaining it out loud", "starting early", "asking for help", "a quiet place"].map(function (t) { return '<span data-hsk-help="1">' + pskTick(t) + '</span>'; }).join("") + '</div>' + pskAsk("What got in the way:") + '</div>\n' +
