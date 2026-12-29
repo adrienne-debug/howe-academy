@@ -111500,6 +111500,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
+    if(!bigVis&&cat==="Letters"&&/^[A-Z]$/.test(it.prompt)&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // ✍️ LETTERCHART: the same plain letter the notebooks trace (its I has bars, so it still ≠ l)
     if(!bigVis&&cat==="Word Families"&&typeof wfVis==="function") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words
     if(!bigVis){ const _pl=it.prompt.length; const _fs=_pl<=3?200:_pl<=8?120:_pl<=14?72:_pl<=22?48:36; const _lf=cat==="Letters"?"font-family:'Fraunces',serif;":""; bigVis='<span style="'+_lf+'font-size:'+_fs+'px;font-weight:800;color:#c2410c;word-break:break-word;max-width:100%">'+it.prompt+'</span>'; }
     // Definitions-map first; fall back to the card's own answer (when it's a real answer,

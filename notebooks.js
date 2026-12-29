@@ -1496,37 +1496,41 @@
       '<div class="accent-bar"></div>';
   }
 
-  // HWT-style capital formation scripts (own wording in the Handwriting Without Tears
-  // vocabulary the parent guide already teaches: big line / little line / big curve /
-  // little curve / magic C, capitals start at the top). Read aloud while he traces.
+  // LETTERCHART_START — how each big letter is formed, read aloud while the child traces. The order and starting places follow Handwriting
+  // Without Tears; the words are our own (her rule 2026-12-28: "the hand writting with out tears rules for drawing letters to be the
+  // inspiration but dont have to use their words", and "Yes, check them too" for the drills and notebooks). Three groups: F E D P B R N M
+  // go down and hop back to the same corner; H K L U V W X Y Z start in the top left corner; the rest start at the top, in the middle.
+  // Checked against her 26-letter chart: G gained its last line, K starts its second line at the OTHER top corner, Y's second line goes all
+  // the way to the bottom. Test: test_letter_chart.js.
   var JU_LETTER_STROKES = {
     A: "big line slides down · big line slides down · little line across the middle",
-    B: "big line down · jump to the top · little curve to the middle · little curve to the bottom",
-    C: "magic C — one big curve",
-    D: "big line down · jump to the top · big curve around to the bottom",
-    E: "big line down · jump to the top · little lines across: top, middle, bottom",
-    F: "big line down · jump to the top · little lines across: top, middle",
-    G: "magic C · little line up · stop",
+    B: "big line down · hop back to the top · little curve to the middle · little curve to the bottom",
+    C: "one big curve",
+    D: "big line down · hop back to the top · big curve around to the bottom",
+    E: "big line down · hop back to the top · little lines across: top, middle, bottom",
+    F: "big line down · hop back to the top · little lines across: top, middle",
+    G: "one big curve · up to the middle · little line across",
     H: "big line down · big line down · little line across the middle",
     I: "big line down · little lines across: top, bottom",
     J: "big line down · turn · little line across the top",
-    K: "big line down · jump to the top · little line slides in · little line kicks out",
+    K: "big line down · go to the other top corner · little line slides in · little line slides out",
     L: "big line down · little line across the bottom",
-    M: "big line down · jump to the top · big line slides down · big line slides up · big line down",
-    N: "big line down · jump to the top · big line slides down · big line up",
-    O: "magic C · keep on going — close it up",
-    P: "big line down · jump to the top · little curve to the middle",
-    Q: "magic C · close it up · little line for the tail",
-    R: "big line down · jump to the top · little curve to the middle · little line kicks out",
+    M: "big line down · hop back to the top · big line slides down · big line slides up · big line down",
+    N: "big line down · hop back to the top · big line slides down · big line up",
+    O: "one big curve · keep on going — close it up",
+    P: "big line down · hop back to the top · little curve to the middle",
+    Q: "one big curve · close it up · little line for the tail",
+    R: "big line down · hop back to the top · little curve to the middle · little line slides out",
     S: "little curve at the top · little curve at the bottom",
     T: "big line down · little line across the top",
     U: "big line down · turn the corner · travel back up",
     V: "big line slides down · big line slides up",
     W: "slide down, slide up, slide down, slide up",
-    X: "big line slides down · jump · big line slides down the other way",
-    Y: "little line slides in · little line slides in · big line down",
+    X: "big line slides down · go to the other top corner · big line slides down",
+    Y: "little line slides to the middle · go to the other top corner · big line slides to the bottom",
     Z: "little line across · big line slides down · little line across"
   };
+  // LETTERCHART_END
   function juTrace(text, size, color, letterSp) {
     size = size || 52; color = color || "var(--nt-trace)"; letterSp = letterSp || "0";
     if (FONTS_OK) {
