@@ -8,6 +8,8 @@
 "use strict";
 const S = "  // LIB56MATH_START", E = "  // LIB56MATH_END\n";
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./lib78_out.js").nb(s);       // 🌱 LIB78 (2026-12-28) sits right under this block and uses its picking: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);

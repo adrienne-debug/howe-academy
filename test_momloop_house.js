@@ -24,6 +24,7 @@
  *   run:  node test_momloop_house.js
  */
 "use strict";
+require("./test_fixtures/chore_remove_out.js").first();   // CHOREREMOVE (✕ Remove on each chore, 2026-12-27) is taken out first: this file compares with an older app; test_chore_remove.js checks the button
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os");
 const SRC = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;

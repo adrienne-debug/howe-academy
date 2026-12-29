@@ -24,6 +24,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./ratio78_out.js").out(s);   // ⚖️ RATIO78 (2026-12-28, Stages 11–19) wraps this path's record and reads its names: taken out first
   s = require("./money_56_out.js").out(s);   // 🏦 MONEY56 (2026-12-25) reads this block's stage list for the cards its Stage 18 shares: taken out first
   const t = cut(s, "// RATIOPATH_START", "// RATIOPATH_END\n", "ratio_path_out"); if (t == null) return s;
   return PIECES.reduce((x, p, i) => { const at = x.indexOf(p);
@@ -31,6 +32,9 @@ function out(s) {
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./math_fill_out.js").nb(s);   // ✍️ MATHFILL (2026-12-28) wraps this block's library page and guide line by name: taken out first
+  s = require("./ratio78_out.js").nb(s);   // ⚖️ NB_RATIO78 (2026-12-28) wraps this block's kind reader and box maker: taken out first
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const t = cut(s, "  // NB_RATIOPATH_START", "  // NB_RATIOPATH_END\n", "ratio_path_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/rpnw/.test(l) && /\/\/ NB_RATIOPATH: /.test(l)));
   if (lines.length - keep.length !== 3) throw new Error("ratio_path_out.nb: expected 3 calls, found " + (lines.length - keep.length));

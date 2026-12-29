@@ -21,6 +21,7 @@ const NB = [
 ];
 function out(s) { return cut(s, "// LANEXT_START", "// LANEXT_END\n", ".out"); }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("// NB_LANEXT_START") < 0) return s;
   s = cut(s, "  // NB_LANEXT_START", "  // NB_LANEXT_END\n", ".nb");
   NB.forEach((c, i) => { const at = s.indexOf(c[0]); if (at < 0 || s.indexOf(c[0], at + 1) >= 0) throw new Error("la_next_out.nb: change " + i + " not found once"); s = s.slice(0, at) + c[1] + s.slice(at + c[0].length); });

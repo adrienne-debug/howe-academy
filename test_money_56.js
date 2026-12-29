@@ -16,7 +16,8 @@
 //   7. the places that build from the unit list
 const fs = require("fs"), path = require("path");
 const FX = require("./test_fixtures/money_56_out.js");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const M78 = require("./test_fixtures/money_78_out.js");   // 🎓 MONEY78 (stages 21–24, 2026-12-28) is newer: taken out first, so this file tests stages 16–20 as they were
+const HTML = M78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), NBSRC = M78.nb(require("./test_fixtures/look_back_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

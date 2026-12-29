@@ -14,6 +14,9 @@ process.env.TZ="America/New_York";
 const path=require("path");
 const S=require(path.join(__dirname,"demo_week_sandbox.js"));
 const FX=JSON.parse(require("fs").readFileSync(path.join(__dirname,"living_demo_family.json"),"utf8"));
+// SITLATE (2026-12-28): the demo family's sitter Tuesday (10:00–1:00, school from 9:00) now lays school before her hours too, so the chore
+// tests, which compare a whole database with an older app's, have her there from 9:00: the older apps only ever read when she leaves.
+{ const c=((FX.db.weekConfig||{})["2"]||{}).babysitter; if(c&&c.tuesday) c.tuesday=Object.assign({},c.tuesday,{start:"9:00 AM"}); }
 // WELLPRIV (Health slice 9, 2026-12-05): every copy of the app booted here has WELLPRIV taken out (wellpriv_out.js), on both sides of
 // every comparison. It only gates the wellness feeds, but a device that no longer keeps her copies stores a few bytes less, and the
 // connection diary's boot entry (connDiary/…/boots/…/lsKB, the device's storage size, rounded to a KB) then lands on another whole KB

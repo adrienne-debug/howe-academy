@@ -14,7 +14,7 @@
 // Made-up kids only (sam, tess …); no family data.
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html");
+const SRC = rd("notebooks.js"), IX = require("./test_fixtures/read_steps_out.js").out(rd("index.html"));   // READSTEP (2026-12-27) is newer and changed one of its lines: out first
 const NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
@@ -218,7 +218,7 @@ const CUREX = [];
   const r3 = at(3, { week: 12, lv: "k", from: 0, adv: 5, opt: false }, 13);
   ok("…and the week after carries on from there: Kindergarten 6–10 (no replay)", firstQs(r3) === "k:6 k:7 k:8 k:9 k:10");
   const r4 = at(1, { week: 11, lv: "prek", from: 55, adv: 5, opt: false });
-  ok("stage 1, Pre-K finished → the ladder climbs by itself into Kindergarten 1–5 (as before)", firstQs(r4) === "k:1 k:2 k:3 k:4 k:5");
+  ok("stage 1, Pre-K finished → starts Pre-K again until the stage moves (🪜 LADSTAY 2026-12-27; it climbed into Kindergarten before)", firstQs(r4) === "prek:1 prek:2 prek:3 prek:4 prek:5");
   const r5 = at(3, { week: 11, lv: "k", from: 20, adv: 5, opt: false });
   CUREX.push(["moved up from stage 2 to stage 3 when the ladder had already climbed into Kindergarten (question 21–25 printed)", "week 12: Kindergarten 26–30 — the place carries on, nothing replayed or skipped", firstQs(r5)]);
   ok("moved up to stage 3 when the ladder had already climbed into Kindergarten → carries on: Kindergarten 26–30", firstQs(r5) === "k:26 k:27 k:28 k:29 k:30");

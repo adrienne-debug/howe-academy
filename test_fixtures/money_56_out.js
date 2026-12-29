@@ -19,6 +19,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./money_78_out.js").out(s);   // 🎓 MONEY78 (2026-12-28, stages 21–24) adds to this block's lists and changes its record line: taken out first
   if (s.indexOf("// MONEY56_START") < 0) return s;
   s = cut(s, "// MONEY56_START", "// MONEY56_END\n", "MONEY56");
   PAIRS.forEach(([now, before], i) => {
@@ -30,6 +31,8 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./money_78_out.js").nb(s);   // 🎓 NB_MONEY78 (2026-12-28) wraps this block: taken out first
   if (s.indexOf("// NB_MONEY56_START") < 0) return s;
   s = cut(s, "  // NB_MONEY56_START", "  // NB_MONEY56_END\n", "NB_MONEY56");
   if (/NB_MONEY56|M5_PRE|M5_BUYS|m5Words|msAsk15|msWeek15|msBody15|msKey15/.test(s)) throw new Error("money_56_out: something of NB_MONEY56 is left");

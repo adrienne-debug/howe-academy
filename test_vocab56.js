@@ -19,8 +19,8 @@
  *   run: node test_vocab56.js
  */
 const fs = require("fs"), path = require("path");
-const src = require("./test_fixtures/lin_vocab_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // the 6th grader's hook-up row (LINVOCAB) is pinned by its own test
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const src = require("./test_fixtures/lin_vocab_out.js").out(require("./test_fixtures/vocab78_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // the 6th grader's hook-up row (LINVOCAB) is pinned by its own test
+const NBSRC = require("./test_fixtures/vocab78_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // VOCAB78 / NB_VOCAB78 (2026-12-28, the 7th–8th grade stages) are pinned by test_vocab78.js: this test reads the tree with them out
 const LADDER = JSON.parse(fs.readFileSync(path.join(__dirname, "ladders", "word_of_day.json"), "utf8"));
 const FX = require("./test_fixtures/vocab56_out.js"), FX34 = require("./test_fixtures/vocab34_out.js");
 let pass = 0, fail = 0;
@@ -178,7 +178,7 @@ console.log("\n6. REPLAY — the hook-ups, and a new 5th grader");
 { const w = world(), w0 = world({ before: true }); const u = w.G.unitStudies.first_vocabulary = w.STARTER_UNITS.first_vocabulary(), u0 = w0.G.unitStudies.first_vocabulary = w0.STARTER_UNITS.first_vocabulary();
   const P = w.uaPlanAttach("first_vocabulary", "ellis", 333), P0 = w0.uaPlanAttach("first_vocabulary", "ellis", 333);
   const extra = SKILLS.find(s => s.n === 9).cards.map(c => c[0]), key = x => x.path.replace(/\/\d+$/, "/#") + J(x.value);
-  ok("the 4th grader's hook-up still lands on Stage 9 and writes no card of his", w.uaSpec(u, "ellis").stage === 9 && P.ok !== false && !P.writes.some(x => /^mastery\/ellis\/|^mastery\/ellis$/.test(x.path)));
+  ok("the 4th grader's hook-up still lands on Stage 9 and writes no card of his (only the first cards of Word Skills, new to him)", w.uaSpec(u, "ellis").stage === 9 && P.ok !== false && P.writes.filter(x => /^mastery\/ellis(\/|$)/.test(x.path)).every(x => Number(x.path.split("/")[2]) >= (w.G.masteryData.ellis || []).length && x.value.subject === "Word Skills"));
   ok("his plan is the plan from before plus Stage 9's six dictionary and thesaurus cards (list entry + back each)", P.writes.length === P0.writes.length + 12 && P0.writes.every(x => P.writes.some(y => key(y) === key(x))) && extra.every(n => P.writes.some(x => /custom_items/.test(x.path) && x.value.name === n && x.value.cat === "Word Skills")), [P.writes.length, P0.writes.length]);
   ok("Lucy's hook-up plan is the plan from before, write for write", (p => p.ok !== false && J(p.writes) === J(w0.uaPlanAttach("first_vocabulary", "lucy", 222).writes))(w.uaPlanAttach("first_vocabulary", "lucy", 222)));
   const start = (n) => { const r = w._ustApply(u, "milo", n); u.enrolled = u.enrolled || {}; u.enrolled.milo = true; u.kidStage = u.kidStage || {}; u.kidStage.milo = { stage: n, subject: "", knows: "", map: "" }; return r; };

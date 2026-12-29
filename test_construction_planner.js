@@ -14,7 +14,7 @@ const NB_FILE = process.env.NB_FILE || path.join(__dirname, "notebooks.js");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const SP_SRC = (() => { const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"); return h.slice(h.indexOf("const SP_STAGES=["), h.indexOf("function _spDecks()")); })();   // SHAPESONE: the app's Shapes Path list
-function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(SP_SRC, sb); vm.runInContext(fs.readFileSync(file, "utf8"), sb); return w.HoweNotebooks; }
+function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(SP_SRC, sb); vm.runInContext(require("./test_fixtures/el_room_out.js").nb(fs.readFileSync(file, "utf8")), sb); return w.HoweNotebooks; }   // ✍️ ELROOM (2026-12-28, test_el_room.js) lets the writing lines on the 4th-grade daily page grow; taken out first, so these snapshots stay about this test's own change
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)) : "")); } }
 const H = (o) => crypto.createHash("sha256").update(JSON.stringify(o)).digest("hex").slice(0, 16);
@@ -61,11 +61,13 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(hashes(loadN
 // (long shape + color words) carries a small one-line rule inside the chip row; block cut out → 724e88357eec6d86 comes back.
 // julian/picks refreshed ON PURPOSE 2026-12-18 (PK_NUMFIT, test_prek_num_fit.js): Mom's picked 57 is past 20, so its words and hundred-chart row print under
 // the tiles (the Number of the Day card no longer runs off the page); with that block cut out of notebooks.js b7a02da7fe0a42e9 comes back.
+// lincoln/* refreshed ON PURPOSE 2026-12-27 (WILDSAFE, test_wild_safe.js): the Wilderness & Survival page tells a lost child to stay put & signal
+// (no more "follow water downhill"), and does fire, water and streams with a grown-up. No other notebook's hash moves.
 const BEFORE = {
- "lincoln/empty": "e60d51b7128fd0e1", "lincoln/mastery": "e60d51b7128fd0e1", "lincoln/cursors": "0f00458c4fc1a2ae", "lincoln/fourDay": "c6abfa50d8cf2eee", "lincoln/picks": "e60d51b7128fd0e1", "lincoln/theme": "2851b1b36aab33a8",
+ "lincoln/empty": "c402f8750ef8eee2", "lincoln/mastery": "c402f8750ef8eee2", "lincoln/cursors": "162ffa74a9880251", "lincoln/fourDay": "154bb97dcd997684", "lincoln/picks": "c402f8750ef8eee2", "lincoln/theme": "2851b1b36aab33a8",
  "ellis/empty": "820928025faf9c8a", "ellis/mastery": "820928025faf9c8a", "ellis/cursors": "0582b0023a1d1553", "ellis/fourDay": "d2cb55a01d6aeb56", "ellis/picks": "820928025faf9c8a", "ellis/theme": "2851b1b36aab33a8",
  "lucy/empty": "6396d3822f2d341e", "lucy/mastery": "6396d3822f2d341e", "lucy/cursors": "0917d7367019f92f", "lucy/fourDay": "85f73d959c6de9c2", "lucy/picks": "6396d3822f2d341e", "lucy/theme": "2851b1b36aab33a8",
- "julian/empty": "401ad528008c582e", "julian/mastery": "42cada3ce1f62e4e", "julian/cursors": "9ced125b47e37ccc", "julian/fourDay": "9129eed9fbe18768", "julian/picks": "b158a4c2318ff5b8", "julian/theme": "2851b1b36aab33a8",
+ "julian/empty": "3373e3155bb90c05", "julian/mastery": "d81ec8f64c16fb58", "julian/cursors": "a9c89f1ca7b7f1d6", "julian/fourDay": "81b9889a09c202e9", "julian/picks": "28d640e10b521299", "julian/theme": "2851b1b36aab33a8",
  "caleb/empty": "a39cc77da9202673", "caleb/mastery": "823cc4a47fc9af24", "caleb/cursors": "b6b8e4dd3729d0b2", "caleb/fourDay": "5a789a65e40153cf", "caleb/picks": "d2d83137ff5e8bee", "caleb/theme": "2851b1b36aab33a8",
  "kidx/empty": "254f8f3fbf2831bb", "kidx/mastery": "254f8f3fbf2831bb", "kidx/cursors": "1ce66133c6e924b9", "kidx/fourDay": "254f8f3fbf2831bb", "kidx/picks": "254f8f3fbf2831bb", "kidx/theme": "2851b1b36aab33a8",
  "juPlanPreview/empty": "2d0d0b2f20d7012f", "juPlanPreview/mastery": "204d506f889cda4e", "juPlanPreview/cursors": "5d1ad6bf9b03921c", "juPlanPreview/fourDay": "dcace5405162a444", "juPlanPreview/picks": "b3ba3b886911e339", "juPlanPreview/theme": "204d506f889cda4e"

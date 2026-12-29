@@ -68,11 +68,11 @@ console.log("\n── B · it shows where the trash shows, and ticks as the tras
   ok("Ellis's 🧹 Ongoing list: the duty, its stars, its line, the buddy", /🐶 Feed the dog/.test(kid) && /\+12 ⭐/.test(kid) && /Morning and night/.test(kid) && /🤝 with Julian/.test(kid), kid.slice(0, 400));
   ok("Julian's list: he helps Ellis, with the buddy stars", /Help Ellis: Feed the dog/.test(bud) && /\+4 ⭐/.test(bud));
   ok("Lucy, not in the order, has no row of it", !/Feed the dog/.test(other));
-  ok("Kids today: the duty on Ellis's line, the buddy on Julian's, none on Lucy's", /🐶 <b>Feed the dog<\/b>/.test(w.run("dutyKtHTML('ellis','2026-12-15')")) && /<b>Feed the dog<\/b> 🤝 Ellis/.test(w.run("dutyKtHTML('julian','2026-12-15')")) && !/Feed the dog/.test(w.run("dutyKtHTML('lucy','2026-12-15')")));
+  ok("Kids today: the duty on Ellis's line, the buddy on Julian's, none on Lucy's", /🐶 <b>Feed the dog<\/b>/.test(w.run("dutyKtHTML('ellis','2026-12-15')")) && /<b>Feed the dog<\/b> 🤝 helps Ellis/.test(w.run("dutyKtHTML('julian','2026-12-15')")) && !/Feed the dog/.test(w.run("dutyKtHTML('lucy','2026-12-15')")));
   ok("Mom's turn (12-17) on her 🏡 My day ▸ Ongoing, with no stars on the row", /🐶 Feed the dog/.test(w.run("dutyParentHTML('mom','2026-12-17')")) && !/⭐/.test(w.run("dutyParentHTML('mom','2026-12-17')")) && !/Feed the dog/.test(w.run("dutyParentHTML('dad','2026-12-17')")));
   w.writes.length = 0; const t = w.run("dutyToggle('ellis','2026-12-15','own_dog')");
   ok("✓ = one set at duty/<iso>/<id>/<who>, and the stars banked", t === true && w.writes.length === 1 && w.writes[0][0] === "set" && w.writes[0][1] === "duty/2026-12-15/own_dog/ellis" && w.writes[0][2].pts === 12 && J(w.bank) === J([["ellis", 12, "🐶 Feed the dog"]]), [w.writes, w.bank]);
-  ok("Kids today now shows the ✓", /Feed the dog<\/b> <span[^>]*>✓/.test(w.run("dutyKtHTML('ellis','2026-12-15')")));
+  ok("Kids today now shows the ✓", /Feed the dog<\/b> \+ Julian <span[^>]*>✓/.test(w.run("dutyKtHTML('ellis','2026-12-15')")));
   ok("only the day's own person can tick it, and only today", w.run("dutyToggle('lincoln','2026-12-15','own_dog')") === false && w.run("dutyToggle('lincoln','2026-12-16','own_dog')") === false);
   w.writes.length = 0; w.run("dutyToggle('ellis','2026-12-15','own_dog')");
   ok("un-✓ removes that one record", J(w.writes) === J([["remove", "duty/2026-12-15/own_dog/ellis"]]));

@@ -21,6 +21,7 @@ const PAIRS = [
   ["    if (hop) out.cursor.hop = 1;   // 🚪 NBLADSTART\n", ""]
 ];
 function nb(s) {
+  s = require("./lad_stay_out.js").nb(s);   // LADSTAY (2026-12-27) is newer and wraps the same lines: taken out first
   if (s.indexOf("NBLADSTART") < 0) return s;
   const S = "  // NBLADSTART_START", E = "  // NBLADSTART_END\n", a = s.indexOf(S), b = s.indexOf(E);
   if (a < 0 || b < a || s.indexOf(S, a + 1) >= 0) throw new Error("nb_ladstart_out: NBLADSTART is not one marked block");

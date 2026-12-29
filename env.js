@@ -669,7 +669,7 @@ function envsAuthHtml(){
     '<div id="ha-auth-m" style="min-height:16px;font-size:12px;color:#b5394a;text-align:center;margin-top:10px"></div>'+
     '<div style="margin-top:12px;font-size:10.5px;color:#6b7280;text-align:center;line-height:1.4">'+envsEsc(envsLicenseLine())+'</div></div>';
 }
-function envsAuthErr(err){ const code=String(err&&err.code||""); return /wrong-password|invalid-credential|user-not-found|invalid-login/.test(code)?"That email or password isn\u2019t right.":/too-many/.test(code)?"Too many tries \u2014 wait a minute.":/network/.test(code)?"No connection \u2014 try again.":(err&&err.message)||"Couldn\u2019t sign in."; }
+function envsAuthErr(err){ return typeof haAuthWords==="function"?haAuthWords(err):"Couldn\u2019t sign in just now. Try again in a minute."; }   // AUTHWORDS (index.html): plain words, never Firebase's raw reply
 function envsAuthSubmit(ev){
   if(ev&&ev.preventDefault) ev.preventDefault(); if(!envSiteOn()) return false;
   const e=((document.getElementById("ha-auth-e")||{}).value||"").trim(), p=(document.getElementById("ha-auth-p")||{}).value||"";
@@ -684,7 +684,7 @@ function envsKidSubmit(ev){
   if(!envsCodeOk(code)){ envSiteAuthShow("A code looks like ABC-123 \u2014 check your card."); return false; }
   const b=document.getElementById("ha-auth-kb"); if(b){ b.disabled=true; b.textContent="\u2026"; } envSiteAuthShow("");
   firebase.auth().signInWithEmailAndPassword(envsKidEmail(code),envsKidPw(code)).then(function(){ try{ sessionStorage.setItem("ha_reload_why","envsite-kid"); }catch(x){} location.reload(); })
-    .catch(function(err){ if(b){ b.disabled=false; b.textContent="Go"; } envSiteAuthShow(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(String(err&&err.code||""))?"That code isn\u2019t one of ours \u2014 check your card or ask your teacher.":envsAuthErr(err)); });
+    .catch(function(err){ if(b){ b.disabled=false; b.textContent="Go"; } envSiteAuthShow((typeof haAuthNoMatch==="function"&&haAuthNoMatch(err))?"That code isn\u2019t one of ours \u2014 check your card or ask your teacher.":envsAuthErr(err)); });
   return false;
 }
 function envsForgot(){ if(!envSiteOn()) return; const e=((document.getElementById("ha-auth-e")||{}).value||"").trim(); if(!e){ envSiteAuthShow("Type your email first, then tap the link."); return; }

@@ -119,9 +119,9 @@ ok("HHHOME_START / _END once each, right before the HHNAMES block", src.split("/
 ok("the block cites her words, her yes, the date and the design", /Maybe my day/.test(BLOCK) && /Howe Household/.test(BLOCK) && /Yes, start step 3/.test(BLOCK) && /2026-11-24/.test(BLOCK) && /DESIGN_household_edition_2026-11-24\.md/.test(BLOCK));
 ok("the block reads and writes nothing (no db, no storage, no dialog)", !/db\.ref|HA_LS|\.set\(|\.update\(|alert\(|confirm\(|prompt\(/.test(BLOCK.replace(/^\s*\/\/.*$/gm, "")));
 let BEFORE = "";
-try { BEFORE = stripHome(src); } catch (e) { ok("stripHome runs (" + SLICE.length + " places)", false, String(e)); }
+try { BEFORE = stripHome(require("./test_fixtures/cookbook_out.js").out(src)); } catch (e) { ok("stripHome runs (" + SLICE.length + " places)", false, String(e)); }
 const TRACE = /HHHOME|haAppName|haDay\(|haHome\(|hh-home|appName|Howe Household/;
-ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE.replace(/\/\* HHDEADENDS_CSS_START[\s\S]*?HHDEADENDS_CSS_END \*\/\n/, "")) /* HHDEADENDS (2026-11-30): its own CSS asks body.hh-home too */, (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
+ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE.replace(/\/\* HHDEADENDS_CSS_START[\s\S]*?HHDEADENDS_CSS_END \*\/\n/, "").replace(/^function homeEveBrand\(\)[^\n]*\n/m, "")) /* HHDEADENDS (2026-11-30): its own CSS asks body.hh-home too; homeEveBrand (2026-12-27): the home edition's page header asks the name */, (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "hhhome-"));
 const INDEX_BEFORE = path.join(TMP, "index.html");
 fs.writeFileSync(INDEX_BEFORE, BEFORE || src);
@@ -141,7 +141,7 @@ async function world(family, tree, o) {
   d.bootTab = d.get("tab");
   d.momOn(); await sched.run(clock.now + 30000);
   LAZY.forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), d.ctx, { filename: f }));
-  d.db = db; d.clock = clock; d.sched = sched;
+  d.db = db; d.clock = clock; d.sched = sched; d.run(require("./test_fixtures/cookbook_out.js").UNDER);   // COOKBOOK redraws the kitchen on purpose
   d.page = (v, mode) => { d.run("__HARNESS_NO_RENDER=false; mpSubView=" + JSON.stringify(v) + "; if(typeof mpSchMode!=='undefined') mpSchMode=" + JSON.stringify(mode || "week") + "; tab='moms-plan'; __el={innerHTML:''}; try{ renderMomsPlan(__el); } finally { __HARNESS_NO_RENDER=true; }"); return String(d.get("__el.innerHTML") || ""); };
   d.errors = () => sched.errors.map(e => e.err).concat(d.logs.filter(l => /^error /.test(l)));
   VIEWS.forEach(v => { try { d.page(v); } catch (e) {} }); await sched.run(clock.now + 6000);   // lazy pages have their data — a page now draws the same every time

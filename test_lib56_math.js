@@ -12,7 +12,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/lib56_math_out.js");
+const src = require("./test_fixtures/lib78_out.js").nb(require("./test_fixtures/look_back_out.js").nb(rd("notebooks.js"))),   /* 🌱 LIB78 (2026-12-28, test_lib78.js) gives 7th–8th its own Today's math: taken out first */ IX = rd("index.html"), FX = require("./test_fixtures/lib56_math_out.js");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };
@@ -22,7 +22,7 @@ console.log("(a) the marks");
 const S = "  // LIB56MATH_START", E = "  // LIB56MATH_END\n", A = src.indexOf(S), B = src.indexOf(E);
 ok(A > 0 && B > A && once(src, "// LIB56MATH_START") && once(src, "// LIB56MATH_END") && A === src.indexOf("  // LIB56RULE_END\n") + "  // LIB56RULE_END\n".length, "one LIB56MATH block, right under LIB56RULE");
 const BLK = src.slice(A, B + E.length), BC = code(BLK), oldSrc = FX.nb(src);
-ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/l5m[A-Z]|L5M_|LIB56MATH/.test(oldSrc) && !/LIB56MATH|l5m[A-Z]|L5M_/.test(IX), "the fixture cuts exactly the block; nothing of it is outside the block or in index.html");
+ok(oldSrc === require("./test_fixtures/miss_back_out.js").nb(src.slice(0, A) + src.slice(B + E.length)) && FX.nb(oldSrc) === oldSrc && !/l5m[A-Z]|L5M_|LIB56MATH/.test(oldSrc) && !/LIB56MATH|l5m[A-Z]|L5M_/.test(IX), "the fixture cuts exactly the block; nothing of it is outside the block or in index.html");
 ok(!/LIB56MATH/.test(require("./test_fixtures/lib56_rule_out.js").nb(src)) && !/LIB56MATH/.test(require("./test_fixtures/lib34_math_out.js").nb(src)), "the older fixtures take it out first");
 ok(/2026-12-25/.test(BLK) && /please do for 5th 6th/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")) && /2026-12-18/.test(BLK), "the block cites the ask, the rule and their dates");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");

@@ -86,7 +86,8 @@ console.log("── 1. the block ──");
   ok(/function plcWrite\(kid,checkKey,obj\)\{\s*if\(typeof momHere!=="function"\|\|!momHere\(\)/.test(CODE) && /function plcOpen\(kid,checkKey\)\{\s*if\(typeof momHere!=="function"\|\|!momHere\(\)/.test(CODE), "the write and the door are Mom only");
   ok(!/"[a-z]+(_[a-z]+)*_path"/.test(CODE) && !/lincoln|ellis|lucy|julian|taylor|makenzie|caleb/i.test(CODE), "no unit's id and no child's name is written in the block");
   ok(/keepScroll\("#plc-sheet",fill\)/.test(CODE), "a tap inside the sheet keeps its scroll place");
-  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/PLACECHECK|plc[A-Z]|PLC_/.test(require("./test_fixtures/setup_survey_out.js").out(OLDHTML)) && FX.out(OLDHTML) === OLDHTML && require("./test_fixtures/control_chain.js").files().indexOf("place_check_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
+  const H78 = require("./test_fixtures/place78_out.js").out(HTML);   // 🧭 PLACE78 (2026-12-28) sits right after this block and adds steps to it: the fixture takes it out first
+  ok(OLDHTML === H78.slice(0, H78.indexOf(A)) + H78.slice(H78.indexOf(B) + B.length) && !/PLACECHECK|plc[A-Z]|PLC_/.test(require("./test_fixtures/setup_survey_out.js").out(OLDHTML)) && FX.out(OLDHTML) === OLDHTML && require("./test_fixtures/control_chain.js").files().indexOf("place_check_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
   ok(HTML.indexOf("\u{1F500}") < 0, "no shuffle emoji in index.html");
 }
 
@@ -101,7 +102,7 @@ console.log("\n── 2. the table ──");
       if (seen[r.key]) keys.push([l.key, r.key]); seen[r.key] = 1;
       if (r.items.length < 4 || r.items.length > 5 || r.need !== r.items.length - 1) sizes.push([l.key, r.key]);
       r.to.forEach((t) => {
-        if (t[0][0] === "~") { const mx = { "~writing": 12, "~cursive": 13 }[t[0]]; if (!mx || t[1] < 1 || t[1] > mx) bad.push([l.key, r.key, t]); if (last[t[0]] != null && t[1] <= last[t[0]]) order.push([l.key, r.key, t]); last[t[0]] = t[1]; return; }
+        if (t[0][0] === "~") { const mx = { "~writing": 16, "~cursive": 13 }[t[0]]; if (!mx || t[1] < 1 || t[1] > mx) bad.push([l.key, r.key, t]); if (last[t[0]] != null && t[1] <= last[t[0]]) order.push([l.key, r.key, t]); last[t[0]] = t[1]; return; }
         const id = P.plcUnitId(t[0]), u = id && W.STARTER_UNITS[id]();
         if (!u || !u.stages || !(W._ustCards(u, t[1]).length > 0)) bad.push([l.key, r.key, t]);
         if (lineOf[t[0]] && lineOf[t[0]] !== c.key + "/" + l.key) twice.push(t[0]); lineOf[t[0]] = c.key + "/" + l.key;
@@ -166,7 +167,7 @@ console.log("\n── 4. which lines, and where they start ──");
   ok(start("robin", "reading", "sounds") === "shortAI" && start("sam", "reading", "sounds") === "silentE" && start("robin", "reading", "sight") === "sw3" && start("sam", "reading", "sight") === "sw4", "1st starts at short a and i words, 2nd at silent e; sight words at the grade's own list");
   ok(lines("pat", "math") === "facts,bigger,times,parts" && start("pat", "math", "facts") === "timesFacts" && start("pat", "math", "bigger") === "to1000" && start("pat", "math", "times") === "groups" && start("quinn", "math", "times") === "timesTens", "3rd and 4th grade: all four math lines, each from the grade's own spot");
   ok(start("pat", "spelling", "dictate") === "spEnd" && start("quinn", "spelling", "dictate") === "spY" && start("big", "spelling", "dictate") === "spDouble2", "spelling starts on the Spelling Path's rungs from 3rd grade");
-  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts,ratio,algebra" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
+  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts,ratio,algebra,lines" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
   // the grade's starting rung leads to the stage the start button uses for that grade
   const m = byId(W.gruPlanAll("robin")), wf = P.plcUnitId("word families"), mf = P.plcUnitId("math fluency");
   ok(m[wf] === 1 && P.plcRung(P.plcCheck("reading").lines[0].rungs.find((r) => r[0] === "shortAI")).to[0][1] === m[wf], "1st grade's first reading rung is the stage the 🌱 button starts Word Families at");
@@ -355,7 +356,7 @@ console.log("\n── 6. the start buttons and the weekly feed ──");
     wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "fragment" } }) }); st = wg.P.plcStages("big");
     ok(st[first].past && st[next].past && st[upper].stage === 4 && !st[upper].later, "a 6th grader who knows it through clauses: the first two are known, Upper Steps starts at stage 4", st);
     wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "top" } }) }); st = wg.P.plcStages("big");
-    ok(st[first].past && st[next].past && st[upper].past, "every grammar rung known: all three are known");
+    ok(st[first].past && st[next].past && st[upper].stage === 12 && !st[upper].later, "every grammar rung known: First Steps and Next Steps are known, and Upper Steps starts at the first stage past the last rung (stage 12, the 7th–8th grade stages of 📘 LAU78, 2026-12-28, which the check does not ask about yet)", st[upper]);
     // knows it all → the next stage, when the unit has one
     const money = p.plcUnitId("money"), clock = p.plcUnitId("clock"), fr = p.plcUnitId("fractions");
     let wm = boot(HTML, { ns: saved("quinn", { life: { money: "top", clock: "top" }, math: { parts: "top" } }) }); st = wm.P.plcStages("quinn");

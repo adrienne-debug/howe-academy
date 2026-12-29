@@ -101,7 +101,7 @@ const LADS = {
     "on, no level (no grade set, none picked)": { ladders: { reading: lad("reading", {}), number: lad("number", {}) } },
     "number at 4th grade only, the bank rung (a kid with a bank)": { ladders: { number: lad("number", { lv: "g4" }) } },
     "number at 6th grade only, the bank rung": { ladders: { number: lad("number", { lv: "g6" }) } },
-    "reading past the last passage": { ladders: { reading: lad("reading", { lv: "g78", cur: { week: 14, lv: "g78", from: TR.levels.g78.items.length - 1, adv: 1, opt: false } }) } },
+    "reading past the last passage": { ladders: { reading: Object.assign({}, r2, { next: { kind: "reading", items: [], stop: null, end: true, cursor: null } }) } },   // 🪜 LADSTAY (2026-12-27): the app no longer hands this over; a page handed it still prints nothing
     "a week with no dates": { weekData: { dates: {}, tasks: [] }, ladders: { reading: r2, number: lad("number", { lv: "g2" }) } },
     "with a unit + the tablet tags, ladders off": { nbPageTags: true, units: [{ title: "Backyard Birds", emoji: "🐦", days: { tuesday: true }, cards: [] }] },
   };
@@ -209,7 +209,8 @@ const WORLDS = [NOW, BEF];
     ok("Ava (4th) with write-first 'one day a week': Tuesday plain, then a Notes pad, Thursday's front and its back (the grade notebooks' sheet rule)",
       J(wf) === J(["Read and Answer — Tuesday", "Notes", "Read and Answer — Thursday", "Read and Answer — Thursday (back)", "Number Thinking — Week 15"]), wf);
   }
-  // the tablet: day tags, 🔊 words; paper untouched
+  // the tablet: day tags, 🔊 words; paper untouched (READSTEP 2026-12-27: but for the read-it-to-Mom strip, which has no circles on the tablet)
+  const RSTRIP = /  <div class="rs-strip"[\s\S]*?<\/div>\n/g;
   {
     const tags = [];
     for (const k of KIDS) {
@@ -221,7 +222,7 @@ const WORLDS = [NOW, BEF];
         ra.every((p) => p.name === "Read and answer" && p.day === p.lab.replace("Read and Answer — ", "").toLowerCase()) && nt.every((p) => p.day === "week" && p.name === "Number thinking") && P.every((p) => p.day && p.name));
       const says = (t.student.match(/<div class="lnt-q" data-nb-say="[^"]+">/g) || []).length;
       ok(k.id + " on the tablet: " + (k.lv.number ? "a 🔊 line on each of the 5 questions (done alone)" : "no number page, no 🔊") + "; the paper copy has no tags and no 🔊",
-        says === (k.lv.number ? 5 : 0) && !/data-nb-(day|say|name)/.test(paper.student) && build(NOW, k.id, { nbPageTags: true, nbDayOrder: true }).student.replace(/ data-nb-(day|name|say)="[^"]*"/g, "") === paper.student);   // PAGETURNS part 3 (2026-12-25): the paper is in day order, so it is compared with the tagged copy in that order
+        says === (k.lv.number ? 5 : 0) && !/data-nb-(day|say|name)/.test(paper.student) && build(NOW, k.id, { nbPageTags: true, nbDayOrder: true }).student.replace(/ data-nb-(day|name|say)="[^"]*"/g, "").replace(/ data-lr-(id|at)="[^"]*"/g, "").replace(RSTRIP, "") === paper.student.replace(RSTRIP, ""));   // PAGETURNS part 3 (2026-12-25): the paper is in day order, so it is compared with the tagged copy in that order
     }
     console.log("    tablet tags: " + tags.join(" · "));
   }

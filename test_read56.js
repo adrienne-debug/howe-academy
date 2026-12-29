@@ -16,9 +16,11 @@
 //      the 6th-grade notebook gets the page only with Story Words cards
 //   7. the fixture: test_fixtures/read56_out.js takes READ56 out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// 📖 READ78 (Stages 23–28 on the end of the same path, 2026-12-28, test_read78.js) is newer: this test checks the tree with it taken out
+const R78FIX = require("./test_fixtures/read78_out.js");
+const HTML = R78FIX.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const NBSRC = require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+const NBSRC = R78FIX.nb(require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 const FIX = require("./test_fixtures/read56_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -155,7 +157,7 @@ console.log("\n6. The notebook");
 { const load = (src, types) => { const win = { haNbTypeOf: k => (types || {})[k] || "" }; new Function("window", "document", src)(win, undefined); return win.HoweNotebooks; };
   const a = NBSRC.indexOf("  // NB_READ56_START"), e = NBSRC.indexOf("  // NB_READ56_END\n"), NBLK = NBSRC.slice(a, e);
   ok(a > 0 && e > a && once(NBSRC, "// NB_READ56_START") && NBSRC.indexOf("  // NB_READSKILLS_END\n\n  // NB_READ56_START") > 0 && /2026-12-25/.test(NBLK) && !FB.test(NBLK) && !/document\.|window\./.test(NBLK), "notebooks.js: one NB_READ56 block right after the 3rd–4th grade block, dated, writes nothing, no DOM");
-  { const cut = NBSRC.slice(0, a) + NBSRC.slice(e + "  // NB_READ56_END\n\n".length), lines = cut.split("\n").filter(l => /NB_READ56/.test(l));
+  { const NB0 = require("./test_fixtures/miss_back_out.js").nb(NBSRC), a = NB0.indexOf("  // NB_READ56_START"), e = NB0.indexOf("  // NB_READ56_END\n"), cut = NB0.slice(0, a) + NB0.slice(e + "  // NB_READ56_END\n\n".length), lines = cut.split("\n").filter(l => /NB_READ56/.test(l));
     ok(lines.length === 2 && lines.every(l => /swk56/.test(l)) && OLDNB === cut.split("\n").filter(l => !/NB_READ56/.test(l)).join("\n"), "the block and two marked lines in the 6th-grade notebook are the only change in notebooks.js", lines.length); }
   const IN = new Function("var swWeek=function(){return null;},swBody=function(){return 'OLD';},swKey=function(){return [];},SW_SEC='',SW_HOW='';function swEsc(v){return String(v);}function cap(s){return s;}function swKeyRows(){return '';}function rdkQ(){return '';}function rdkLine(){return '';}function rdkRow(){return '';}function rdkPills(){return '';}\n" + NBLK + "\nreturn { R56_TEXTS: R56_TEXTS, R56_GENRE: R56_GENRE, R56_SRC: R56_SRC, R56_KINDS: R56_KINDS, r56KindOf: r56KindOf };")();
   ok(J(IN.R56_TEXTS) === J(TX) && J(IN.R56_GENRE) === J(K.R56_GENRE) && J(IN.R56_SRC) === J(K.R56_SRC), "the ten texts and the two sorting lists are the same in notebooks.js and index.html, word for word");

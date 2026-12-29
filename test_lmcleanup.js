@@ -190,8 +190,9 @@ console.log("── 2 · what stays ──");
   });
   RESERVED.forEach(n => ok(n + " (reserved by the audit for the guided Add) is still defined", !!braceSlice(src, n)));
   if (MAIN) {
+    const nbOut = require("./test_fixtures/new_book_out.js").out, M0 = nbOut(MAIN), S0 = nbOut(src);   // NEWBOOK (2026-12-27): test_new_book_fresh.js pins it
     const diff = KEEP.concat(RESERVED).filter(n => KEEP_STATE.indexOf(n) < 0).filter(n => {
-      const a = braceSlice(MAIN, n), b = braceSlice(src, n);
+      const a = braceSlice(M0, n), b = braceSlice(S0, n);
       if (REPOINT[n]) return !(b === a || (a.indexOf(REPOINT[n]) >= 0 && b === a.replace(REPOINT[n], "")));
       return a !== b;
     });

@@ -14,8 +14,9 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const S78 = require("./test_fixtures/spell78_out.js");   // 🐝 SPELL78 (2026-12-28), the 7th–8th grade stages on top of these: taken out first, so this test sees the path as SPELL56 left it
+const HTML = S78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = S78.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FX = require("./test_fixtures/spell56_out.js");
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -139,7 +140,7 @@ ok(hooks.length === 3 && hooks.every((l) => /NB_SPELL56/.test(l)) && /typeof sp5
 
 const TYPES = { b12: "lib12", b34: "lib34", b56: "lib56", b78: "lib78" };
 function load(src) { const c = { window: { haNbTypeOf: (k) => TYPES[k] || "" }, console }; vm.createContext(c); vm.runInContext(src, c); return c.window.HoweNotebooks; }
-const NEW = load(NBSRC), OLD = load(OLDNB);
+const NEW = load(NBSRC), OLD = load(OLDNB), NEW0 = load(require("./test_fixtures/miss_back_out.js").nb(NBSRC));   // NEW0: 🔁 MISSBACK (2026-12-27) taken out, so only this block is compared
 const DATES = { monday: "Dec 14", tuesday: "Dec 15", wednesday: "Dec 16", thursday: "Dec 17", friday: "Dec 18" };
 const card = (subject, prompt, status, x) => Object.assign({ id: subject.slice(0, 3) + "_" + prompt, subject, prompt, status: status || "active", tier: status === "introduction" ? "daily" : "weekly", drop_count: 0 }, x || {});
 const ctxOf = (kid, items, more) => Object.assign({ nbKid: kid, kidName: "Sam", weekNum: "week15", weekDates: "Dec 14–18, 2026", weekData: { dates: DATES, tasks: [] }, masteryItems: items, letterSounds: {}, extraPages: {}, pageTurns: null }, more || {});
@@ -154,7 +155,7 @@ const ALLSP = PLAIN.concat(KNOWN, LEARN, MISSED), BOOK = { spelling: { title: "S
 const LN = Object.keys(NEW.GENERATORS).filter((k) => /6th|5th/.test(String((NEW.GENERATORS[k] || {}).label || "")) || k === ["l", "i", "n", "c", "o", "l", "n"].join(""))[0];
 
 let same = 0; const diff = [];
-const cmp = (kid, items, what, more) => { if (J(gen(NEW, kid, items, more)) === J(gen(OLD, kid, items, more))) same++; else diff.push(what); };
+const cmp = (kid, items, what, more) => { if (J(gen(NEW0, kid, items, more)) === J(gen(OLD, kid, items, more))) same++; else diff.push(what); };
 cmp("b56", PLAIN, "5th–6th, no Spelling cards");
 cmp("b56", PLAIN.concat(KNOWN), "5th–6th, Spelling cards all known, none missed");
 ["b12", "b78"].forEach((k) => cmp(k, ALLSP, k));

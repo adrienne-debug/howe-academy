@@ -97,7 +97,7 @@ for (const { kind, lv } of ALL) {
   else ok(kind + " " + lv + ": two parts — the two-part lines, and a line saying why only two",
     r.some((s) => s === "Comfortable and mostly right on " + w + " 2 → " + lab(t, pr.hi) + ".") &&
     r.some((s) => /is the first level, so this check pairs it with the one above\.$|is the last level, so this check pairs it with the one below\.$|(is the question bank|are question banks) on the Notebook tab/.test(s)), r);
-  const items = pr.levels.map((k) => kind === "reading" ? [t.levels[k].items[0]] : t.levels[k].items.filter((x) => !x.opt).slice(0, 3)).flat();
+  const items = pr.levels.map((k) => kind === "reading" ? [t.levels[k].items.find((x) => x.o0 === 1) || t.levels[k].items[0]] : t.levels[k].items.filter((x) => !x.opt).slice(0, 3)).flat();
   const ans = kind === "reading" ? items.flatMap((p) => p.q.map((q) => q.ans)) : items.map((q) => q.ans);
   const keys = (PG[kind + " " + lv].parent[0].match(/<div class="lp-key"><b>\d+\. ([A-E])<\/b>/g) || []).map((m) => m.slice(-5, -4));
   ok("  answers for every part, on the grown-up's page", keys.join("") === ans.join("") && keys.length === (kind === "reading" ? ans.length : 3 * pr.levels.length));

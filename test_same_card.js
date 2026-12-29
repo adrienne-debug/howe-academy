@@ -59,8 +59,12 @@ ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=
   const miss = []; w.SAME_CARDS.forEach(row => row.forEach(a => { const k = a[0] + "\u0001" + a[1].toLowerCase(); if (!all[k] && !own[k]) miss.push(a.join("/")); }));
   // The 3rd–4th grade science stages (SCI34, its own PR) bring these Science words; until that block is in the tree a row may name them ahead of time.
   const COMING = ["ocean", "island", "lake", "river", "mountain", "valley", "plain", "canyon", "atmosphere", "mineral", "magma", "lava", "fossil", "carnivore", "camouflage"];
-  const sci34 = HTML.indexOf("// SCI34_START") >= 0, wait = miss.filter(x => /^Science\//.test(x) && COMING.indexOf(x.slice(8)) >= 0 && !sci34), real = miss.filter(x => wait.indexOf(x) < 0);
-  ok(w.SAME_CARDS.length === 50 && real.length === 0, "50 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
+  const sci34 = HTML.indexOf("// SCI34_START") >= 0, wait = miss.filter(x => /^Science\//.test(x) && COMING.indexOf(x.slice(8)) >= 0 && !sci34);
+  // the 7th–8th rows (2026-12-28) name cards of blocks that join their units after STARTER_UNITS_END, which this boot does not
+  // run: test_grade78.js boots the whole tree and checks each of these is a real card
+  const LATER78 = /^(Government|Economics|Civics|Algebra Steps|Solving Equations)\/|^Vocabulary\/(arid|incentive)$|^(Decimals\/What is a repeating decimal\?|Negative Numbers\/What is a rational number\?)$/;
+  const real = miss.filter(x => wait.indexOf(x) < 0 && !LATER78.test(x));
+  ok(w.SAME_CARDS.length === 67 && real.length === 0, "67 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
   { const has = (x, y) => w.SAME_CARDS.some(r => r.length === 2 && r[0].join("/") === x && r[1].join("/") === y);   // the unit sizes, compared card by card 2026-12-25
     ok(has("Measurements/1 foot", "Math Facts/Inches in a foot") && has("Measurements/1 kilogram", "Math Facts/Grams in a kilogram") && has("Measurements/1 hour", "Clock/How many minutes are in one hour?") && has("Measurements/1 day", "Clock/How many hours are in one day?")
       && !w.SAME_CARDS.some(r => r.some(c => /Inches in a yard|Cups in a quart|Cups in a gallon|Millimeters in a meter|1 minute|1 week|1 year/.test(c[1]))), "unit sizes: the 15 pairs that ask the very same fact are rows; a size with no twin is in no row"); }
@@ -68,6 +72,14 @@ ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=
     ok(row("Geography/equator", "Science/equator") && row("Geography/elevation", "Science/elevation") && row("Geography/glacier", "Science/glacier") && row("Geography/coast", "Vocabulary/coast") && row("Geography/cliff", "Vocabulary/cliff")
       && ["climate", "variable", "evidence", "melt", "migrate", "transparent"].every(x => row("Science/" + x, "Vocabulary/" + x)) && row("Geography/valley", "Science/valley", "Vocabulary/valley") && row("Cat Words/Habitat", "Science/habitat", "Vocabulary/habitat")
       && !w.SAME_CARDS.some(r => r.some(c => /^(effort|reflect|switch|grow|solid)$/i.test(c[1]))), "5th–6th: eleven new rows, valley and habitat gain their Vocabulary twin; a word with another meaning in the other deck (effort, reflect, switch, grow, solid) is in no row"); }
+  { const row = (...n) => w.SAME_CARDS.some(r => r.length === n.length && n.every((x, i) => r[i].join("/") === x));   // the 7th–8th grade stages' twins, compared 2026-12-28
+    ok(row("Geography/zoning", "Government/zoning laws") && row("Geography/tariff", "Economics/import tariff") && row("Geography/embargo", "Economics/trade embargo") && row("Geography/globalization", "Economics/economic globalization")
+      && row("Geography/gross domestic product", "Economics/GDP") && row("Geography/standard of living", "Economics/living standards") && row("Geography/biome", "Science/biome") && row("Geography/arid", "Vocabulary/arid")
+      && ["Civics/citizen", "Civics/vote", "Economics/incentive"].every(x => row(x, "Vocabulary/" + x.split("/")[1])) && row("Rocks and Gems/Coal", "Science/coal")
+      && row("Decimals/What is a repeating decimal?", "Algebra Steps/What is a repeating decimal?") && row("Negative Numbers/What is a rational number?", "Algebra Steps/What is a rational number?")
+      && ["Solve 2x + 3x = 35", "Solve 3(x + 2) = 21", "How do you check a solution?"].every(x => row("Algebra Steps/" + x, "Solving Equations/" + x))
+      && !w.SAME_CARDS.some(r => r.some(c => /^(catalyst|metamorphosis|host|medium|subject|landscape|species|Federal Reserve.*)$/i.test(c[1]) || /simple interest/i.test(c[1]))),
+      "7th–8th: seventeen new rows (civics beside Geography, shared words, five Algebra Steps cards); a word with another meaning, a parent's-choice card (species) and the Federal Reserve are in no row"); }
   const seen = {}; let dup = 0, same = 0; w.SAME_CARDS.forEach(row => { if (new Set(row.map(a => a[0])).size !== row.length) same++; row.forEach(a => { const k = a.join("\u0001").toLowerCase(); if (seen[k]) dup++; seen[k] = 1; }); });
   ok(dup === 0 && same === 0, "no card is in two rows, and a row never names one deck twice", [dup, same]); }
 

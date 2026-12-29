@@ -16,8 +16,8 @@
 //   6. the notebooks: a box for each new kind, never past the cards; Lincoln's pages; every page that printed before is the same
 //   7. the fixture: test_fixtures/geo_vol_out.js takes GEOVOL out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/chance_data_out.js").out(require("./test_fixtures/geom78_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🎲 CHANCEDATA (2026-12-28): stages 22–29 are taken out first, so this test reads the path as GEOVOL left it   // GEOM78 (2026-12-28, test_geom78.js) adds Shapes stages 11–20 on top of this block: taken out first, so this file tests GEOVOL as it was built
+const NBSRC = require("./test_fixtures/chance_data_out.js").nb(require("./test_fixtures/geom78_out.js").nb(require("./test_fixtures/miss_back_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"))));   // NB_GEOM78 (2026-12-28) wraps this block's boxes: taken out too ·   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first (and 🎲 CHANCEDATA, as above)
 const FIX = require("./test_fixtures/geo_vol_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

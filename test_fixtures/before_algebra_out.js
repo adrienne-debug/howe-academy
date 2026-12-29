@@ -24,12 +24,16 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./algebra_steps_out.js").out(s);   // 🧩 ALGSTEPS (2026-12-28) wraps this block's record: taken out first
   const t = cut(s, "// BEFOREALG_START", "// BEFOREALG_END\n", "before_algebra_out"); if (t == null) return s;
   return PIECES.reduce((x, p, i) => { const at = x.indexOf(p);
     if (at < 0 || x.indexOf(p, at + 1) >= 0) throw new Error("before_algebra_out: piece " + i + " not found once: " + p.slice(0, 80));
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./math_fill_out.js").nb(s);   // ✍️ MATHFILL (2026-12-28) wraps this block's library page and guide line by name: taken out first
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./algebra_steps_out.js").nb(s);   // 🧩 ALGSTEPS (2026-12-28) stands in front of bfnKind and bfnBox: taken out first
   const t = cut(s, "  // NB_BEFOREALG_START", "  // NB_BEFOREALG_END\n", "before_algebra_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/bfnw/.test(l) && /\/\/ NB_BEFOREALG: /.test(l)));
   if (lines.length - keep.length !== 3) throw new Error("before_algebra_out.nb: expected 3 calls, found " + (lines.length - keep.length));

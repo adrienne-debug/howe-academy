@@ -13,6 +13,7 @@
 function once(s, t, what) { const a = s.indexOf(t); if (a < 0 || s.indexOf(t, a + 1) >= 0) throw new Error("vocab56_out: " + what + " not found once"); return a; }
 function swap(s, now, was, what) { const a = once(s, now, what); return s.slice(0, a) + was + s.slice(a + now.length); }
 function out(s) {
+  s = require("./vocab78_out.js").out(s);   // VOCAB78 (2026-12-28) rides on this block's tables and changed the v34Other line again: it comes out first
   s = require("./lin_vocab_out.js").out(s);   // the 6th grader's hook-up row rides on this block: it comes out first
   const A = "// VOCAB56_START", B = "// VOCAB56_END\n";
   if (s.indexOf(A) < 0) return s;
@@ -24,6 +25,8 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./vocab78_out.js").nb(s);   // NB_VOCAB78 (2026-12-28) changed the library hook-up line again: it comes out first
   const A = "  // NB_VOCAB56_START", B = "  // NB_VOCAB56_END\n\n";
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "NB_VOCAB56_START"), b = once(s, B, "NB_VOCAB56_END");

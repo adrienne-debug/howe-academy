@@ -214,7 +214,7 @@ const LABELS = /Feed the fish|Scoop the litter|Fill the dog|Clean Pip|Brush the 
   // ── 3b. the animal pages, tagged ──
   console.log("3b. each animal's page");
   const rexP = animalsPage(W, ids.rex), pipP = animalsPage(W, ids.pip), bubP = animalsPage(W, ids.bub);
-  const now = H => between(H, "🔴 Now", "📝 To do");
+  const now = H => between(H, "🔴 Now", "📝 To do").split("🕘 Not today")[0];   // LASTDONE: the pet's jobs that are not due today have a card of their own
   ok("the strip: All animals · each animal, this one lit", /All animals/.test(rexP) && /background:#A0622D[^>]*>🐕 Rex</.test(rexP) && /anGo\('[^']+'\)[^>]*>🐈 Mochi</.test(rexP));
   ok("🔴 Now · Rex: the dog's water (kid_c, ☐ today) and Mom's Brush the dog (✅ ticked today), who has each, 1 of 2 done", /Fill the dog's water|Fill the dog&#39;s water/.test(now(rexP)) && /Brush the dog/.test(now(rexP)) && /1 of 2 done/.test(now(rexP)) && now(rexP).indexOf("☐") < now(rexP).indexOf("✅") && now(rexP).indexOf(W.R('hhWhoName("kid_c")')) > 0 && now(rexP).indexOf(W.R('hhWhoName("mom")')) > 0, strip(now(rexP)));
   ok("…never another animal's chore, a house chore or a health row", !/Feed the fish|Scoop|Clean Pip|Unload|Brush teeth/.test(now(rexP)));

@@ -478,7 +478,7 @@ function supViewHTML(s){
       +sendAllBtn(s.id,g.it.id,g.L)+'</div>'+supSort(g.L).map(supRow).join("")+'</div>';
   });
   h+='<div class="sn-gh2">For all of '+esc(s.name||"it")+'</div><div class="sn-grp">'+(own.length?'<div class="sn-gh"><span class="sn-gt"></span>'+sendAllBtn(s.id,"",own)+'</div>':"")
-    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button></div></div>';
+    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button>'+(!s.closed&&!(typeof isOut==="function"&&isOut(s))&&typeof bagSeasonNew==="function"?bagSeasonNew(s.name):"")/* 🎒 BAGEDIT */+'</div></div>';
   if(!G.length)h+='<div class="sn-empty">To add what one idea needs, open the idea in 💡 Ideas.</div>';
   return h;
 }
@@ -521,13 +521,14 @@ function headHTML(s){
   h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
-  h+=cpHead(s);   // SNCOPY: 🔁 Copy to next year
+  if(!s.closed&&typeof bagSeasonHTML==="function")h+=bagSeasonHTML(s.name);   // 🎒 BAGEDIT (index.html): the bags that go with this plan, a tap from each one's list; "" when there are none
+  {const c=clCard(s);h+=c;if(!c||!window.coEnds({sid:s.id}))h+=cpHead(s);}   // SNCLOSE: 🏁 Wrap it up, once it's over · SNCOPY: 🔁 Copy to next year
   return h+'</div></div>';
 }
 function addHTML(){
   const P=people().concat([SN_FAM]);
   return '<div class="sn-add"><div class="sn-addrow"><input id="sn-new" placeholder="Add an idea…" maxlength="80" onkeydown="if(event.key===\'Enter\')snQuickAdd()"><button class="sn-go" onclick="snQuickAdd()">＋ Add</button></div>'
-    +'<div class="sn-forrow"><span class="sn-pl">Who wants it</span>'+P.map(p=>'<button class="sn-pchip'+(snFor[p.id]?" on":"")+'" style="--c:'+esc(p.color)+'" onclick="snForToggle(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div></div>';
+    +'<div class="sn-forrow"><span class="sn-pl">Who wants it</span>'+P.map(p=>'<button class="sn-pchip'+(snFor[p.id]?" on":"")+'" style="--c:'+esc(p.color)+'" onclick="snForToggle(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div>'+clNext()/* SNCLOSE: 🌱 or keep it for next year */+'</div>';
 }
 function listHTML(s){
   const all=order(ideasOf(s.id)),f=snFilter;
@@ -557,7 +558,7 @@ function draw(){
   else{
     const S=shownSeasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
-    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):snView==="try"?gmTryView(s)/* SNGEAR */:(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
+    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):snView==="try"?gmTryView(s)/* SNGEAR */:(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?clNextBox()/* SNCLOSE */:addHTML())+listHTML(s)));}
   }
   snRoot.innerHTML=h+'</div>'+sheetHTML();
   if(snFocus){snFocus=false;try{const e=document.getElementById("sn-new");if(e&&e.focus)e.focus();}catch(e){}}
@@ -703,7 +704,8 @@ function sheetHTML(){
 function kindDefaults(kind){
   const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),K=SN_KINDS.find(k=>k[0]===kind)||["","🎉",""];
   const f={kind:K[0]||"season",emoji:K[1],name:"",start:"",end:""};
-  if(kind==="holiday"&&m>=10){f.name="Christmas "+y;f.start=t;f.end=y+"-12-31";}
+  if(kind==="holiday"&&t.slice(5)>"12-25"){f.name="Christmas "+(y+1);f.start=(y+1)+"-12-01";f.end=(y+1)+"-12-31";}   // SNCLOSE: this year's is over
+  else if(kind==="holiday"&&m>=10){f.name="Christmas "+y;f.start=t;f.end=y+"-12-31";}
   else if(kind==="summer"){const sy=m<=8?y:y+1;f.name="Summer "+sy+" bucket list";f.start=sy+"-06-01";f.end=sy+"-08-31";}
   else if(kind==="season"){f.name=(m<=2||m===12?"Winter":m<=5?"Spring":m<=8?"Summer":"Fall")+" "+y;}
   else if(kind==="someday")f.name="Someday list";
@@ -722,8 +724,8 @@ function saveSeason(){
   if(!snEdit.id){
     let sid=slug(name),n=2;const L=snData.list||{};while(L[sid]||snSecret[sid]||(snData.ideas||{})[sid]||(snData.extra||{})[sid])sid=slug(name)+"-"+(n++);
     const rec={name,emoji,kind:f.kind||"season",ts:Date.now()};if(start)rec.start=start;if(end)rec.end=end;
-    up["seasons/list/"+sid]=rec;apply(up);snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}
-    snEdit=null;snFilter="all";snFocus=true;toast("Started "+emoji+" "+name);draw();return;
+    up["seasons/list/"+sid]=rec;const cl=clStart(sid,rec,up);/* SNCLOSE */apply(up);snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}
+    snEdit=null;snFilter="all";snFocus=true;toast("Started "+emoji+" "+name+cl);draw();return;
   }
   const s=season(snEdit.id)||{},b="seasons/list/"+snEdit.id+"/";
   if(name!==s.name)up[b+"name"]=name;if(emoji!==(s.emoji||""))up[b+"emoji"]=emoji;
@@ -2559,9 +2561,10 @@ function cpPlan(sid,f){
   if(f.sup){const S=cpMap(X.sup,cpSup,"u",map);Object.keys(S).forEach(id=>{up["seasons/extra/"+nid+"/sup/"+id]=S[id];n.sup++;});}
   if(f.todo){const T=cpMap(X.todo,r=>cpTodo(r,mv,false),"t");Object.keys(T).forEach(id=>{up["seasons/extra/"+nid+"/todo/"+id]=T[id];n.todo++;});}
   ideasOf(sid).forEach(it=>{
-    if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
-    const o=cpIdea(it,mv,f,n,map);if(o){up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
+    if(it.gone||(f.pick&&!f.pick(it)))return;/* SNCLOSE: ✕ Let it go, or not one she's bringing along */if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
+    const o=cpIdea(it,mv,f,n,map);if(o){o.was=it.id;if(f.mark)f.mark(it,o);/* SNCLOSE */up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
   });
+  if(f.ideas&&typeof clNx==="function")clNx(sid).forEach(x=>{if(f.next&&!f.next(x))return;up["seasons/ideas/"+nid+"/"+rid("i")]=clNxIdea(x);n.ideas++;});   // SNCLOSE: 🌱 what she kept for next year
   n.gear=gmCopy(sid,map,nid,start,end,up);   // SNGEAR
   if(Object.keys(up).some(p=>!CP_OK.test(p)||p.split("/")[2]!==nid))return {msg:"Something went wrong — nothing was saved."};
   return {nid,up,n};
@@ -2825,6 +2828,70 @@ function gmCopy(sid,map,nid,start,end,up){
 Object.assign(window,{snGearView,snGearMore,snGearWho,snGearBy,snGearLast,snGearHand,snGearTo,snGearFit,snGearSize,snGearTried});
 window._snGearTest={gmPick,gmOf,gmItems,gmTryDay,gmTryLeft,gmTryView,gmWorn,gmRemember,gmMonTxt,gmSizeSave};
 // SNGEAR_END
+// SNCLOSE_START — 🏁 Wrap up a season and budget the next one (Adrienne's ask 2026-12-27). The steps are closeout.js, a lazy file that also asks
+// gifts.js; here its card on a plan's header, its loader and what it may use. Mom only, never on a device the kids use.
+//   on an idea she didn't get to: skip:true (🌙, as before) + keep:true (💾 Save for next year) or gone:true (✕ Let it go: never copied) ·
+//   supOk:"have"|"soon" (its supplies are in the house, to keep or to use up)
+//   on one they did: once:true (wouldn't do it again)
+//   on an idea in the plan it starts: was:<this year's idea id>, so closing again after a reopen never brings it twice
+//   seasons/extra/<sid>/next/<id> {t, who?:{<person>:true}, ts}   🌱 new ideas for next year (Adrienne's ask 2026-12-27: "a section where you
+//   could add new ideas for things that you would like to do next year … that was never on the list"). Not an idea of this year's: never counted,
+//   scheduled or shown to a kid. They start next year's plan with the rest, whichever way it's started; once there is one, a new one goes straight on it.
+//   seasons/extra/<sid>/wrap {act?, extra?, again?, change?, left?, at?}   only for a plan with no holiday in 🎁 Gifts (it's kept there otherwise)
+let clLoading=false;
+function clOk(){try{return !kidsDev()&&typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD());}catch(e){return false;}}
+function clCard(s){
+  if(!clOk())return "";
+  if(gtOk()&&typeof window._gfClose==="undefined"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}}   // its gifts, for what was spent
+  if(!window.coCard){if(clNeeds(s))clLoad();return "";}
+  try{return window.coCard({sid:s.id});}catch(e){try{console.error("closeout",e);}catch(x){}return "";}
+}
+function clNeeds(s){   // the file is fetched only once there is something for it to show
+  const t=today(),d=isIso(s.end)?s.end:s.start,g=window._gfClose;if(s.closed||s.from||(isIso(d)&&d<t))return true;
+  return !!g&&g.occs().some(o=>o.season===s.id||(isIso(o.date)&&o.date<t&&isIso(s.start)&&isIso(s.end)&&s.start<=o.date&&o.date<=s.end));
+}
+function clLoad(){
+  if(window.coCard||clLoading)return;clLoading=true;
+  const s=document.createElement("script");let gh=false;try{gh=/github\.io$/.test(location.hostname);}catch(e){}
+  s.src=gh?("closeout.js?v="+Date.now()):"closeout.js";
+  s.onload=()=>{clLoading=false;if(onPage()&&!snEdit)draw();};
+  s.onerror=()=>{setTimeout(()=>{clLoading=false;},60000);};
+  document.head.appendChild(s);
+}
+function clNx(sid){const o=((snData.extra||{})[sid]||{}).next||{};return Object.keys(o).filter(k=>o[k]&&o[k].t).map(k=>Object.assign({id:k},o[k])).sort((a,b)=>(a.ts||0)-(b.ts||0));}
+function clNames(x){return keys(x.who).map(k=>k==="family"?"everyone":who(k).name).join(" and ");}
+function clNxIdea(x){   // one child asked = their idea, as when a child adds one; anyone else is said in the note
+  const w=keys(x.who),kid=w.length===1&&isKidId(w[0]),o={t:String(x.t).slice(0,80),by:kid?w[0]:"mom",was:x.id,ts:Date.now()};if(w.length&&!kid)o.note="For "+clNames(x);return o;
+}
+function clHeir(sid){return seasons().find(x=>x.from===sid)||null;}
+function clWord(s){return s.kind==="trip"||s.kind==="party"?"next time":"next year";}
+function clNextOk(s){return !!s&&clOk()&&/^(holiday|summer|season|trip|party)$/.test(s.kind||"season");}
+function clNextList(s){const L=clNx(s.id),h=clHeir(s.id);if(!L.length||h&&s.closed)return "";
+  return '<div class="sn-lab">🌱 For '+clWord(s)+'</div>'+L.map(x=>'<div class="sn-line" style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0">'+esc(x.t)+(keys(x.who).length?' <span style="color:#64748b">· '+esc(clNames(x))+'</span>':"")+'</span><button class="sn-tool" aria-label="Take off '+esc(x.t)+'" onclick="snNextDel(\''+esc(x.id)+'\')">✕</button></div>').join("");}
+function clNext(){const s=season(curSid());if(!clNextOk(s))return "";
+  return '<div class="sn-forrow"><button class="sn-tool" onclick="snNextAdd()">🌱 Save it for '+clWord(s)+' instead</button></div>'+clNextList(s);}
+function clNextBox(){   // the plan is closed and the next one isn't started: she can still jot one down
+  const s=season(curSid());if(!clNextOk(s)||clHeir(s.id))return "";
+  return '<div class="sn-add"><div class="sn-addrow"><input id="sn-new" placeholder="An idea for '+clWord(s)+'…" maxlength="80" onkeydown="if(event.key===\'Enter\')snNextAdd()"><button class="sn-go" onclick="snNextAdd()">＋ Add</button></div>'+clNextList(s)+'</div>';}
+window.snNextAdd=function(){
+  const s=season(curSid());if(!clNextOk(s))return;const e=document.getElementById("sn-new"),t=String((e&&e.value)||"").trim().slice(0,80);
+  if(!t){toast("Type the idea first");try{if(e&&e.focus)e.focus();}catch(x){}return;}
+  const w=keys(snFor),h=clHeir(s.id),x={t,ts:Date.now()},up={};if(w.length){x.who={};w.forEach(k=>{x.who[k]=true;});}const id=rid("n");
+  if(h&&!h.closed){up["seasons/ideas/"+h.id+"/"+rid("i")]=clNxIdea(Object.assign({id},x));toast("🌱 Added to "+h.name);}else{up["seasons/extra/"+s.id+"/next/"+id]=x;toast("🌱 Saved for "+clWord(s));}
+  apply(up);snFocus=true;draw();
+};
+window.snNextDel=id=>{const s=season(curSid());if(!s)return;apply({["seasons/extra/"+s.id+"/next/"+id]:null});draw();};
+function clStart(sid,rec,up){   // next year's started by hand after "Nothing yet": what she kept comes along here too → "" or words for the message
+  if(!clNextOk(Object.assign({id:sid},rec)))return "";const key=n=>String(n||"").replace(/\b20\d\d\b/g,"").toLowerCase().replace(/[^a-z0-9]+/g,""),a=key(rec.name),g=window._gfClose;if(!a)return "";
+  const same=b=>!!b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0),day=x=>String(x.start||x.end||"");
+  const P=seasons().filter(x=>x.closed&&x.kind===rec.kind&&same(key(x.name))&&!clHeir(x.id)&&(!rec.start||day(x)<rec.start)).sort((x,y)=>day(y).localeCompare(day(x)))[0];if(!P)return "";
+  const done=clNx(P.id).length||(((snData.extra||{})[P.id]||{}).wrap||{}).at||!!g&&g.ok()&&g.occs().some(o=>o.season===P.id&&o.wrap&&o.wrap.at);if(!done)return "";   // only one she closed with 🏁, or left an idea on
+  const C=cpPlan(P.id,{name:rec.name,start:rec.start,end:rec.end,ideas:true,sup:true,todo:true,pick:it=>!(it.did&&it.once)});if(C.msg||C.nid!==sid)return "";
+  rec.from=P.id;Object.keys(C.up).forEach(p=>{if(p.indexOf("seasons/list/")!==0)up[p]=C.up[p];});return C.n.ideas?" with "+C.n.ideas+" idea"+(C.n.ideas===1?"":"s")+" from "+P.name:"";
+}
+window._snClose={next:clNx,ok:clOk,money:gtOk,ready:()=>{if(!clOk())return false;snListen();return snLoaded;},seasons,season,ideasOf,state,whens,hideOf,base,lines,supState,lineBase,apply,offPaths,cpPlan,cpName,cpYear,wrap:sid=>((snData.extra||{})[sid]||{}).wrap||null,get:p=>{const a=p.split("/");return a.slice(1).reduce((o,k)=>o==null?null:o[k],a[0]==="seasons"?snData:a[0]==="seasonSecret"?snSecret:a[0]==="calendar"?cal():{});},area:()=>!(typeof areaOn==="function"&&!areaOn("seasons")),
+  open:sid=>{if(season(sid)){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snView="ideas";snEdit=null;snAsk=null;}},repaint:()=>{if(onPage())draw();}};
+// SNCLOSE_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
   if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}

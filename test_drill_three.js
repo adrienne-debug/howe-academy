@@ -64,6 +64,7 @@ if (require.main !== module) return;
 
 const { stripPause } = require("./test_drill_pause.js");   // DRILLPAUSE (slice 5): this test pins its own slice on the tree with the pause taken out (both sides); test_drill_pause.js pins the pause
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
+const NEW = require("./test_fixtures/control_chain.js").stripNew;   // newer features out first, on both sides
 const src = stripPause(stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // DRILLPAUSE   // DRILLSWITCH
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
@@ -82,7 +83,7 @@ const fromMin = mn => { let h = Math.floor(mn / 60), m = mn % 60, ap = h >= 12 ?
 // seeded, so a failure can be replayed
 function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-const SRC0 = stripThree(src);
+const SRC0 = stripThree(require("./test_fixtures/cards_on_week_out.js").out(src));   // 🃏 CARDSONWEEK (2026-12-27, test_cards_on_week.js) reads the third week through this slice's own readers from its own block: taken out first
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 console.log("0. stripThree undoes the slice exactly");
@@ -92,13 +93,14 @@ console.log("0. stripThree undoes the slice exactly");
   const touched = S => ["RETRWEEK", "GWRETR", "DRILLROWS", "DRILLDAYS", "DRILLADD"].map(m => sliceIn(S, "// " + m + "_START", "// " + m + "_END")).join("\n");
   ok("stripped: no trace of the slice (anywhere: the marker / the reader; in the touched blocks: week3, w3, the third slot)", !/DRILLTHREE|retrWeek3|drThreeIn|drAnd\(/.test(SRC0) && !/week3|\bw3\b|\bc\[d(ay)?\]/.test(touched(SRC0)));
   ok("stripped: the old two-slot text is back (refusal names two)", /already has two: '\+esc\(tt\(ks\[0\]\)\)\+' and '\+esc\(tt\(ks\[1\]\)\)/.test(SRC0) && /else return \{ok:false,full:\[a\[day\],b\[day\]\]\};/.test(SRC0));
-  let main = ""; try { main = cp.execSync("git show origin/main:index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { main = ""; } main = stripPause(stripSwitch(main));   // DRILLPAUSE: the same on origin/main's side
+  let main = ""; try { main = cp.execSync("git show origin/main:index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { main = ""; } const raw = main; main = stripPause(stripSwitch(main));   // DRILLPAUSE: the same on origin/main's side
   if (main) {
     const M0 = stripThree(main);
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"],
       ["// SCHOOLEND_START", "// SCHOOLEND_END"], ["// DRILLROWS_START", "// DRILLROWS_END"], ["// DRILLDAYS_START", "// DRILLDAYS_END"],
       ["// DRILLADD_START", "// DRILLADD_END"], ["// RETRSAVE_START", "// RETRSAVE_END"]];
-    const P0 = stripPoint(stripCoop(SRC0)), PM = stripPoint(stripCoop(M0));   // DRILLCOOP taken out the same way on both sides too   // DRILLPOINT (slice 6) taken out the same way on both sides (a no-op without it)
+    const again = S => stripPoint(stripCoop(stripThree(stripPause(stripSwitch(NEW(S))))));
+    const P0 = again(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), PM = again(raw);   // DRILLCOOP taken out the same way on both sides too   // DRILLPOINT (slice 6) taken out the same way on both sides (a no-op without it)
     const diff = regions.filter(r => sliceIn(P0, r[0], r[1]) !== sliceIn(PM, r[0], r[1])).map(r => r[0]);
     ok("stripped, RETRWEEK / GWRETR / RETRLIVE / SCHOOLEND / DRILLROWS / DRILLDAYS / DRILLADD / RETRSAVE equal origin/main's (stripped the same way)", diff.length === 0, diff);
   } else console.log("  (origin/main not readable here — compare skipped)");
