@@ -4788,8 +4788,16 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
   (transactions, by name, never by position), THEN sets the answer to yes and clears the keep. `next_due` moves on by the
   school days it was out (`pn` = the school-day number at take out), so nothing piles up. History is never touched. State
   "out" in `pcgTopics`; it is not "ask", so no alert. A topic whose words changed while the child holds its cards shows Take
-  out in place of No thank you. Limit: marks in a drill that is open and not saved yet, on a card being taken out, are not
-  kept. test_pcgout.js proves no topic card is in another stage or ready-made unit; if one ever is, Take out needs a rule for it.
+  out in place of No thank you. test_pcgout.js proves no topic card is in another stage or ready-made unit; if one ever is, Take out needs a rule for it.
+- **Take out waits for a drill that is going** (her rule 2026-12-27: a device in use is left alone "until that person is done with
+  active work"). A device with a drill (`mastLogMode`, or a half log of today) or a study sitting that holds cards of a topic writes
+  `unitStudies/<unit>/pcgOn/<kid>/s<n>/<device>` = ms, once, and removes it when the marks are saved or thrown away
+  (`pcgWorkSync`, wraps of mastStartLog, mastPersistLog, mastClearLogPersist, mstStart, mstClearPersist; put right when the
+  family's record arrives). Take out then writes `pcgLeave/<kid>/s<n>` and says so; the finishing device takes the topic out right
+  after its save, any other one 5 seconds after the record says nothing is left (`pcgLeaveDue`). "Keep them in" removes the ask.
+  An entry from another UTC day (the half log's own day) that is over 2 hours old does not count. A child with no such card
+  writes nothing. Limits: a tablet with no internet in the middle of a drill cannot say so; a check-up sitting is not watched
+  (its answers are saved one by one, and a check-up never holds these cards).
 - **The Hard chapters page** (USNBMORE, inside PCGATE): wraps `usNbCtx`; `ins.us.more` = one record for each parent's-choice
   stage with a yes whose cards the child holds, while one is still learning or waiting. notebooks.js `usStagePages` prints them
   after the child's own stage page. Before this the page was drawn (US_DEEP_PAGE 16) but could not print, because a yes never
@@ -4797,7 +4805,8 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
 - **The World religions page** (notebooks.js NB_WORLDREL, after NB_GEO78, prefix `wrl` / `WRL_`): a weekly page from the World
   Religions cards the child holds (two or more, one still being learned; all learned → one week in four): chart, oldest to
   newest, who goes with which, own words, find it on a map, my question. Library notebooks and the 6th-grade notebook, answers
-  with the grown-up's pages. Four one-line hooks carry its name. Tests test_worldrel.js; fixture worldrel_out.js.
+  with the grown-up's pages. A week with room gets a map to draw; a full one drops a part in turn. NB_WEEKINK (same date): the week
+  number on the dark band of the ready-made notebooks takes the light colour (was 2.3 to 3.9 to 1). Four one-line hooks carry its name. Tests test_worldrel.js; fixture worldrel_out.js.
 
 ## USSTART · United States history starts from the 🌱 button and Set up school (7th and 8th grade)
 
