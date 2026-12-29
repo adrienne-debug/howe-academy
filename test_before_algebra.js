@@ -17,7 +17,7 @@
 //   7. the fixture: test_fixtures/before_algebra_out.js takes BEFOREALG out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/lead56_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")); /* 🧩 LEAD56 (2026-12-28, test_lead56.js) fills the 5th–6th page with boxes of the child's own work ("Put four points on it") that this test's plain-page checks do not expect: taken out first */
 const FIX = require("./test_fixtures/before_algebra_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
