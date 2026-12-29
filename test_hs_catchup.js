@@ -66,10 +66,10 @@ function give(w, kid, key, right) {
 
   console.log("\n2. every class has a check, or a written reason for none");
   { const w = boot(), ev = w.ev, all = ev("hscAll()"), NEEDS = ev("HCU_NEEDS"), NONE = ev("HCU_NONE");
-    ok(all.length >= 7 && all.every((c) => (Array.isArray(NEEDS[c.key]) && NEEDS[c.key].length) !== (typeof NONE[c.key] === "string" && NONE[c.key].length > 10)), "each class on the list has a row of things it leans on, or a reason for no check (a new class must add one)", all.map((c) => c.key));
+    ok(all.length >= 7 && all.every((c) => { const own = c.parts.some((p) => p.u.course && p.u.course.key === c.key && Array.isArray(p.u.course.needs) && p.u.course.needs.length), row = !!(Array.isArray(NEEDS[c.key]) && NEEDS[c.key].length), none = typeof NONE[c.key] === "string" && NONE[c.key].length > 10; return (own || row) !== none; }), "each class on the list says what it leans on (on its own record, or a row here), or has a reason for no check (a new class must add one)", all.map((c) => c.key));
     ok(Object.keys(NEEDS).concat(Object.keys(NONE)).every((k) => all.some((c) => c.key === k)), "no row for a class that is not on the list");
     let bad = [], n = 0;
-    all.forEach((c) => { const th = ev(`hcuThings(hcuClass(${J(c.key)}))`), want = (NEEDS[c.key] || []).length; n += th.length;
+    all.forEach((c) => { const th = ev(`hcuThings(hcuClass(${J(c.key)}))`), ownN = (c.parts.map((p) => p.u.course && p.u.course.key === c.key && p.u.course.needs).find(Array.isArray) || null), want = Math.min(6, (ownN || NEEDS[c.key] || []).length); n += th.length;
       if (th.length !== want || th.length > 6) bad.push([c.key, "count", th.length, want]);
       if (new Set(th.map((t) => t.key)).size !== th.length) bad.push([c.key, "twice"]);
       th.forEach((t) => {
