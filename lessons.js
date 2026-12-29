@@ -4,8 +4,12 @@
 // a new letter, shape or lesson page is new files + a longer list, never a change here. Nothing for a card or a stage → nothing on
 // the screen. More: NOTES_app_blocks.md § LESSONS.
 //   KIDS — the letter or shape video plays inside the card's own picture space, so no button of the drill is ever covered:
-//     · by itself once for a new card (still learning, never shown yet), the first time it comes on screen on any device
-//       (lessonSeen/<kid>/<video> = when; also kept on this device). Not while Mom only looks through (Mom mode on, no Log);
+//     · by itself once for each card a child is learning, on any device (lessonSeen/<kid>/<video> = when; also kept on this
+//       device), ONE A DAY for a child (her words, 2026-12-29: "since 5 learning days it can alternate which day gets the video").
+//       Three letters that start together get day 1, 2 and 3. The card with the fewest learning days left goes first, and a card on
+//       its LAST learning day plays even if the day has had one, so no card leaves the learning cards without its video. Learning
+//       days are the card's own dots, so a missed day costs nothing. From day 2 a card can be a "👉 Find it!" game: there the video
+//       comes first, over the game, and the game is under it when the video ends. Not while Mom only looks through (Mom mode, no Log);
 //     · by itself again on "👀 One more look" (or 👀 Watch it, when the missed-card games are on) — a card nobody is answering —
 //       once the card has 2 misses in the app's own count (nbMissSince: ✗ and ~, cleared by 3 right days), then at 4, 6 …
 //       Two is her own Word Workout number ("missed twice is good", 2026-10-04).
@@ -19,7 +23,7 @@
 //     (mastery/<kid>_settings/lessonsDone/<card or lesson>). A card never waits for its lesson ("go ahead with the video", 2026-12-28).
 //     Hide a subject she teaches from her own book: mastery/<kid>_settings/lessonsOff/<subject> = true (null = back). That
 //     hides the subject's videos too. The kids never see a lesson page (momHere() to open it; it closes when Mom mode ends).
-//   WRITES — lessonSeen/<kid>/<video> (one set per new card) and the lessonsOff / lessonsDone leaves. Nothing on a card, a score or the schedule.
+//   WRITES — lessonSeen/<kid>/<video> (one set per card) and the lessonsOff / lessonsDone leaves. Nothing on a card, a score or the schedule.
 const LSN_AGAIN=2, LSN_DAYS=3, LSN_LATE=4000, LSN_SPF=1/30;
 let lsnIx=null;                       // lessons/index.json, with quick lookups
 const lsnJs={}, lsnSeenDb={};         // file → promise · kid → {video: ts} | "wait"
@@ -66,13 +70,25 @@ function lsnSeen(kid,vid){
   return "wait";
 }
 function lsnMarkSeen(kid,vid){ lsnLocal(kid+"|"+vid); if(lsnSeenDb[kid]&&lsnSeenDb[kid]!=="wait") lsnSeenDb[kid][vid]=Date.now(); if(!lsnDry()){ try{ const p=db.ref("lessonSeen/"+kid+"/"+vid).set(Date.now()); if(p&&p.catch) p.catch(function(){}); }catch(e){} } }
+// The learning days a card has left after today (0 = today is its last).
+function lsnLeft(it){ let n=5; try{ n=mastIntroDotsFor(it.subject)||5; }catch(e){} return Math.max(0,n-1-(it.tally_dots||0)); }
+// Has this child's one new video of the day played?
+function lsnNewToday(kid){
+  const t=lsnIso(Date.now()), S=lsnSeenDb[kid], L=lsnLocal(), is=function(x){ return Number(x)>0&&lsnIso(Number(x))===t; };
+  return Object.keys(S&&S!=="wait"?S:{}).some(function(k){ return is(S[k]); })||Object.keys(L).some(function(k){ const a=k.split("|"); return a.length===2&&a[0]===kid&&is(L[k]); });
+}
+function lsnTapped(it){ try{ return Object.keys(mastShowMe).some(function(k){ return k.indexOf(it.id+"|")===0; }); }catch(e){ return false; } }   // the child has started this "Find it!"
 // Should this card's video start by itself now? "new" | "again" | "" | "wait"
 function lsnAuto(C,v){
   if(C.look){ const n=lsnMisses(C.kid,C.it); return n>=LSN_AGAIN&&n%LSN_AGAIN===0&&lsnIso(lsnLocal()[C.kid+"|"+v.id+"|again"]||0)!==lsnIso(Date.now())?"again":""; }
-  if(C.it.status!=="introduction"||C.it.tally_dots>0) return "";
+  if(C.it.status!=="introduction"||lsnTapped(C.it)) return "";
   if(!mastLogMode&&momHereCards()) return "";   // Mom looking through the cards: the child's one first time is not used up
   try{ if(mastLogMode&&mastLogScores[C.it.id]) return ""; }catch(e){}
-  const s=lsnSeen(C.kid,v.id); return s==="wait"?"wait":s?"":"new";
+  const s=lsnSeen(C.kid,v.id); if(s) return s==="wait"?"wait":"";
+  const left=lsnLeft(C.it); if(!left) return "new";
+  if(lsnNewToday(C.kid)) return "";
+  const L=C.list||[], i=L.indexOf(C.it);   // a card still to come in this drill has fewer days left → it gets today's video
+  return L.slice(i+1).some(function(x){ const w=x&&x.status==="introduction"&&lsnLeft(x)<left&&lsnVideo(C.kid,x); return !!w&&!lsnSeen(C.kid,w.id); })?"":"new";
 }
 function lsnScript(f){
   if(lsnJs[f]) return lsnJs[f];
@@ -96,7 +112,7 @@ function lsnMount(){
   if(lsnUp.key!==key) lsnUp={key:key,at:Date.now()};
   const v=lsnVideo(C.kid,C.it); if(!v) return;
   if(lsnPlay){ if(lsnPlay.el.parentNode!==host){ host.appendChild(lsnPlay.el); lsnMark(host,true); } return; }
-  if(C.look||C.it.status==="introduction") lsnPill(host);
+  if(C.look||(C.it.status==="introduction"&&host!==C.slide)) lsnPill(host);
   (C.list||[]).forEach(function(x){ if(x&&x!==C.it&&x.status==="introduction"){ const w=lsnVideo(C.kid,x); if(w) lsnReady(w).catch(function(){}); } });   // the next new cards' drawings, a few KB each
   const why=lsnAuto(C,v); if(why!=="new"&&why!=="again"){ return; }
   if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches) return;   // the ▶ Watch button is there
@@ -105,7 +121,7 @@ function lsnMount(){
 function lsnHost(C){
   if(C.watch) return document.querySelector("#mp-hand .lsn-watch");
   if(!C.slide||!C.slide.isConnected) return null;   // this drill's own card, never another page's
-  return C.slide.querySelector(".mast-slide-img")||(C.look?C.slide:null);   // a "👉 Find it!" card has no picture space: the second look has no buttons to cover, a card being answered gets no video
+  return C.slide.querySelector(".mast-slide-img")||(C.look||C.it.status==="introduction"?C.slide:null);   // a "👉 Find it!" card has no picture space: the video goes over the whole card, before the game
 }
 function lsnMark(host,on){ const s=host.closest(".mast-slide")||host; if(on) s.classList.add("lsn-on"); else s.classList.remove("lsn-on"); }
 function lsnPill(host){
@@ -122,7 +138,7 @@ function lsnStart(C,v,key,why){
   host.appendChild(el); lsnMark(host,true);
   const cv=el.querySelector("canvas"), css=Math.max(120,Math.min(480,el.clientWidth,el.clientHeight-58)), px=Math.round(Math.min(720,css*Math.min(2,window.devicePixelRatio||1)));
   cv.width=cv.height=px; cv.style.width=cv.style.height=css+"px";
-  if(why==="new") lsnMarkSeen(C.kid,v.id); else if(why==="again") lsnLocal(C.kid+"|"+v.id+"|again");
+  if(why==="new"||(why==="tap"&&!C.look&&C.it.status==="introduction"&&(mastLogMode||!momHereCards())&&lsnSeen(C.kid,v.id)===false)) lsnMarkSeen(C.kid,v.id); else if(why==="again") lsnLocal(C.kid+"|"+v.id+"|again");
   lsnPlay={key:key,vid:v.id,kid:C.kid,el:el,cv:cv,cx:cv.getContext("2d"),px:px,t:0,last:0,shown:-1,draw:D.draw,end:D.end,spare:null,ms:0,n:0};
   lsnTick(performance.now()); 
 }

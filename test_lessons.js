@@ -58,13 +58,13 @@ console.log("2. the list and the files");
 // ── lessons.js alone, with a pretend child ──
 const NOW = Date.UTC(2026, 11, 29, 15), DAY = 864e5, dk = n => new Date(NOW - n * DAY).toISOString().slice(0, 10).replace(/-/g, "");
 function world(o) {
-  o = o || {}; const sets = [], store = {}, FD = class extends Date { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } };
+  o = o || {}; const clock = o.now || (() => NOW), sets = [], store = {}, FD = class extends Date { constructor(...a) { a.length ? super(...a) : super(clock()); } static now() { return clock(); } };
   const el = () => { const e = { style: {}, classList: { add() {}, remove() {} }, setAttribute() {}, appendChild(x) { x.parentNode = e; return x; }, remove() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], innerHTML: "" }; return e; };
   const c = (id, s, p, x) => Object.assign({ id, subject: s, prompt: p, status: "introduction", tally_dots: 0 }, x || {});
   const W = { console, Date: FD, setTimeout, clearTimeout, Promise, URL, JSON, Object, Array, Math, Number, String, location: { hostname: "x.test" }, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     document: { createElement: el, head: el(), body: el(), getElementById: () => null, querySelector: () => null, baseURI: "https://x.test/" }, fetch: () => Promise.reject(new Error("offline")),
     ROSTER: ["june", "theo"], KID_NAME: { june: "June", theo: "Theo" }, cap: x => x, momHere: () => o.mom !== false, momHereCards: () => o.mom !== false && !o.kids, _dryRun: () => !!o.dry, renderAll() {}, renderAllSoon() {}, mastLogMode: !!o.log, mastLogScores: o.scores || {}, masteryKid: "june", mastLogStartTs: o.start || null, mastLogPauseAt: null, mastLogPausedMs: 0,
-    HA_LS: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, nbMissSince: () => o.miss || {}, scHistoryFor: h => h,
+    HA_LS: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, nbMissSince: () => o.miss || {}, mastIntroDotsFor: () => 5, mastShowMe: o.found || {}, scHistoryFor: h => h,
     db: { ref: p => ({ set: v => { sets.push([p, v]); }, once: (e, f) => f({ val: () => o.seen || null }) }) },
     masteryData: { june: o.cards ? o.cards(c) : [c("d", "Letters", "D"), c("a", "Letters", "A", { tally_dots: 2 }), c("b", "Letters", "B", { status: "active", tally_dots: 5 }), c("k", "Letters", "K", { status: "active" }), c("z", "Letters", "Z", { status: "parked" }), c("h", "Shapes", "Hexagon"), c("ci", "Shapes", "Circle")], june_settings: o.set || {}, history: { june: o.hist || {} } },
     unitStudies: { u9: { starter: "addsub_path", enrolled: { theo: true }, stages: [{ n: 5, label: "Trading" }], kidStage: { theo: { stage: 5, ts: NOW - (o.ago || 0) * DAY } } }, x: { starter: "letters_path", enrolled: { june: true }, kidStage: { june: { stage: 1, ts: 1 } } } } };
@@ -90,10 +90,26 @@ console.log("3. Mom's Day");
 
 console.log("4. when a video starts by itself");
 {
-  ok("a new card: yes. Shown before, known, or still being answered after a miss: no", world({ mom: false }).auto("d") === "new" && world({ mom: false }).auto("a") === "" && world({ mom: false, miss: { b: 4 } }).auto("b") === "");
+  ok("a learning card: yes, on any of its learning days. Known, or still being answered after a miss: no", world({ mom: false }).auto("d") === "new" && world({ mom: false }).auto("a") === "new" && world({ mom: false, miss: { b: 4 } }).auto("b") === "");
   ok("once: not when any device has played it", world({ mom: false, seen: { "letter-D": 5 } }).auto("d") === "");
   ok("already marked shown in this drill: no", world({ log: true, scores: { d: "shown" } }).auto("d") === "");
   ok("Mom only looking through does not use it up; in her Log, and on Kids' Corner, it plays", world().auto("d") === "" && world({ kids: true }).auto("d") === "new" && world({ log: true }).auto("d") === "new");
+  // her words, 2026-12-29: "since 5 learning days it can alternate which day gets the video, it doesn't have to be on the first day"
+  // days(cards): a pretend child does one drill a day; skip(day) = a day with no drill. → the videos of each drill day, in order
+  const days = (dots, o) => { o = o || {}; let now = NOW; const cards = c => dots.map((d, i) => c(ID[i][0], ID[i][1], ID[i][2], { tally_dots: d }));
+    const w = world({ mom: false, cards, now: () => now }), out = [];
+    for (let d = 0; d < 9; d++, now += DAY) { if ((o.skip || []).includes(d)) continue;
+      out.push(w.run("(function(){var L=masteryData.june.filter(function(x){return x.status==='introduction';}),r=[];L.forEach(function(it){var C={kid:'june',it:it,list:L},v=lsnVideo('june',it);lsnAuto(C,v);if(lsnAuto(C,v)==='new'){lsnMarkSeen('june',v.id);r.push(it.id);}});L.forEach(function(it){if(++it.tally_dots>=5)it.status='active';});return r.join('+');})()")); }
+    return out.join(" ").trim(); };
+  const ID = [["a", "Letters", "A"], ["c", "Letters", "C"], ["d", "Letters", "D"], ["h", "Shapes", "Hexagon"], ["p", "Shapes", "Pentagon"], ["e", "Letters", "E"]];
+  ok("three letters that start together: one video a day, day 1, 2 and 3", days([0, 0, 0]) === "a c d", days([0, 0, 0]));
+  ok("three letters and two shapes: five days, each its own", days([0, 0, 0, 0, 0]) === "a c d h p", days([0, 0, 0, 0, 0]));
+  ok("days off cost nothing", days([0, 0, 0], { skip: [1, 2, 4] }) === "a c d", days([0, 0, 0], { skip: [1, 2, 4] }));
+  ok("a child partway: the card with the fewest days left goes first", days([0, 0, 3]) === "d a c", days([0, 0, 3]));
+  ok("a card on its last learning day never leaves without its video, even if that makes two", days([4, 4, 0]) === "a+c d" && days([0, 0, 0, 0, 0, 0]) === "a c d h p+e", days([4, 4, 0]) + " | " + days([0, 0, 0, 0, 0, 0]));
+  ok("a \"Find it!\" the child has started is left alone; another card's is not a reason", world({ mom: false, found: { "d|9": "a" } }).auto("d") === "" && world({ mom: false, found: { "a|9": "a" } }).auto("d") === "new");
+  ok("another child's video today does not use up this child's", (() => { const w = world({ mom: false }); w.run("lsnMarkSeen('theo','letter-B')"); return w.auto("d") === "new"; })());
+  ok("…and another device's does", world({ mom: false, seen: { "letter-B": NOW - 1000 } }).auto("d") === "" && world({ mom: false, seen: { "letter-B": NOW - DAY } }).auto("d") === "new");
   ok("the second look: at 2 misses, 4, 6; not at 0, 1, 3", [0, 1, 2, 3, 4, 5, 6].map(n => world({ miss: { b: n } }).auto("b", true) ? 1 : 0).join("") === "0010101");
   ok("…counting the ✗ just given in this drill", world({ miss: { b: 1 }, log: true, scores: { b: "m" } }).auto("b", true) === "again");
   { const w = world({ miss: { b: 2 } }), a = w.auto("b", true); w.run("lsnLocal('june|letter-B|again')"); ok("…once a day for a card", a === "again" && w.auto("b", true) === ""); }
