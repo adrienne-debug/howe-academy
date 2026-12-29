@@ -72,7 +72,7 @@ ok("a hook that says off → as before", ["ben", "lucy", "zed"].every((k) => gen
 // ── (c) the steps ─────────────────────────────────────────────────────────────────────────────────────────
 console.log("(c) the steps");
 const P = NB.writingPath;
-ok("the first seven steps: one sentence, three sentences, paragraph, opinion, how-to, story, fixing my own work (12 in all since 2026-12-25, 16 since 2026-12-28)", P.steps.length === 16 && J(P.steps.slice(0, 7).map((s) => s.key)) === J(["one", "three", "para", "opinion", "howto", "story", "fix"]) && P.steps.every((s, i) => s.n === i + 1 && s.emoji && s.label));
+ok("the first seven steps: one sentence, three sentences, paragraph, opinion, how-to, story, fixing my own work (12 in all since 2026-12-25, 16 since 2026-12-28)", P.steps.length === 26 && J(P.steps.slice(0, 7).map((s) => s.key)) === J(["one", "three", "para", "opinion", "howto", "story", "fix"]) && P.steps.every((s, i) => s.n === i + 1 && s.emoji && s.label));
 ok("the first two steps are 1st grade; step 7 is 3rd–4th grade", P.steps[0].grade === "1st grade" && P.steps[1].grade === "1st grade" && P.steps[6].grade === "3rd–4th grade" && P.steps.every((s) => /grade$/.test(s.grade)));
 
 // ── (d) the pages ─────────────────────────────────────────────────────────────────────────────────────────
@@ -85,7 +85,7 @@ for (let n = 1; n <= 7; n++) {
   const plain = NB.generate("ben", ctxFor("ben", { grade: "2nd Grade" }));
   ok("step " + n + ": " + (n <= 2 ? "one page" : "two pages") + " at the end of the student notebook, one in the parent guide", S.length === (n <= 2 ? 1 : 2) && K.length === 1 && count(o.student, '<div class="page"') === count(plain.student, '<div class="page"') + S.length && o.student.lastIndexOf('<div class="page"') === o.student.lastIndexOf('<div class="page" data-wr="1"'));
   ok("step " + n + ": everything before it is the notebook as built", o.student.indexOf(plain.student.slice(plain.student.indexOf("<body"), plain.student.lastIndexOf("</body>")).trim().slice(0, 4000)) >= 0);
-  ok("step " + n + ": its title and 'Step " + n + " of 16' on every page", S.every((p) => p.indexOf(st.label) >= 0 && p.indexOf("Step " + n + " of 16") >= 0));
+  ok("step " + n + ": its title and 'Step " + n + " of 26' on every page", S.every((p) => p.indexOf(st.label) >= 0 && p.indexOf("Step " + n + " of 26") >= 0));
   if (n === 1) {
     ok("step 1: a sentence a school day, each with its own topic and the three boxes (capital, spaces, end mark)", count(all, 'data-wr-sent="1"') === 5 && ["Monday.", "Tuesday.", "Wednesday.", "Thursday.", "Friday."].every((d) => all.indexOf(d) >= 0) && count(all, "end mark</div>") === 5 && new Set(all.match(/Write one sentence about <b>[^<]+<\/b>/g)).size === 5);
   } else {
@@ -96,7 +96,7 @@ for (let n = 1; n <= 7; n++) {
     ok("step " + n + ": page 1 is the plan (a few words a row, helping words), page 2 the writing with a checklist", /Plan it/.test(S[0]) && count(S[0], 'data-wr-plan="1"') >= 5 && /Words that help/.test(S[0]) && /Write it/.test(S[1]) && /data-wr-lines="\d+"/.test(S[1]) && count(S[1], 'class="wr-chk"') === 5);
   }
   if (n === 7) ok("step 7: fix it up (make it better, make it right, the marks, ask a reader), then a final copy", /Fix it up/.test(S[0]) && /Make it better/.test(S[0]) && /Make it right/.test(S[0]) && /The marks writers use/.test(S[0]) && /Ask a reader/.test(S[0]) && /Final copy/.test(S[1]) && /data-wr-lines="\d+"/.test(S[1]));
-  ok("step " + n + ": the parent page says what to look for, how to help and when to move on", /What to look for/.test(K[0]) && /The words are theirs/.test(K[0]) && /When to move on/.test(K[0]) && /Not for the child/.test(K[0]) && /Next step/.test(K[0]) && !/last step/.test(K[0]) && P.steps.every((s) => K[0].indexOf(s.label) >= 0));
+  ok("step " + n + ": the parent page says what to look for, how to help and when to move on", /What to look for/.test(K[0]) && /The words are theirs/.test(K[0]) && /When to move on/.test(K[0]) && /Not for the child/.test(K[0]) && /Next step/.test(K[0]) && !/last step/.test(K[0]) && P.steps.slice(0, 16).every((s) => K[0].indexOf(s.label) >= 0));
 }
 // the page gives topics, never the sentences
 const allTopics = []; for (let wk = 1; wk <= 12; wk++) for (let n = 2; n <= 6; n++) topicsOf(pagesOf(wr("ben", "2nd Grade", n, { weekNum: "week" + wk }).student)[0]).forEach((t) => allTopics.push(t));
@@ -123,14 +123,14 @@ ok("a two-day week: two day boxes that still cover every job", count(short, 'dat
 ok("a two-day week on step 1: two sentences", count(pagesOf(wr("ben", "1st Grade", 1, { weekData: { dates: { monday: DATES.monday, wednesday: DATES.wednesday }, tasks: [] } }).student)[0], 'data-wr-sent="1"') === 2);
 const nodays = pagesOf(wr("ben", "1st Grade", 1, { weekData: { dates: {}, tasks: [] } }).student)[0];
 ok("no dated days: step 1 still gives three sentences (Day 1–3); the other steps just leave the day boxes out", count(nodays, 'data-wr-sent="1"') === 3 && /Day 3\./.test(nodays) && count(pagesOf(wr("ben", "2nd Grade", 4, { weekData: { dates: {}, tasks: [] } }).student)[0], 'data-wr-day="1"') === 0);
-ok("a step out of range → step 1", pagesOf(wr("ben", "2nd Grade", 99).student)[0].indexOf("Step 1 of 16") >= 0);
+ok("a step out of range → step 1", pagesOf(wr("ben", "2nd Grade", 99).student)[0].indexOf("Step 1 of 26") >= 0);
 const tab = wr("lucy", "", 3, { nbPageTags: true }).student;
 ok("in every notebook (the 1st-grade one here), both pages tagged for the tablet as week pages", count(tab, 'data-wr="1"') === 2 && count(tab, 'data-nb-name="✏️ Writing path"') === 2 && pagesOf(tab).every((p) => /data-nb-day="week"/.test(p)));
 ok("every notebook kind prints it: built-in, starter, Pre-K look, library, 4th grade", KIDS.every((k) => count(NB.generate(k, ctxFor(k, { writingPath: { on: true, step: 2 } })).student, 'data-wr="1"') === 1) && count(NB.generate("zed", ctxFor("zed", { notebookTheme: "shark", writingPath: { on: true, step: 2 } })).student, 'data-wr="1"') === 1);
 const withAm = wr("ben", "2nd Grade", 2, { aboutMePath: { on: true, step: 2 } }).student;
 ok("with the About Me path on too: its page first, then the writing page", withAm.indexOf('data-am="1"') > 0 && withAm.indexOf('data-am="1"') < withAm.indexOf('<div class="page" data-wr="1"') && count(withAm, 'data-am="1"') === 1);
 const HOOK = load(SRC, (k) => (k === "ben" ? { on: true, step: 5 } : null));
-ok("the app's hook (window.haWrPathOf) is read when the context has none", /Step 5 of 16/.test(pagesOf(HOOK.generate("ben", ctxFor("ben")).student)[0]) && HOOK.generate("sam", ctxFor("sam")).student.indexOf('data-wr="1"') < 0);
+ok("the app's hook (window.haWrPathOf) is read when the context has none", /Step 5 of 26/.test(pagesOf(HOOK.generate("ben", ctxFor("ben")).student)[0]) && HOOK.generate("sam", ctxFor("sam")).student.indexOf('data-wr="1"') < 0);
 ok("a name with < > & prints escaped", pagesOf(wr("ben", "2nd Grade", 2, { kidName: "<b>Al & Co</b>" }).student)[0].indexOf("&lt;b&gt;Al &amp; Co&lt;/b&gt;") >= 0 && pagesOf(wr("ben", "2nd Grade", 2, { kidName: "<b>Al & Co</b>" }).parent)[0].indexOf("<b>Al &") < 0);
 ok("no personal info on a writing page", [1, 4, 7].every((n) => { const o = wr("ben", "2nd Grade", n); return pagesOf(o.student).concat(pagesOf(o.parent)).every((p) => p.indexOf("Oak Lane") < 0 && p.indexOf("555-201") < 0 && p.indexOf("Ari Bell") < 0); }));
 
@@ -147,13 +147,13 @@ ok("on: one field written, Mom here", J(C.writes) === J([["set", "notebookSettin
 ok("the hook says on, step 1", J(C.window.haWrPathOf("ben")) === J({ on: true, step: 1 }) && C.window.haWrPathOf("sam") === null);
 C.nbWrPathNext("ben"); C.nbWrPathNext("ben");
 ok("➡ Next step twice → step 3, one field each", J(C.writes.slice(1)) === J([["set", "notebookSettings/ben/writingPath/step", 2], ["set", "notebookSettings/ben/writingPath/step", 3]]) && C.window.haWrPathOf("ben").step === 3);
-C.nbWrPathSetStep("ben", 16); C.nbWrPathNext("ben"); C.nbWrPathSetStep("ben", 17); C.nbWrPathSetStep("ben", 0); C.nbWrPathSetStep("ben", "x");
-ok("step 16 is the last: Next does nothing past it, a step out of range is never written", C.writes.length === 4 && C.writes[3][2] === 16);
+C.nbWrPathSetStep("ben", 26); C.nbWrPathNext("ben"); C.nbWrPathSetStep("ben", 27); C.nbWrPathSetStep("ben", 0); C.nbWrPathSetStep("ben", "x");
+ok("step 26 is the last (16 until 2026-12-29): Next does nothing past it, a step out of range is never written", C.writes.length === 4 && C.writes[3][2] === 26);
 const card = C.nbWrPathCardHtml("ben");
-ok("the card: on, the sixteen steps with their grade guide, this week marked, no Next on the last step", /Writing path/.test(card) && /on — step 16 of 16/.test(card) && (card.match(/nbWrPathSetStep\('ben',\d+\)/g) || []).length === 16 && !/nbWrPathNext/.test(card) && /this week/.test(card) && /1st grade/.test(card) && /3rd–4th grade/.test(card));
+ok("the card: on, the twenty-six steps (16 until the high school steps of 2026-12-29) with their grade guide, this week marked, no Next on the last step", /Writing path/.test(card) && /on — step 26 of 26/.test(card) && (card.match(/nbWrPathSetStep\('ben',\d+\)/g) || []).length === 26 && !/nbWrPathNext/.test(card) && /this week/.test(card) && /1st grade/.test(card) && /3rd–4th grade/.test(card));
 ok("it shows right under the About Me card, with the line size card after it, and the About Me card is still there", C.nbAmPathCardHtml("ben") === "<am:ben>" + card + C.nbWriteLinesCardHtml("ben"));
 C.nbWrPathSetOn("ben", false);
-ok("off: the on field removed, the step kept; the hook says off", J(C.writes[4]) === J(["remove", "notebookSettings/ben/writingPath/on"]) && C.notebookSettings.ben.writingPath.step === 16 && C.window.haWrPathOf("ben") === null);
+ok("off: the on field removed, the step kept; the hook says off", J(C.writes[4]) === J(["remove", "notebookSettings/ben/writingPath/on"]) && C.notebookSettings.ben.writingPath.step === 26 && C.window.haWrPathOf("ben") === null);
 ok("off: the card shows only the switch and what it is", !/nbWrPathSetStep/.test(C.nbWrPathCardHtml("ben")) && /off/.test(C.nbWrPathCardHtml("ben")));
 const K = mk(false, false); K.nbWrPathSetOn("ben", true); K.nbWrPathNext("ben");
 ok("Mom not here: nothing written, no card", K.writes.length === 0 && K.nbWrPathCardHtml("ben") === "" && K.nbAmPathCardHtml("ben") === "" && !K.notebookSettings.ben.writingPath);

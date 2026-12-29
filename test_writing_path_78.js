@@ -40,9 +40,9 @@ const topicsOf = (pg) => (pg.match(/data-wr-topic="1"><span class="wr-box"><\/sp
 // ── (a) the steps ─────────────────────────────────────────────────────────────────────────────────────────
 console.log("(a) the steps");
 ok("steps 1–12 are exactly as they were: same order, keys and grade guides, so a saved step means the same thing", J(P.steps.slice(0, 12).map((s) => [s.n, s.key, s.grade])) === J([[1, "one", "1st grade"], [2, "three", "1st grade"], [3, "para", "2nd–3rd grade"], [4, "opinion", "2nd–3rd grade"], [5, "howto", "2nd–3rd grade"], [6, "story", "3rd–4th grade"], [7, "fix", "3rd–4th grade"], [8, "notes", "4th–5th grade"], [9, "link", "4th–5th grade"], [10, "argue", "5th–6th grade"], [11, "report", "5th–6th grade"], [12, "dialog", "5th–6th grade"]]));
-ok("steps 13–16: notes from sources in my own words, quoting without copying, an argument with a counterclaim, a research paper", P.steps.length === 16 && J(P.steps.slice(12).map((s) => [s.n, s.key, s.label])) === J([[13, "srcnotes", "Notes from sources, in my own words"], [14, "quote", "Quoting without copying"], [15, "counter", "An argument with a counterclaim"], [16, "research", "A research paper"]]));
-ok("the catch-up comes first and is marked a grade lower (6th–7th); the three after it are 7th–8th grade", P.steps[12].grade === "6th–7th grade" && P.steps.slice(13).every((s) => s.grade === "7th–8th grade") && P.steps.every((s) => s.emoji) && new Set(P.steps.map((s) => s.emoji)).size === 16);
-ok("a child on step 12 builds the same two pages as before, now as step 12 of 16, with none of the new cards", (() => { const S = pagesOf(wr("fay", "6th Grade", 12).student); return S.length === 2 && /Plan it/.test(S[0]) && count(S[0], 'data-wr-talk="1"') === 1 && S.every((p) => /Step 12 of 16/.test(p)) && !/data-wr-own|data-wr-src|data-wr-quote|data-wr-counter/.test(S.join("")); })());
+ok("steps 13–16: notes from sources in my own words, quoting without copying, an argument with a counterclaim, a research paper", P.steps.length === 26 && J(P.steps.slice(12, 16).map((s) => [s.n, s.key, s.label])) === J([[13, "srcnotes", "Notes from sources, in my own words"], [14, "quote", "Quoting without copying"], [15, "counter", "An argument with a counterclaim"], [16, "research", "A research paper"]]));
+ok("the catch-up comes first and is marked a grade lower (6th–7th); the three after it are 7th–8th grade", P.steps[12].grade === "6th–7th grade" && P.steps.slice(13, 16).every((s) => s.grade === "7th–8th grade") && P.steps.every((s) => s.emoji) && new Set(P.steps.map((s) => s.emoji)).size === 26);
+ok("a child on step 12 builds the same two pages as before, now as step 12 of 26, with none of the new cards", (() => { const S = pagesOf(wr("fay", "6th Grade", 12).student); return S.length === 2 && /Plan it/.test(S[0]) && count(S[0], 'data-wr-talk="1"') === 1 && S.every((p) => /Step 12 of 26/.test(p)) && !/data-wr-own|data-wr-src|data-wr-quote|data-wr-counter/.test(S.join("")); })());
 ok("steps 1–12 get none of the new cards and lose no planner row on any line size", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].every((n) => ["wide", "regular", "narrow", "single"].every((wl) => { const a = pagesOf(wr("fay", "5th Grade", n, { writeLines: wl }).student).join(""); return !/data-wr-own|data-wr-src|data-wr-quote|data-wr-counter/.test(a) && (n < 3 || n === 7 || count(a, 'data-wr-plan="1"') === count(pagesOf(wr("fay", "5th Grade", n).student).join(""), 'data-wr-plan="1"')); })));
 
 // ── (b) each new step ────────────────────────────────────────────────────────────────────────────────────
@@ -52,12 +52,12 @@ for (const n of NEW) {
   const o = wr("sam", "7th Grade", n), S = pagesOf(o.student), K = pagesOf(o.parent), st = P.steps[n - 1];
   const plain = NB.generate("sam", ctxFor("sam", { grade: "7th Grade" }));
   ok("step " + n + ": two pages at the end of the 7th–8th notebook, one in the parent guide", S.length === 2 && K.length === 1 && count(o.student, '<div class="page"') === count(plain.student, '<div class="page"') + 2 && o.student.lastIndexOf('<div class="page"') === o.student.lastIndexOf('<div class="page" data-wr="1"'));
-  ok("step " + n + ": Plan it, then Write it, each with its title and 'Step " + n + " of 16'", /Plan it/.test(S[0]) && /Write it/.test(S[1]) && S.every((p) => p.indexOf(st.label) >= 0 && p.indexOf("Step " + n + " of 16") >= 0));
+  ok("step " + n + ": Plan it, then Write it, each with its title and 'Step " + n + " of 26'", /Plan it/.test(S[0]) && /Write it/.test(S[1]) && S.every((p) => p.indexOf(st.label) >= 0 && p.indexOf("Step " + n + " of 26") >= 0));
   ok("step " + n + ": a job and a tick box for each of the 5 school days, its own jobs", count(S[0], 'data-wr-day="1"') === 5 && !/Start writing/.test(S[0]));
   ok("step " + n + ": three picks, its own asking line and a line for the child's own", topicsOf(S[0]).length === 3 && new Set(topicsOf(S[0])).size === 3 && PICK[n][0].test(S[0]) && PICK[n][1].test(S[0]) && !/My topic:/.test(S[0]));
   ok("step " + n + ": a planner of a few words a row, helping words, no sketch box", count(S[0], 'data-wr-plan="1"') >= 6 && /not whole sentences yet/.test(S[0]) && /Words that help/.test(S[0]) && /tell your plan out loud/.test(S[0]) && !/🎨/.test(S.join("")));
   ok("step " + n + ": the writing page has 24 single lines, a five-line checklist and the 'use what you know' line", /data-wr-lines="24"/.test(S[1]) && /class="wr-sl"/.test(S[1]) && count(S[1], 'class="wr-chk"') === 5 && count(S[1], 'data-wr-more="1"') === 1);
-  ok("step " + n + ": the parent page says what to look for, how to help and when to move on, and lists all sixteen steps", /What to look for/.test(K[0]) && /The words are theirs/.test(K[0]) && /When to move on/.test(K[0]) && /Not for the child/.test(K[0]) && P.steps.every((s) => K[0].indexOf(s.label) >= 0) && (n < 16 ? /Next step/.test(K[0]) && !/last step/.test(K[0]) : /This is the last step/.test(K[0]) && !/Next step/.test(K[0])));
+  ok("step " + n + ": the parent page says what to look for, how to help and when to move on, and lists all sixteen steps below high school (step 16 points on too, since the high school steps of 2026-12-29)", /What to look for/.test(K[0]) && /The words are theirs/.test(K[0]) && /When to move on/.test(K[0]) && /Not for the child/.test(K[0]) && P.steps.slice(0, 16).every((s) => K[0].indexOf(s.label) >= 0) && /Next step/.test(K[0]) && !/last step/.test(K[0]));
 }
 const all = []; for (let wk = 1; wk <= 12; wk++) for (const n of NEW) topicsOf(pagesOf(wr("sam", "7th Grade", n, { weekNum: "week" + wk }).student)[0]).forEach((t) => all.push(t));
 ok("a pick is a few words to write about, never a sentence to copy (no full stop, at most 8 words)", all.length === 12 * 4 * 3 && all.every((t) => !/[.!]$/.test(t) && t.split(/\s+/).length <= 8), all.filter((t) => /[.!]$/.test(t) || t.split(/\s+/).length > 8));
@@ -100,7 +100,7 @@ const short = pagesOf(wr("sam", "7th Grade", 16, { weekData: { dates: { monday: 
 ok("a two-day week: two day boxes that still cover all five jobs", count(short, 'data-wr-day="1"') === 2 && /Narrow the question, find three sources, then Take notes with source numbers, then Thesis and outline/.test(short) && /Write the draft, then Source list, check and share/.test(short));
 ok("a name with < > & prints escaped", pagesOf(wr("sam", "7th Grade", 15, { kidName: "<b>Al & Co</b>" }).student)[0].indexOf("&lt;b&gt;Al &amp; Co&lt;/b&gt;") >= 0);
 const H = { haNbTypeOf: (k) => TYPES[k] || "", haWrPathOf: (k) => (k === "sam" ? { on: true, step: 15 } : null) }; (new Function("window", "document", SRC))(H, undefined);
-ok("the app's hook hands over a step past 12; a step past 16 falls back to step 1", /Step 15 of 16/.test(pagesOf(H.HoweNotebooks.generate("sam", ctxFor("sam")).student)[0]) && /Step 1 of 16/.test(pagesOf(wr("sam", "7th Grade", 17).student)[0]));
+ok("the app's hook hands over a step past 12; a step past the last falls back to step 1", /Step 15 of 26/.test(pagesOf(H.HoweNotebooks.generate("sam", ctxFor("sam")).student)[0]) && /Step 1 of 26/.test(pagesOf(wr("sam", "7th Grade", 27).student)[0]));
 
 // ── (e) the Notebook tab card ────────────────────────────────────────────────────────────────────────────
 console.log("(e) the Notebook tab card");
@@ -112,11 +112,11 @@ const mk = (mom, dry, saved) => {
 };
 let C = mk(true, false, { writingPath: { on: true, step: 12 } });
 ok("a child saved on step 12 is still on step 12, and nothing is written by loading", J(C.window.haWrPathOf("ben")) === J({ on: true, step: 12 }) && C.writes.length === 0);
-ok("on step 12 the card now offers ➡ Next step and all sixteen steps", /nbWrPathNext\('ben'\)/.test(C.nbWrPathCardHtml("ben")) && (C.nbWrPathCardHtml("ben").match(/nbWrPathSetStep\('ben',\d+\)/g) || []).length === 16 && /on — step 12 of 16/.test(C.nbWrPathCardHtml("ben")) && /7th–8th grade/.test(C.nbWrPathCardHtml("ben")) && /A research paper/.test(C.nbWrPathCardHtml("ben")));
+ok("on step 12 the card now offers ➡ Next step and all sixteen steps", /nbWrPathNext\('ben'\)/.test(C.nbWrPathCardHtml("ben")) && (C.nbWrPathCardHtml("ben").match(/nbWrPathSetStep\('ben',\d+\)/g) || []).length === 26 && /on — step 12 of 26/.test(C.nbWrPathCardHtml("ben")) && /7th–8th grade/.test(C.nbWrPathCardHtml("ben")) && /A research paper/.test(C.nbWrPathCardHtml("ben")));
 C.nbWrPathNext("ben");
 ok("➡ Next step from 12 → 13: one field written", J(C.writes) === J([["set", "notebookSettings/ben/writingPath/step", 13]]) && C.window.haWrPathOf("ben").step === 13);
-C.nbWrPathSetStep("ben", 16); C.nbWrPathNext("ben"); C.nbWrPathSetStep("ben", 17);
-ok("16 is the last: no Next past it, 17 is never written, and the card says so", C.writes.length === 2 && C.writes[1][2] === 16 && !/nbWrPathNext/.test(C.nbWrPathCardHtml("ben")) && /The last step/.test(C.nbWrPathCardHtml("ben")));
+C.nbWrPathSetStep("ben", 26); C.nbWrPathNext("ben"); C.nbWrPathSetStep("ben", 27);
+ok("26 is the last (16 until the high school steps of 2026-12-29): no Next past it, 27 is never written, and the card says so", C.writes.length === 2 && C.writes[1][2] === 26 && !/nbWrPathNext/.test(C.nbWrPathCardHtml("ben")) && /The last step/.test(C.nbWrPathCardHtml("ben")));
 ok("the card's words name the new steps, after the ones it always named", /a report from sources and a story with dialogue, and last to notes from sources in your own words, quoting without copying, an argument with a counterclaim and a research paper/.test(C.nbWrPathCardHtml("ben")));
 let D = mk(true, true, { writingPath: { on: true, step: 12 } }); D.nbWrPathNext("ben");
 let K2 = mk(false, false, { writingPath: { on: true, step: 12 } }); K2.nbWrPathNext("ben");
@@ -125,7 +125,7 @@ ok("?dryrun=1 writes nothing; not Mom → nothing changes and no card", D.writes
 // ── (f) Set up school and the placement check ────────────────────────────────────────────────────────────
 console.log("(f) Set up school and the placement check");
 const S0 = mk(true, false, {}), st = (g) => { const p = S0.D.nbWrPathStartPlan("nora", g); return p ? p.step : 0; };
-ok("a new 7th grader starts on the catch-up (13), an 8th grader and up on 14; younger grades start where they did", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9", "12"].map(st).join() === "0,0,1,3,3,6,8,10,13,14,14,14");
+ok("a new 7th grader starts on the catch-up (13), an 8th grader on 14, 9th and up on the first high school step (17); younger grades start where they did", ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9", "12"].map(st).join() === "0,0,1,3,3,6,8,10,13,14,17,17");
 ok("the plan carries the step's own name, and asking writes nothing", S0.D.nbWrPathStartPlan("nora", "7").label === "Notes from sources, in my own words" && S0.D.nbWrPathStartPlan("nora", "8").label === "Quoting without copying" && S0.writes.length === 0);
 ok("a step Mom saved before stands", (() => { const c = mk(true, false, { writingPath: { step: 5 } }); const p = c.D.nbWrPathStartPlan("ben", "7"); return p.step === 5 && p.kept === true; })());
 ok("the writing-sample check: its last rung points at step 13, the line ends at 16, and the path's top is 16", /\["wr13",8,"Sources, quotes and the other side",[^\n]*\[\["~writing",13\]\]\]\n/.test(RAW) && /key:"sample",name:"A writing sample",from:2,aloud:true,ends:\{"~writing":16\}/.test(RAW) && /writing:\{name:"Writing path",max:16,/.test(RAW));
@@ -134,7 +134,7 @@ ok("the new rung's four things to look for are things Mom sees in the writing, w
 // ── (g) the marks ────────────────────────────────────────────────────────────────────────────────────────
 console.log("(g) the marks");
 const nS = "  // WRITEPATH_START", nE = "  // WRITEPATH_END\n", nA = SRC.indexOf(nS), nB = SRC.indexOf(nE), NBLK = SRC.slice(nA, nB + nE.length), NREST = SRC.slice(0, nA) + SRC.slice(nB + nE.length);
-ok("still one WRITEPATH block in each file; the new steps live inside them", count(SRC, "WRITEPATH_START") === 1 && count(IX, "WRITEPATH_START") === 1 && /key: "research"/.test(NBLK) && /const WRITEPATH_STEPS=16;/.test(IBLK));
+ok("still one WRITEPATH block in each file; the new steps live inside them", count(SRC, "WRITEPATH_START") === 1 && count(IX, "WRITEPATH_START") === 1 && /key: "research"/.test(NBLK) && /const WRITEPATH_STEPS=26;/.test(IBLK));
 ok("nothing outside the blocks knows the new steps", !/srcnotes|data-wr-own|data-wr-src|data-wr-quote|data-wr-counter/.test(NREST) && !/WRITEPATH_STEPS|nbWrPath/.test(IREST));
 ok("both blocks date her word for the 7th–8th steps", /2026-12-28/.test(NBLK) && /piece 9/.test(NBLK) && /let's get that rolling/.test(NBLK) && /2026-12-28/.test(IBLK) && /They follow step 12; no saved value changes/.test(IBLK));
 ok("no kid or family name in either block's code", !NAMES.test(code(NBLK)) && !NAMES.test(code(IBLK)));
