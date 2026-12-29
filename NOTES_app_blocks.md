@@ -4138,6 +4138,13 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
 - Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
 
 
+## LETTERCHART — big letters are taught one way (2026-12-28)
+- Her ask: the order and starting places Handwriting Without Tears uses, in our own words, the same on the letter pages, the drills and the notebooks.
+- `notebooks.js` LETTERCHART holds the directions for all 26 (`letterStrokes`), read by Letter of the Day and Trace. F E D P B R N M "hop back to the top";
+  K and X "go to the other top corner"; G ends with its line across; Y's second line goes all the way down. A new place that teaches a big letter reads this.
+- The drill's big card in the Letters deck draws one capital with `mastLetterVis` (NoTears), not Fraunces. The small names in Mom's card lists stay as they were.
+- Test: `test_letter_chart.js`.
+
 ## COOKBOOK, KITDAYPREP, CROCKNIGHT — the kitchen's look, and its reminders (2026-12-28)
 Her words: "It needs to look more appealing and a little bit more high-end, and the organization needs to be not so long on the page, but be able to
 pull up little things at a time maybe"; of three looks, "cookbook"; "could i make the crockpot luches the night before and have them on warm".
@@ -4167,10 +4174,3 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
-
-## LETTERCHART — big letters are taught one way (2026-12-28)
-- Her ask: the order and starting places Handwriting Without Tears uses, in our own words, the same on the letter pages, the drills and the notebooks.
-- `notebooks.js` LETTERCHART holds the directions for all 26 (`letterStrokes`), read by Letter of the Day and Trace. F E D P B R N M "hop back to the top";
-  K and X "go to the other top corner"; G ends with its line across; Y's second line goes all the way down. A new place that teaches a big letter reads this.
-- The drill's big card in the Letters deck draws one capital with `mastLetterVis` (NoTears), not Fraunces. The small names in Mom's card lists stay as they were.
-- Test: `test_letter_chart.js`.
