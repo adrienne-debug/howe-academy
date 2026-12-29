@@ -80764,8 +80764,8 @@ _gstSeen={}; _gstRow=null;   // the button's list is read afresh with the new gr
 //    a choice that is easy to change.
 // What is left alone, as before: a unit the child is in, a deck the child has cards in, a subject the setup survey marks as the
 // family's own or skipped. The multiplying, fraction and bigger adding units get no 7th or 8th grade row: their last stages
-// are 6th grade work, and Mom adds one from the Units tab for a child who needs it. The United States unit is still started
-// by Mom: its cards load only for a family that has the unit, so the button cannot hold them at the tap. Nothing in the rows
+// are 6th grade work, and Mom adds one from the Units tab for a child who needs it. The United States unit has no row here:
+// its cards sit in their own file, and the block right after this one (USSTART) starts it. Nothing in the rows
 // writes: a start still goes through the button's own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her
 // tap; the Planning path goes on through its own one-field writes (Mom only, never in a dry run).
 const GS78_GRADES={ "7":"7th grade", "8":"8th grade" };
@@ -80824,6 +80824,137 @@ if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){
     return h.slice(0,h.length-6)+line+"</div>"; };
 }
 // GRADE78_END
+// USSTART_START — 🇺🇸 United States history starts from the 🌱 start button and Set up school for a 7th or 8th grader, with no
+// grown-up opening the unit first (her words 2026-12-28, to "should I start on what's keeping 7th and 8th at 7.5? That means US
+// history starting without a mom opening it first, fuller math pages in week one, and placement that can start a stronger child
+// further along": "Yes, fix those three"). The 7th–8th new-family walk of 2026-12-28 found the United States unit was the one
+// unit of the grade the button could not start: its cards sit in their own file (us.js) that was only fetched for a family
+// that already had the unit, so the button saw an empty unit and left it to Mom. Now:
+//  • USS_AT gives the unit its 7th and 8th grade start on the one table (GST_AT): Stage 11, the first closer look
+//    (Reconstruction), the stage the unit's builder handed over on 2026-12-28. Stages 1 to 10 are still there on the Units tab.
+//  • when the button, Set up school or the weekly feed looks at a 7th or 8th grader who is not in the unit, the cards file is
+//    fetched by itself (the same file, the same way ＋ Add fetches it; kept for offline by sw.js). A tap made before it has
+//    arrived waits for it, then starts everything. With no internet the other units start and a line says this one needs it.
+//  • HER RULE HOLDS (2026-12-28: "those should never go in unless a parent has actually seen them and said, yes, please add"):
+//    the unit's parent's-choice stage, Hard chapters of American history, is never a start (the 7th and 8th grade block drops one), no card of
+//    it is handed out here, and the row says so. It goes in only through the parent's own review.
+//  • THE STAY-IN CARDS KEEP THEIR CHOICE (her words 2026-12-28: "there needs to be a note that they should stay, but allow them
+//    the option, because some families like to leave things out in history"). One of the four, Jim Crow laws, is a Stage 11
+//    card, and a card a child already holds has no Leave out button. So where the review screen's list is there (PCG_OPTIONAL,
+//    asked by typeof), the row under the button, and the plan screen of Set up school, show that card BEFORE the tap, with the
+//    same note and a Leave out / Put back button for this child. It stays in unless Mom taps. The other three are in later
+//    stages and keep their button on the review screen.
+// Writes: none of its own. A start is the button's (gruGo: _ustApply + _ustWrite, db && !_dryRun(), Mom only, after her tap). A
+// card left out before the family has the unit rides on the unit's record when the button adds it (the button's own
+// create-only step, at unitStudies/<unit>/pcgOut/<kid>/<card key>, the review screen's own place); for a family that has the
+// unit the review screen's own door (pcgLeave) is used. Left alone: grades below 7th, a child already in the unit, a child with
+// cards in its decks, a family that marked Our country and world as their own or skipped. More: NOTES_app_blocks.md § USSTART.
+const USS_AT={ "7":{stage:11,what:"Reconstruction, 1865 to 1900"}, "8":{stage:11,what:"Reconstruction, 1865 to 1900"} };
+{ const k=US_UNIT_ID.replace(/_path$/,""); GST_AT[k]=Object.assign({},GST_AT[k],USS_AT); }
+_gstSeen={}; _gstRow=null;   // the button's list is read afresh
+let ussOut={};       // kid → {card name:true}: left out before the family has the unit (this device only, until the tap)
+let ussTap=null;     // {kid,names} while the tap adds the unit
+let ussAsked=false, ussFail=false, ussBusy={};
+function ussUnit(){ return ((typeof unitStudies!=="undefined"&&unitStudies)||{})[US_UNIT_ID]||null; }
+function ussGrade(kid){ try{ const g=gruGrade(kid)||((typeof ufGrade==="function")?ufGrade(kid):""); return USS_AT[g]?g:""; }catch(e){ return ""; } }
+function ussIn(kid){ const u=ussUnit(); return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
+// true = this child's start needs the unit's cards and they are not on this device yet
+function ussNeeds(kid){ try{ return !!(kid&&!usLib()&&typeof haLazyLoad==="function"&&ussGrade(kid)&&!ussIn(kid)&&!gstSkip(kid,US_UNIT_ID)); }catch(e){ return false; } }
+// Fetch the cards file; then(true|false) once, 15 seconds at most.
+function ussFetch(then){
+  let done=false; const fin=ok=>{ if(done) return; done=true; ussFail=!ok; try{ if(then) then(ok); }catch(e){} };
+  try{ haLazyLoad("us").then(()=>fin(!!usLib()),()=>fin(false)); }catch(e){ fin(false); return; }
+  if(typeof setTimeout==="function") setTimeout(()=>fin(false),15000);
+}
+function ussRepaint(){ try{ gruRepaint(); }catch(e){} try{ if(typeof svyDraw==="function") svyDraw(); }catch(e){} }
+// Quietly, when a screen looks at a child who needs it (Mom's screens only). A failed try is asked again at the next look.
+function ussWarm(need){ if(ussAsked||!need||typeof haLazyLoad!=="function"||usLib()) return; ussAsked=true; ussFetch(ok=>{ ussAsked=false; if(ok) ussRepaint(); }); }
+// The code's own record of the unit, once its cards are here (the button's read-only copy), else null.
+function ussCode(){ try{ const r=gruRows().filter(x=>x.id===US_UNIT_ID)[0]; return r?r.u:null; }catch(e){ return null; } }
+// The stay-in cards of the stage this child would start at, that the child does not hold: [{i,name,also,out}]. [] without the
+// review screen's list.
+function ussOpt(kid,stage){
+  try{ if(typeof PCG_OPTIONAL==="undefined"||typeof pcgLeave!=="function"||typeof pcgOptIsOut!=="function"||ussIn(kid)) return [];
+    const fam=ussUnit(), src=fam||ussCode(); if(!src) return [];
+    const cards=_ustCards(src,Number(stage)), out=[];
+    PCG_OPTIONAL.forEach((g,i)=>{ const c=cards.filter(x=>x.name===g[0])[0]; if(!c) return;
+      if(typeof pcgHasCard==="function"&&pcgHasCard(kid,c._dk,g[0])) return;
+      out.push({i:i,name:g[0],also:g.slice(1),out:fam?pcgOptIsOut(fam,kid,g[0]):!!(ussOut[kid]||{})[g[0]]}); });
+    return out;
+  }catch(e){ return []; }
+}
+// Mom's tap on Leave out / Put back, before the start. i = the card's place on the review screen's list.
+function ussLeave(kid,i,out){
+  if(!momHere()||!kid||typeof PCG_OPTIONAL==="undefined"||!PCG_OPTIONAL[i]||ussIn(kid)) return false; const name=PCG_OPTIONAL[i][0];
+  if(ussUnit()){ try{ pcgLeave(US_UNIT_ID,kid,name,out===true); }catch(e){} }
+  else if(out===true){ if(!ussOut[kid]) ussOut[kid]={}; ussOut[kid][name]=true; }
+  else if(ussOut[kid]) delete ussOut[kid][name];
+  ussRepaint(); return true;
+}
+function ussOptHtml(kid,stage){
+  const R=ussOpt(kid,stage); if(!R.length) return ""; const nm=esc(cap(kid)), n=R.length;
+  const F="min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:12px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap";
+  return '<div class="uss-opt" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e7e5e4"><div style="font-size:11.5px;color:#374151;line-height:1.45">This first stage has '+(n===1?'one card':n+' cards')+' that some families leave out. '+esc((typeof PCG_OPT_NOTE==="string"&&PCG_OPT_NOTE)||"We suggest keeping these. You can still leave any of them out for this child.")+'</div>'+
+    R.map(r=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"><div style="font-size:12.5px;font-weight:800;color:#1f2937">'+esc(r.name)+(r.also.length?' <span style="font-weight:600;color:#6b7280">(with: '+r.also.map(esc).join(", ")+')</span>':'')+(r.out?'<div style="font-size:11px;font-weight:800;color:#6b7280">Left out for '+nm+'</div>':'')+'</div>'+
+      '<button onclick="ussLeave(\''+kid+'\','+r.i+','+(r.out?'false':'true')+')" style="'+F+'">'+(r.out?'Put back':'Leave out')+'</button></div>').join("")+'</div>';
+}
+// The words under the button for this unit: "" when the button has nothing to say about it.
+function ussLine(kid){
+  try{ if(!momHere()||!ussGrade(kid)) return "";
+    const S='font-size:11px;line-height:1.45;margin-top:6px;color:var(--muted)', p=(gruPlan(kid)||[]).filter(x=>x.id===US_UNIT_ID)[0];
+    if(p) return '<div id="uss-line" style="'+S+'">\u{1F1FA}\u{1F1F8} American history starts at Stage '+p.stage+' ('+esc(p.what)+'). Its one parent\u2019s-choice stage, Hard chapters of American history, is not started by this button: it waits until you have read its cards and said yes.'+ussOptHtml(kid,p.stage)+'</div>';
+    if(!ussNeeds(kid)) return "";
+    return '<div id="uss-line" style="'+S+(ussFail?';color:#b45309;font-weight:700':'')+'">'+(ussFail?'\u{1F1FA}\u{1F1F8} American history needs the internet once to get its cards. It will be on this button when this device is online.':'\u{1F1FA}\u{1F1F8} Getting American history ready\u2026')+'</div>';
+  }catch(e){ return ""; }
+}
+// The unit's record for the tap that adds it: a card Mom left out goes on the record, at the review screen's own place.
+{ const f=STARTER_UNITS[US_UNIT_ID];
+  STARTER_UNITS[US_UNIT_ID]=function(){ const u=f.apply(this,arguments);
+    try{ if(u&&!u._shell&&ussTap&&typeof pcgOptKey==="function"){ const o={}; ussTap.names.forEach(n=>{ o[pcgOptKey(n)]=true; }); u.pcgOut={}; u.pcgOut[ussTap.kid]=o; } }catch(e){}
+    return u; }; }
+if(typeof gruGo==="function"&&typeof gruRowHtml==="function"&&typeof gruPlanAll==="function"){
+  const ussGo0=gruGo, ussRow0=gruRowHtml, ussAll0=gruPlanAll;
+  gruPlanAll=function(kid){ try{ if(momHere()) ussWarm(ussNeeds(kid)); }catch(e){} return ussAll0(kid); };
+  const goNow=function(kid){ let r=false;
+    const names=(typeof pcgLeave==="function"&&ussGrade(kid)&&!ussIn(kid))?Object.keys(ussOut[kid]||{}):[];
+    if(names.length){ if(ussUnit()) names.forEach(n=>{ try{ pcgLeave(US_UNIT_ID,kid,n,true); }catch(e){} }); else { try{ gruRows(); }catch(e){} ussTap={kid:kid,names:names}; } }
+    try{ r=ussGo0(kid); }finally{ ussTap=null; }
+    if(r) delete ussOut[kid];
+    try{ if(r&&typeof usHydrateAll==="function") usHydrateAll(); }catch(e){}
+    return r; };
+  gruGo=function(kid){
+    if(!momHere()) return false;
+    if(!ussNeeds(kid)) return goNow(kid);
+    if(ussBusy[kid]) return true;
+    ussBusy[kid]=true; gruMsg[kid]="Starting\u2026"; gruRepaint();   // the same word the button shows while its own steps run (Set up school waits on it)
+    ussFetch(()=>{ delete ussBusy[kid]; let r=false; try{ r=goNow(kid); }catch(e){ r=false; }
+      if(!r&&gruMsg[kid]==="Starting\u2026") delete gruMsg[kid];
+      gruRepaint(); });
+    return true; };
+  gruRowHtml=function(kid){ const h=ussRow0(kid); if(!h||h.indexOf('id="gradeunits-row"')<0||!/<\/div>$/.test(h)) return h; const line=ussLine(kid); if(!line) return h;
+    return h.slice(0,h.length-6)+line+"</div>"; };
+}
+// 📆 the weekly feed: Mom's list fetches the cards when it looks; a start after a drill waits for them first.
+if(typeof ufAll==="function"&&typeof ufAfterDrill==="function"){
+  const ussFeed0=ufAll, ussAfter0=ufAfterDrill;
+  ufAll=function(kid){ try{ if(momHere()) ussWarm(ussNeeds(kid)); }catch(e){} return ussFeed0(kid); };
+  ufAfterDrill=function(kid){ let wait=false; try{ wait=ufOn(kid)&&ussNeeds(kid); }catch(e){ wait=false; }
+    if(!wait) return ussAfter0(kid);
+    ussFetch(()=>{ try{ ussAfter0(kid); }catch(e){} }); return false; };
+}
+// 🧭 Set up school: the subject rows for 7th and 8th grade list the unit once its cards are here, and the plan screen shows the
+// stay-in card of the first stage for each child the Save would start it for.
+if(typeof svmRowsFor==="function"&&typeof svyPlanHtml==="function"){
+  const ussRows0=svmRowsFor, ussPlan0=svyPlanHtml;
+  svmRowsFor=function(grade){ try{ if(momHere()) ussWarm(!!USS_AT[String(grade)]); }catch(e){} return ussRows0(grade); };
+  svyPlanHtml=function(){ let h=ussPlan0();
+    try{ (svyKids()||[]).forEach(k=>{ const d=_svy&&_svy.kids[k]; if(!d||!d.grade||!d.start||d.subj.world!=="ours"||ussIn(k)) return;
+        const g=String(d.level.world||d.grade); if(!USS_AT[g]) return;
+        ussWarm(!usLib()); const box=ussOptHtml(k,USS_AT[g].stage); if(!box) return;
+        h+='<div class="uss-svy" style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff"><div style="font-size:13px;font-weight:800;color:#17252A">\u{1F1FA}\u{1F1F8} '+esc(cap(k))+'\u2019s American history</div><div style="font-size:12px;color:#374151;line-height:1.45;margin-top:3px">It starts at Stage '+USS_AT[g].stage+' ('+esc(USS_AT[g].what)+'). The parent\u2019s-choice stage, Hard chapters of American history, waits until you have read its cards and said yes.</div>'+box+'</div>'; }); }catch(e){}
+    return h; };
+}
+// USSTART_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
@@ -81394,7 +81525,6 @@ const SVM_NOSTART={   // ready-made units WITH STAGES that no grade starts by it
   // "path"). A unit without stages (a side interest such as rocks or cats) has no stage to start at and is not on this table.
   "all about spelling":"needs the family\u2019s own All About Spelling book",
   "language arts":"the older grammar cards, started by Mom",
-  "us":"started by Mom, with the family\u2019s own state",
   "nc envirothon":"a team competition, started by its teacher"
 };
 function svmPlain(id){ return String(id||"").replace(/_path$/,"").replace(/_/g," "); }
