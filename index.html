@@ -86675,7 +86675,7 @@ function pcgTopics(kid){
     const main=_ustStagesWithCards(u).filter(s=>!s.sideOnly&&!pcgIs(u,s.n)).map(s=>s.n), nextMain=main.find(n=>n>place);
     _ustStagesWithCards(u).filter(s=>pcgIs(u,s.n)).forEach(s=>{ const from=(s.openFrom!=null)?Number(s.openFrom):s.n, cs=pcgCards(u,s.n); if(!cs.length) return;
       const when=(place>=from)?"open":((nextMain!=null&&nextMain>=from)?"soon":"later"), a=pcgAns(u,kid,s.n);
-      out.push({unitId:id,unit:String(u.title||id),n:s.n,title:pcgTitle(u,s.n),when:when,state:pcgHeld(u,kid,s.n)?"added":(pcgIsOut(u,kid,s.n)?"out":(a||"ask")),held:pcgHeldN(u,kid,s.n),changed:pcgChanged(u,kid,s.n),sig:pcgSig(u,s.n),
+      out.push({unitId:id,unit:String(u.title||id),n:s.n,title:pcgTitle(u,s.n),when:when,state:pcgHeld(u,kid,s.n)?"added":(pcgIsOut(u,kid,s.n)?"out":(a||"ask")),held:pcgHeldN(u,kid,s.n),leaving:pcgLeaving(u,kid,s.n),changed:pcgChanged(u,kid,s.n),sig:pcgSig(u,s.n),
         look:cs.filter(pcgNeedsLook),plain:cs.filter(c=>!pcgNeedsLook(c))}); }); });
   return out; }
 // The topics that wait for an answer now: open to the child or one stage away, and no yes or no for the words as they are.
@@ -86718,7 +86718,7 @@ function pcgCardRow(c){ return '<div class="pcg-card" style="padding:8px 10px;bo
   (c.def!=null&&c.def!==""?'<div style="font-size:12.5px;color:#374151;line-height:1.45;margin-top:3px"><span style="font-weight:800;color:#6b7280">Answer: </span>'+pcgEsc(c.def)+'</div>':'')+'</div>'; }
 function pcgTopicHtml(t,kid,S){
   const key=pcgKeyOf(t), open=S.open===key, who=pcgEsc(cap(kid)), can=pcgCanAnswer();   // PCGOUT adds the "Taken out" state and its two buttons
-  const tag=t.state==="added"?['\u2713 Added','#15803d','#f0fdf4']:t.state==="out"?['Taken out','#6b7280','#f3f4f6']:t.state==="yes"?['\u2713 Yes. Goes in when '+who+' gets there','#15803d','#f0fdf4']:t.state==="no"?['No thank you','#6b7280','#f3f4f6']:t.changed?['The words changed. Please look again','#b45309','#fffbeb']:t.when==="soon"?['Coming up','#1d4ed8','#eff6ff']:t.when==="later"?['Later on','#6b7280','#f3f4f6']:['Waits for your look','#b45309','#fffbeb'];
+  const tag=(t.leaving&&t.held)?['Leaves after this practice','#b45309','#fffbeb']:t.state==="added"?['\u2713 Added','#15803d','#f0fdf4']:t.state==="out"?['Taken out','#6b7280','#f3f4f6']:t.state==="yes"?['\u2713 Yes. Goes in when '+who+' gets there','#15803d','#f0fdf4']:t.state==="no"?['No thank you','#6b7280','#f3f4f6']:t.changed?['The words changed. Please look again','#b45309','#fffbeb']:t.when==="soon"?['Coming up','#1d4ed8','#eff6ff']:t.when==="later"?['Later on','#6b7280','#f3f4f6']:['Waits for your look','#b45309','#fffbeb'];
   let h='<div class="pcg-topic" data-pcg="'+pcgEsc(key)+'" style="border:1.5px solid '+(open?'#1f2937':'var(--border,#e5e7eb)')+';border-radius:12px;margin-top:10px;background:#fafaf9">';
   h+='<button onclick="pcgToggle(\''+pcgEsc(t.unitId)+'\','+Number(t.n)+')" style="display:flex;width:100%;gap:8px;align-items:center;flex-wrap:wrap;text-align:left;background:none;border:none;padding:10px 12px;cursor:pointer;font-family:inherit">'+
     '<span style="font-size:13.5px;font-weight:800;color:#1f2937">'+pcgEsc(t.title)+'</span><span style="font-size:11px;color:#6b7280;font-weight:700">'+pcgEsc(t.unit)+' \u00B7 '+(t.look.length+t.plain.length)+' cards</span>'+
@@ -86764,7 +86764,7 @@ function pcgDraw(fresh){ if(typeof document==="undefined"||!document.getElementB
   if(fresh||typeof keepScroll!=="function") paint(); else keepScroll("#pcg-box",paint); }   // a redraw of the same view keeps the list's place (KEEPSCROLL); opening starts at the top
 function pcgRedraw(){ pcgDraw(false); }
 function pcgFirstWaiting(kid){ const t=pcgWaiting(kid)[0]; return t?pcgKeyOf(t):""; }
-function pcgOpen(kid){ if(!pcgCanRead()||!kid) return; pcgSheet={kid:kid,open:pcgFirstWaiting(kid),more:{},later:false}; pcgDraw(true); }
+function pcgOpen(kid){ if(!pcgCanRead()||!kid) return; pcgSheet={kid:kid,open:pcgFirstWaiting(kid),more:{},later:false}; pcgDraw(true); try{ if(pcgCanAnswer()) pcgLeaveDue(); }catch(e){} }
 function pcgClose(){ pcgSheet=null; pcgDraw(true); try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
 function pcgToggle(unitId,n){ if(!pcgSheet) return; const k=unitId+"|"+Number(n); pcgSheet.open=(pcgSheet.open===k)?"":k; pcgRedraw(); }
 function pcgMore(unitId,n){ if(!pcgSheet) return; const k=unitId+"|"+Number(n); pcgSheet.more[k]=!pcgSheet.more[k]; pcgRedraw(); }
@@ -86802,32 +86802,88 @@ function pcgUndo(unitId,kid,n){
 //     go back as they were; a due day moves on by the school days the topic was out, so the child picks up where they stopped
 //     and does not meet a pile. A card added to the topic since goes in new. The keep is cleared last.
 //   · A card of a topic is in no other stage and no other ready-made unit (test_pcgout.js checks them all), so nothing else loses one.
+//   · IT WAITS FOR A DRILL THAT IS GOING (her rule 2026-12-27: nothing disturbs a device in use, like drills, "until that person is
+//     done with active work"). A device where a drill or a study sitting with cards of the topic is started, or half done today,
+//     says so at unitStudies/<unit>/pcgOn/<kid>/s<n>/<device> = when; it takes that back when the marks are saved or thrown
+//     away. Take out while one is there writes pcgLeave/<kid>/s<n> instead and tells the parent; the drill goes on untouched,
+//     and the device that finishes it takes the topic out right after its marks are saved (another device does it 5 seconds later
+//     if that one is gone). "Keep them in" takes the ask back. Yesterday's half drill holds nothing up: its marks can only go to
+//     the scores by then, and the names are found among the kept cards.
+//     A child with no card of such a topic writes nothing here.
 // Writes: one update for the keep and the answer; the lists by id inside transactions (mastRemoveByIds, mastBankRemove, and the
 // same for adding). momHere() only; db && !_dryRun() only. More: NOTES_app_blocks.md § PCGATE.
 function pcgList(k){ const v=masteryData[k]; return (Array.isArray(v)?v:Object.values(v||{})).filter(Boolean); }
 function pcgNames(u,n){ const m={}; pcgCards(u,n).forEach(c=>{ m[c._dk+"\u0001"+c.name]=1; }); return m; }
 function pcgMineOf(u,kid,n){ const N=pcgNames(u,n); return {items:pcgList(kid).filter(i=>N[i.subject+"\u0001"+i.prompt]),bank:pcgList(kid+"_custom_items").filter(b=>N[b.cat+"\u0001"+b.name])}; }
+function pcgItemKey(i){ return i.subject+"\u0001"+i.prompt+(i.twinOf||i.dir?"\u0001"+(i.dir||"twin"):""); }   // a card and its other-way twin have the same words: two records
 function pcgHeldN(u,kid,n){ const M=pcgMineOf(u,kid,n), s={}; M.items.forEach(i=>{ s[i.subject+"\u0001"+i.prompt]=1; }); M.bank.forEach(b=>{ s[b.cat+"\u0001"+b.name]=1; }); return Object.keys(s).length; }
 function pcgKept(u,kid,n){ const k=(((u&&u.pcgKept)||{})[kid]||{})["s"+Number(n)]; return k?{items:Object.values(k.items||{}).filter(Boolean),bank:Object.values(k.bank||{}).filter(Boolean),pn:k.pn,ts:k.ts}:null; }
 function pcgIsOut(u,kid,n){ const a=pcgSaved(u,kid,n); return !!(a&&a.a==="out"); }
-function pcgKeepLocal(u,kid,n,k,ans){ n="s"+Number(n); ["pcgKept","pcgAns"].forEach(f=>{ if(!u[f]) u[f]={}; if(!u[f][kid]) u[f][kid]={}; }); if(k) u.pcgKept[kid][n]=k; else delete u.pcgKept[kid][n]; u.pcgAns[kid][n]=ans; }
+function pcgKeepLocal(u,kid,n,k,ans){ n="s"+Number(n); ["pcgKept","pcgAns"].forEach(f=>{ if(!u[f]) u[f]={}; if(!u[f][kid]) u[f][kid]={}; }); if(k) u.pcgKept[kid][n]=k; else delete u.pcgKept[kid][n]; u.pcgAns[kid][n]=ans; if(((u.pcgLeave||{})[kid]||{})[n]) delete u.pcgLeave[kid][n]; }
+function pcgDev(){ let d=""; try{ d=HA_LS.getItem("ha_pcg_dev")||""; if(!d){ d="d"+Math.random().toString(36).slice(2,10); HA_LS.setItem("ha_pcg_dev",d); } }catch(e){} return d||"d0"; }
+function pcgUtcDay(ts){ return new Date(ts==null?Date.now():ts).toISOString().slice(0,10); }   // the half-saved drill's own day (mastPersistLog)
+// This device: is a drill or a sitting going (or half done today) for this child? null, or a test for "is this card in it".
+function pcgWorkOf(kid){
+  const T=[]; let all=false;
+  try{ if(mastLogMode&&masteryKid===kid){ if(Array.isArray(mastLogDeck)) T.push(JSON.stringify(mastLogDeck)); else all=true; } }catch(e){}
+  try{ const l=JSON.parse(HA_LS.getItem("ha_mast_log_"+kid)||"null"); if(l&&l.date===pcgUtcDay()&&l.scores&&Object.keys(l.scores).length){ T.push(JSON.stringify(Object.keys(l.scores))); const d=HA_LS.getItem("ha_mast_deck_"+kid); if(d) T.push(d); else all=true; } }catch(e){}
+  try{ if(mstState&&(mstKid||masteryKid)===kid) T.push(JSON.stringify(mstSerialize(mstState))); }catch(e){}
+  try{ (mstSessions(kid)||[]).forEach(x=>{ const raw=x&&HA_LS.getItem(mstStorageKey(kid,x.sid)); if(raw&&JSON.parse(raw).date===mstTodayKey()) T.push(raw); }); }catch(e){}
+  return (all||T.length)?(id=>all||T.some(t=>t.indexOf(JSON.stringify(String(id)))>=0)):null; }
+function pcgOnNow(u,kid,n){ const o=((((u&&u.pcgOn)||{})[kid]||{})["s"+Number(n)])||{}; return Object.keys(o).some(d=>typeof o[d]==="number"&&(pcgUtcDay(o[d])===pcgUtcDay()||Date.now()-o[d]<2*60*60*1000)); }
+function pcgLeaving(u,kid,n){ return !!((((u&&u.pcgLeave)||{})[kid]||{})["s"+Number(n)]); }
+function pcgPut(u,unitId,f,kid,n,sub,v){   // one value, here and (outside practice mode) in the family's record; null = taken away
+  const s="s"+Number(n); if(!u[f]) u[f]={}; if(!u[f][kid]) u[f][kid]={}; let o=u[f][kid], k=s; if(sub){ if(!o[s]||typeof o[s]!=="object") o[s]={}; o=o[s]; k=sub; } if(v==null) delete o[k]; else o[k]=v;
+  if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("unitStudies/"+unitId+"/"+f+"/"+kid+"/"+s+(sub?"/"+sub:"")); if(v==null) r.remove(); else r.set(v); } }
+// Say (or take back) that this device has a drill going with a topic's cards. Only when that changes; then see to a waiting Take out.
+function pcgWorkSync(){
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return;
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, me=pcgDev(); let freed=false;
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(kid=>{ let work; Object.keys(us).forEach(id=>{ const u=us[id]; if(!u||!Array.isArray(u.stages)||!Array.isArray(u.decks)||!((u.kidStage||{})[kid])) return;
+    u.stages.forEach(st=>{ if(!st||!pcgIs(u,st.n)) return; const mine=((((u.pcgOn||{})[kid]||{})["s"+Number(st.n)])||{})[me]; if(work===undefined) work=pcgWorkOf(kid);
+      const on=!!work&&pcgMineOf(u,kid,st.n).items.some(i=>work(i.id));
+      if(on&&!(mine&&pcgUtcDay(mine)===pcgUtcDay())) pcgPut(u,id,"pcgOn",kid,st.n,me,Date.now()); else if(!on&&mine){ pcgPut(u,id,"pcgOn",kid,st.n,me,null); freed=true; } }); }); });
+  if(freed) pcgLeaveDue(); }
+// Every Take out that was waiting and has nothing left to wait for.
+function pcgLeaveDue(){ const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}; let p=Promise.resolve();
+  Object.keys(us).forEach(id=>{ const L=(us[id]&&us[id].pcgLeave)||{}; Object.keys(L).forEach(kid=>Object.keys(L[kid]||{}).forEach(k=>{ const n=Number(k.slice(1)); p=p.then(()=>{ const u=unitStudies[id]; if(!u||!pcgLeaving(u,kid,n)||pcgOnNow(u,kid,n)) return; if(!pcgHeldN(u,kid,n)){ pcgPut(u,id,"pcgLeave",kid,n,"",null); return; } return pcgTakeOutNow(id,kid,n); }); })); });
+  return p; }
+let pcgSyncT=null, pcgSyncKey="";
+function pcgSyncSoon(){ if(pcgSyncT) return; pcgSyncT=setTimeout(()=>{ pcgSyncT=null; try{ pcgWorkSync(); }catch(e){} },0); }   // after the save that is running has written its marks
+if(typeof mastStartLog==="function"){ const w=mastStartLog; mastStartLog=function(){ const r=w.apply(this,arguments); pcgSyncKey=""; pcgSyncSoon(); return r; }; }
+if(typeof mastPersistLog==="function"){ const w=mastPersistLog; mastPersistLog=function(){ const r=w.apply(this,arguments), k=masteryKid+"|"+pcgUtcDay(); if(k!==pcgSyncKey){ pcgSyncKey=k; pcgSyncSoon(); } return r; }; }   // the first mark, not every mark
+if(typeof mastClearLogPersist==="function"){ const w=mastClearLogPersist; mastClearLogPersist=function(){ const r=w.apply(this,arguments); pcgSyncKey=""; pcgSyncSoon(); return r; }; }
+if(typeof mstStart==="function"){ const w=mstStart; mstStart=function(){ const r=w.apply(this,arguments); pcgSyncSoon(); return r; }; }
+if(typeof mstClearPersist==="function"){ const w=mstClearPersist; mstClearPersist=function(){ const r=w.apply(this,arguments); pcgSyncSoon(); return r; }; }
+// The family's record arrived (or changed): put this device's own word right (a drill closed by a restart), and see to what waits.
+let pcgDueT=null;
+if(typeof envHydrateAll==="function"){ const w=envHydrateAll; envHydrateAll=function(){ const r=w.apply(this,arguments); pcgSyncSoon(); if(pcgSheet) setTimeout(()=>{ if(pcgSheet) pcgRedraw(); },1200);
+  if(!pcgDueT) pcgDueT=setTimeout(()=>{ pcgDueT=null; if(typeof _haMastReady!=="undefined"&&_haMastReady) pcgLeaveDue(); },5000); return r; }; }
+// Yesterday's half drill, banked to its day's scores: a card taken out since still has its name.
+if(typeof mastRescueStaleLog==="function"){ const w=mastRescueStaleLog; mastRescueStaleLog=function(s){ const kid=masteryKid, was=masteryData[kid]; let more=[]; try{ Object.values(unitStudies||{}).forEach(u=>{ Object.values(((u&&u.pcgKept)||{})[kid]||{}).forEach(k=>{ more=more.concat(Object.values((k&&k.items)||{}).filter(Boolean)); }); }); }catch(e){}
+  if(!more.length) return w.call(this,s); masteryData[kid]=pcgList(kid).concat(more); try{ return w.call(this,s); }finally{ masteryData[kid]=was; } }; }
+function pcgKeepIn(unitId,kid,n){ if(!pcgCanAnswer()) return false; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; if(!u||!pcgLeaving(u,kid,n)) return false; pcgPut(u,unitId,"pcgLeave",kid,n,"",null); if(pcgSheet) pcgRedraw(); return true; }
 function pcgSaveLocal(){ try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){} if(pcgSheet) pcgRedraw(); }
 function pcgFail(){ try{ if(typeof gwShowToast==="function") gwShowToast("That did not save, so nothing changed. Please try again when you\u2019re online."); }catch(e){} if(pcgSheet) pcgRedraw(); return false; }
 let pcgBusy=false;   // one at a time: a second tap waits for the first to land
 function pcgTakeOut(unitId,kid,n){
-  if(!pcgCanAnswer()||pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)) return Promise.resolve(false);
+  if(!pcgCanAnswer()||pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)||!pcgHeldN(u,kid,n)) return Promise.resolve(false);
+  if(pcgOnNow(u,kid,n)){ pcgPut(u,unitId,"pcgLeave",kid,n,"",Date.now()); if(pcgSheet) pcgRedraw(); return Promise.resolve("waits"); }
+  return pcgTakeOutNow(unitId,kid,n); }
+function pcgTakeOutNow(unitId,kid,n){
+  if(pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)) return Promise.resolve(false);
   const M=pcgMineOf(u,kid,n); if(!M.items.length&&!M.bank.length) return Promise.resolve(false);
-  const was=pcgKept(u,kid,n)||{items:[],bank:[]}, have={}; M.items.forEach(i=>{ have[i.subject+"\u0001"+i.prompt]=1; }); const haveB={}; M.bank.forEach(b=>{ haveB[b.cat+"\u0001"+b.name]=1; });   // an older keep under it: the child's own cards now win
+  const was=pcgKept(u,kid,n)||{items:[],bank:[]}, have={}; M.items.forEach(i=>{ have[pcgItemKey(i)]=1; }); const haveB={}; M.bank.forEach(b=>{ haveB[b.cat+"\u0001"+b.name]=1; });   // an older keep under it: the child's own cards now win
   const pn=(typeof mastSchoolDayNum==="function")?Number(mastSchoolDayNum(kid)):NaN;
-  const keep=JSON.parse(JSON.stringify({items:M.items.concat(was.items.filter(i=>!have[i.subject+"\u0001"+i.prompt])),bank:M.bank.concat(was.bank.filter(b=>!haveB[b.cat+"\u0001"+b.name])),ts:Date.now()})); if(isFinite(pn)) keep.pn=pn;
+  const keep=JSON.parse(JSON.stringify({items:M.items.concat(was.items.filter(i=>!have[pcgItemKey(i)])),bank:M.bank.concat(was.bank.filter(b=>!haveB[b.cat+"\u0001"+b.name])),ts:Date.now()})); if(isFinite(pn)) keep.pn=pn;
   const ans={a:"out",sig:(pcgSaved(u,kid,n)||{}).sig||"",ts:Date.now()}, ids=M.items.map(i=>i.id).filter(x=>x!=null), N=pcgNames(u,n), live=typeof db!=="undefined"&&db&&!_dryRun(), base="unitStudies/"+unitId+"/";
   const done=()=>{ const v=unitStudies[unitId]||u; pcgKeepLocal(v,kid,n,keep,ans);
     masteryData[kid]=pcgList(kid).filter(i=>!N[i.subject+"\u0001"+i.prompt]); masteryData[kid+"_custom_items"]=pcgList(kid+"_custom_items").filter(b=>!N[b.cat+"\u0001"+b.name]);
     if(live){ mastRemoveByIds(kid,ids); mastBankRemove(kid,b=>!!N[b.cat+"\u0001"+b.name]); }
     pcgBusy=false; pcgSaveLocal(); return true; };
   if(!live) return Promise.resolve(done());
-  pcgBusy=true; const up={}; up[base+"pcgKept/"+kid+"/s"+n]=keep; up[base+"pcgAns/"+kid+"/s"+n]=ans;
-  return db.ref().update(up).then(done).catch(()=>{ pcgBusy=false; return pcgFail(); }); }
+  pcgBusy=true; const up={}; up[base+"pcgKept/"+kid+"/s"+n]=keep; up[base+"pcgAns/"+kid+"/s"+n]=ans; if(pcgLeaving(u,kid,n)) up[base+"pcgLeave/"+kid+"/s"+n]=null;
+  return db.ref().update(up).then(done).catch(()=>{ pcgBusy=false; return pcgCanAnswer()?pcgFail():false; }); }
 function pcgAddBack(path,add,same){   // the freshest list, plus the ones it does not hold; never by position
   if(!add.length) return Promise.resolve();
   return db.ref(path).transaction(cur=>{ const arr=(cur==null?[]:(Array.isArray(cur)?cur:Object.values(cur))).filter(Boolean); add.forEach(x=>{ if(!arr.some(y=>same(x,y))) arr.push(x); }); return arr; }); }
@@ -86835,7 +86891,7 @@ function pcgPutBack(unitId,kid,n,sigSeen){
   if(!pcgCanAnswer()||pcgBusy) return Promise.resolve(false); const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; n=Number(n); if(!u||!pcgIs(u,n)||!pcgIsOut(u,kid,n)) return Promise.resolve(false);
   if(String(sigSeen)!==pcgSig(u,n)){ try{ if(typeof gwShowToast==="function") gwShowToast("The words of this topic changed. Please read them again."); }catch(e){} if(pcgSheet) pcgRedraw(); return Promise.resolve(false); }
   const K=pcgKept(u,kid,n)||{items:[],bank:[]}, N=pcgNames(u,n), M=pcgMineOf(u,kid,n), now=(typeof mastSchoolDayNum==="function")?Number(mastSchoolDayNum(kid)):NaN, gone=(isFinite(now)&&K.pn!=null)?Math.max(0,now-Number(K.pn)):0;
-  const sameI=(a,b)=>a.subject===b.subject&&a.prompt===b.prompt, sameB=(a,b)=>a.cat===b.cat&&a.name===b.name;
+  const sameI=(a,b)=>pcgItemKey(a)===pcgItemKey(b), sameB=(a,b)=>a.cat===b.cat&&a.name===b.name;
   const items=JSON.parse(JSON.stringify(K.items)).filter(i=>N[i.subject+"\u0001"+i.prompt]&&!M.items.some(x=>sameI(x,i))), bank=JSON.parse(JSON.stringify(K.bank)).filter(b=>N[b.cat+"\u0001"+b.name]&&!M.bank.some(x=>sameB(x,b)));
   if(gone) items.forEach(i=>{ if(typeof i.next_due==="number") i.next_due+=gone; });
   const rest={items:K.items.filter(i=>!N[i.subject+"\u0001"+i.prompt]),bank:K.bank.filter(b=>!N[b.cat+"\u0001"+b.name]),ts:K.ts}, left=(rest.items.length||rest.bank.length)?rest:null;   // a card the topic no longer has stays kept
@@ -86847,6 +86903,8 @@ function pcgPutBack(unitId,kid,n,sigSeen){
   return Promise.all([pcgAddBack("mastery/"+kid,items,sameI),pcgAddBack("mastery/"+kid+"_custom_items",bank,sameB)]).then(()=>db.ref().update(up)).then(done).catch(()=>{ pcgBusy=false; return pcgFail(); }); }
 function pcgOutHtml(t,kid,can){ const who=pcgEsc(cap(kid)), out=t.state==="out", args='\''+pcgEsc(t.unitId)+'\',\''+pcgEsc(kid)+'\','+Number(t.n);
   let h='<div style="font-size:11.5px;color:'+(out?'#374151':'#15803d')+';font-weight:700;line-height:1.45;margin-top:10px">'+(out?'Taken out. These cards are not in '+who+'\u2019s card practice or notebook.':(t.state==="added"?'These cards are in '+who+'\u2019s card practice.':t.held+' of these cards are in '+who+'\u2019s card practice.'))+'</div>';
+  if(!out&&t.leaving){ h='<div style="font-size:11.5px;color:#b45309;font-weight:700;line-height:1.45;margin-top:10px">'+who+' is practicing with these cards right now. They leave as soon as that practice is finished and saved.</div>'; if(!can) return h;
+    return h+'<button onclick="pcgKeepIn('+args+')" style="margin-top:8px;background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Keep them in</button>'; }
   if(!can) return h;
   if(out) h+='<button onclick="pcgPutBack('+args+',\''+pcgEsc(t.sig)+'\')" style="margin-top:8px;background:#2d6a4f;color:#fff;border:1.5px solid #2d6a4f;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Put back for '+who+'</button>';
   else h+='<button onclick="pcgTakeOut('+args+')" style="margin-top:8px;background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Take out for '+who+'</button>';

@@ -19,7 +19,7 @@ function boot(src) {
   const cm = src.indexOf("const MAST_COLOR_MAP={"), CMAP = src.slice(cm, src.indexOf("};", cm) + 2);
   const f0 = src.indexOf("const FT_MIN_BACK"), FT = src.slice(f0, src.indexOf("// PURE: the fact as plain text"));
   const a = src.indexOf(A), mine = a < 0 ? "" : src.slice(a, src.indexOf(B));
-  const G = { tree: { mastery: {}, unitStudies: {} }, fail: false, day: 50, writes: [], masteryData: {}, currData: { subjects: {}, done: {} }, unitStudies: {}, content: { innerHTML: "" }, asked: [], toasts: [], mom: true, dad: false, sheet: null };
+  const G = { tree: { mastery: {}, unitStudies: {} }, fail: false, ls: {}, day: 50, writes: [], masteryData: {}, currData: { subjects: {}, done: {} }, unitStudies: {}, content: { innerHTML: "" }, asked: [], toasts: [], mom: true, dad: false, sheet: null };
   // a pretend database that keeps what is written: update (many paths at once), set, remove and transaction
   const get = (p) => p.split("/").reduce((o, k) => (o == null ? undefined : o[k]), G.tree), put = (p, v) => { const ks = p.split("/"), l = ks.pop(); let o = G.tree; ks.forEach(k => { if (o[k] == null || typeof o[k] !== "object") o[k] = {}; o = o[k]; }); if (v === null) delete o[l]; else o[l] = JSON.parse(J(v)); };
   const db = { ref(p) { return {
@@ -29,13 +29,22 @@ function boot(src) {
   const w = new Function("G", "db", `
     const masteryData=G.masteryData, currData=G.currData, notebookSettings={}; let unitStudies=G.unitStudies;
     function momHere(){ return G.mom; } function _kioskD(){ return G.dad; } function _dryRun(){ return false; } function cap(s){ return s[0].toUpperCase()+s.slice(1); }
-    function renderUnits(){} function openUnit(){} function renderAll(){} const HA_LS={ setItem(){} };
+    function renderUnits(){} function openUnit(){} function renderAll(){} const HA_LS={ getItem:(k)=>G.ls[k]===undefined?null:G.ls[k], setItem:(k,v)=>{ if(k!=="ha_mastery") G.ls[k]=String(v); }, removeItem:(k)=>{ delete G.ls[k]; } };
     const document={ getElementById:(id)=>id==="pcg-sheet"?G.sheet:G.content, querySelector:()=>null, createElement:()=>({ setAttribute(){}, innerHTML:"" }), body:{ appendChild(el){ G.sheet=el; el.parentNode={ removeChild(){ G.sheet=null; } }; } } };
     function ldPin(){ return null; } function subjName(k,s){ return s; } function confirm(m){ G.asked.push(m); return true; }
     function nbLevelGrade(){ return null; } function gwShowToast(m){ G.toasts.push(m); }
     let masteryKid="kida"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={}; const ROSTER=["kida","kidb","kidc"]; let _haUnitsReady=true,_haMastReady=true;
     function ugpCardHtml(kid){ return "<i>ugp</i>"; } function mdCardKidsToday(){ return "<i>spot</i>"; }
     function mastSchoolDayNum(){ return G.day; }
+    // a stand-in for the drill: a log mode, a deck of ids, marks kept on the device, all saved or thrown away at once
+    let mastLogMode=false, mastLogDeck=null, mastLogScores={}, mstState=null, mstKid=null;
+    function mastStartLog(){ mastLogMode=true; mastLogScores={}; mastLogDeck=G.deck.slice(); }
+    function mastPersistLog(){ HA_LS.setItem("ha_mast_log_"+masteryKid,JSON.stringify({date:new Date().toISOString().slice(0,10),scores:mastLogScores})); HA_LS.setItem("ha_mast_deck_"+masteryKid,JSON.stringify({deck:mastLogDeck})); }
+    function mastClearLogPersist(){ HA_LS.removeItem("ha_mast_log_"+masteryKid); HA_LS.removeItem("ha_mast_deck_"+masteryKid); }
+    function mark(id,v){ mastLogScores[id]=v; mastPersistLog(); }
+    function saveDrill(){ masteryData[masteryKid].forEach((i,k)=>{ if(mastLogScores[i.id]){ i.tally_dots=(i.tally_dots||0)+1; db.ref("mastery/"+masteryKid).update({[k+"/tally_dots"]:i.tally_dots}); } }); mastLogMode=false; mastLogScores={}; mastLogDeck=null; mastClearLogPersist(); }
+    function mastRescueStaleLog(s){ G.rescued=Object.keys(s.scores).map(id=>(masteryData[masteryKid].find(i=>i.id===id)||{}).prompt||id); }
+    function envHydrateAll(){}
     ${CMAP}
     ${["mastRemoveByIds", "mastBankRemove"].map(fnSrc).join("\n")}
     ${FT}
@@ -45,7 +54,7 @@ function boot(src) {
     return { STARTER_UNITS, apply:(u,k,n)=>_ustApply(u,k,n,"","",""), unitStageFormOpen:(a,b)=>unitStageFormOpen(a,b), unitStageFormSet:(a,b)=>unitStageFormSet(a,b), unitStageEnroll:()=>unitStageEnroll(), unitStageStatus:(u,k)=>unitStageStatus(u,k),
       unitStageMoveUp:(a,b,c,d)=>unitStageMoveUp(a,b,c,d), sides:(u,k)=>{ const st=unitStageStatus(u,k); return geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side).map(s=>s.n); },
       rows:(u,r)=>_unitStageRowsHtml(u,r), suPlan:(id)=>suPlan(id), span:(u,s)=>ckSpanCards(u,s), cards:(u,n)=>_ustCards(u,n), momDay:()=>saMomDayHtml(), spot:()=>mdCardKidsToday(), nbCard:(k)=>ugpCardHtml(k),
-      P: (typeof pcgIs==="function") ? { is:pcgIs, title:pcgTitle, sig:pcgSig, ans:pcgAns, ok:pcgOk, topics:pcgTopics, waiting:pcgWaiting, open:pcgOpen, close:pcgClose, yes:pcgYes, no:pcgNo, undo:pcgUndo, later:pcgLaterTap, toggle:pcgToggle, more:pcgMore, laterList:pcgLaterList, sheet:()=>pcgSheet, html:()=>pcgSheetHtml(), needs:pcgNeedsLook, plain:PCG_PLAIN, cardsOf:pcgCards, held:pcgHeld, takeOut:pcgTakeOut, putBack:pcgPutBack, kept:pcgKept, isOut:pcgIsOut, heldN:pcgHeldN, usNb:(k,u)=>usNbCtx(k,u), optRows:pcgOptRows, leave:pcgLeave, optional:PCG_OPTIONAL, note:PCG_OPT_NOTE } : null };`)(G, db);
+      P: (typeof pcgIs==="function") ? { is:pcgIs, title:pcgTitle, sig:pcgSig, ans:pcgAns, ok:pcgOk, topics:pcgTopics, waiting:pcgWaiting, open:pcgOpen, close:pcgClose, yes:pcgYes, no:pcgNo, undo:pcgUndo, later:pcgLaterTap, toggle:pcgToggle, more:pcgMore, laterList:pcgLaterList, sheet:()=>pcgSheet, html:()=>pcgSheetHtml(), needs:pcgNeedsLook, plain:PCG_PLAIN, cardsOf:pcgCards, held:pcgHeld, takeOut:pcgTakeOut, keepIn:pcgKeepIn, leaving:pcgLeaving, onNow:pcgOnNow, sync:pcgWorkSync, due:pcgLeaveDue, start:()=>mastStartLog(), mark, saveDrill, restart:()=>{ mastLogMode=false; mastLogScores={}; mastLogDeck=null; }, rescue:(x)=>mastRescueStaleLog(x), setUnits:(u)=>{ unitStudies=u; }, putBack:pcgPutBack, kept:pcgKept, isOut:pcgIsOut, heldN:pcgHeldN, usNb:(k,u)=>usNbCtx(k,u), optRows:pcgOptRows, leave:pcgLeave, optional:PCG_OPTIONAL, note:PCG_OPT_NOTE } : null };`)(G, db);
   w.G = G; return w;
 }
 const mk = (w, ids) => { ids.forEach(id => { const u = w.STARTER_UNITS[id]({}); w.G.unitStudies[id] = JSON.parse(J(u)); }); return w; };
@@ -57,8 +66,8 @@ console.log("\n1. the code");
 { const at = HTML.indexOf("// PCGOUT_START"), blk = HTML.slice(at, HTML.indexOf("// PCGOUT_END")), code = blk.replace(/^\/\/.*$/gm, "");
   ok(once(HTML, "// PCGOUT_START") && once(HTML, "// PCGOUT_END") && at > HTML.indexOf(A) && at < HTML.indexOf(B) && /2026-12-29/.test(blk), "one PCGOUT piece inside PCGATE, dated");
   const refs = code.match(/db\.ref\([^)]*\)\.[a-z]+\(/g) || [];
-  ok(J(refs) === J(["db.ref().update(", "db.ref(path).transaction(", "db.ref().update("]) && (code.match(/db&&!_dryRun\(\)/g) || []).length === 2, "its writes: one update each way for the keep and the answer, the lists only by id inside transactions; none in practice mode", refs);
-  ok((code.match(/pcgCanAnswer\(\)/g) || []).length === 2, "Take out and Put back each ask for Mom first"); }
+  ok(J(refs) === J(["db.ref().update(", "db.ref(path).transaction(", "db.ref().update("]) && (code.match(/db&&!_dryRun\(\)/g) || []).length === 3 && /db\.ref\("unitStudies\/"\+unitId\+"\/"\+f\+"\/"\+kid\+"\/"\+s/.test(code), "its writes: one update each way for the keep and the answer, the lists only by id inside transactions, and one value of the unit at a time; none in practice mode", refs);
+  ok(["pcgTakeOut", "pcgPutBack", "pcgKeepIn"].every(n => new RegExp("function " + n + "\\([^{]*\\{\\s*if\\(!pcgCanAnswer\\(\\)").test(code)), "Take out, Put back and Keep them in each ask for Mom first"); }
 
 console.log("\n2. no other stage or ready-made unit shares a card of these topics");
 { const w = boot(HTML), mine = {}, bad = []; const U = {}; Object.keys(w.STARTER_UNITS).forEach(id => { try { const u = w.STARTER_UNITS[id]({}); if (u && Array.isArray(u.stages)) U[id] = u; } catch (e) {} });
@@ -121,7 +130,27 @@ console.log("\n5. offline, a changed topic, practice mode");
   await w.P.takeOut(GEO, "kida", 27); const t2 = T(w, "kida"); ok(t2.state === "out" && t2.changed && (h => h.indexOf("A card added later") > 0 && h.indexOf("A card added later") < h.indexOf("Put back for Kida"))(text(w.P.html())), "taken out; the new card is on the screen to read, and Put back sits under it");
   await w.P.putBack(GEO, "kida", 27, t2.sig); ok(rel(w, "kida").length + relB(w, "kida").filter(b => !rel(w, "kida").some(i => i.prompt === b.name)).length === 27 && T(w, "kida").state === "added", "put back: the kept cards, and the new one"); }
 
-console.log("\n6. the Hard chapters page (USNBMORE)");
+console.log("\n6. a drill that is going");
+const tick = () => new Promise(r => setTimeout(r, 5));
+{ const w = start(), u = w.G.unitStudies[GEO], P = w.P, D = w.G.tree.unitStudies[GEO]; w.G.masteryKid = "kida"; const ids = rel(w, "kida").map(i => i.id), geo = w.G.masteryData.kida.find(i => i.subject === "Geography").id;
+  w.G.deck = [geo]; P.start(); await tick(); ok(!P.onNow(u, "kida", 27) && !w.G.writes.length, "a drill without a card of the topic holds nothing up, and writes nothing"); P.saveDrill(); await tick();
+  w.G.writes.length = 0; w.G.deck = [geo].concat(ids); P.start(); await tick();
+  ok(P.onNow(u, "kida", 27) && w.G.writes.length === 1 && /pcgOn\/kida\/s27\/d/.test(w.G.writes[0][1]), "a drill with its cards says so, once", w.G.writes.map(x => x.slice(0, 2)));
+  P.mark(ids[0], "c"); P.mark(geo, "c"); await tick(); ok(w.G.writes.length === 1, "marking cards writes nothing more");
+  ok(await P.takeOut(GEO, "kida", 27) === "waits" && rel(w, "kida").length === 2 && P.leaving(u, "kida", 27) && !P.kept(u, "kida", 27), "Take out waits: every card is still there");
+  P.open("kida"); if (P.sheet().open !== GEO + "|27") P.toggle(GEO, 27); const h = text(P.html()); ok(/Kida is practicing with these cards right now\. They leave as soon as that practice is finished and saved\./.test(h) && /Keep them in/.test(h) && !/Take out for Kida/.test(h) && /Leaves after this practice/.test(h), "the parent is told, in plain words");
+  await P.due(); ok(rel(w, "kida").length === 2, "nothing goes while the drill is going");
+  ok(P.keepIn(GEO, "kida", 27) === true && !P.leaving(u, "kida", 27) && /Take out for Kida/.test(text(P.html())), "Keep them in takes it back");
+  await P.takeOut(GEO, "kida", 27); w.G.mom = false; const was = rel(w, "kida")[0].tally_dots || 0; P.saveDrill(); await tick(); await tick();
+  const K = P.kept(u, "kida", 27); ok(!rel(w, "kida").length && !relB(w, "kida").length && T(w, "kida").state === "out" && K.items.find(i => i.id === ids[0]).tally_dots === was + 1, "the drill is saved, then the topic leaves by itself, on the child's own device, with the marks", K.items);
+  const kinds = w.G.writes.map(x => x[1] || Object.keys(x[2])[0]); ok(kinds.findIndex(x => x === "mastery/kida") < kinds.findIndex(x => /pcgKept/.test(x)) && !P.leaving(u, "kida", 27) && !P.onNow(u, "kida", 27) && !Object.keys(((D.pcgLeave || {}).kida) || {}).length, "the marks are written first; nothing is left waiting", kinds); }
+{ const w = start(), u = w.G.unitStudies[GEO], P = w.P; const ids = rel(w, "kida").map(i => i.id); w.G.deck = ids; P.start(); P.mark(ids[0], "c"); await tick(); P.restart(); P.sync(); ok(P.onNow(u, "kida", 27), "a device that restarted in a half done drill still counts: its marks are on it"); 
+  await P.takeOut(GEO, "kida", 27); const day = 24 * 3600e3, o = u.pcgOn.kida.s27; Object.keys(o).forEach(k => { o[k] -= day; }); w.G.ls["ha_mast_log_kida"] = J({ date: "2020-01-01", scores: { [ids[0]]: "c" } });
+  await P.due(); ok(T(w, "kida").state === "out", "a drill left from another day holds nothing up"); P.rescue({ scores: { [ids[0]]: "c" } }); ok(w.G.rescued[0] && w.G.rescued[0] !== ids[0] && !rel(w, "kida").length, "and its marks still find the card's name when they are saved to that day", w.G.rescued); }
+{ const w = start(), P = w.P, u = w.G.unitStudies[GEO]; const i0 = rel(w, "kida")[0], tw = Object.assign({}, i0, { id: i0.id + "_p", dir: "prod", twinOf: i0.id, tier: "monthly" }); w.G.masteryData.kida.push(tw); w.G.tree.mastery.kida.push(JSON.parse(J(tw)));
+  await P.takeOut(GEO, "kida", 27); const n = P.kept(u, "kida", 27).items.length; await P.putBack(GEO, "kida", 27, T(w, "kida").sig); ok(n === 3 && rel(w, "kida").length === 3 && rel(w, "kida").some(i => i.twinOf && i.tier === "monthly"), "a card and its other-way twin both go out and come back"); }
+
+console.log("\n7. the Hard chapters page (USNBMORE)");
 { const at = HTML.indexOf("// USNBMORE_START"), blk = HTML.slice(at, HTML.indexOf("// USNBMORE_END")); ok(once(HTML, "// USNBMORE_START") && at > HTML.indexOf(A) && at < HTML.indexOf(B) && !/db\.ref/.test(blk) && /2026-12-29/.test(blk), "one piece inside PCGATE, dated, reads only");
   const mkCtx = (st) => { const u = { id: "us_path", enrolled: { a: true }, kidStage: { a: { stage: 11 } }, st }; const seen = [];
     const f = new Function("u", "st", "seen", `let usNbCtx=(k,x)=>{ const n=x.kidStage[k].stage; seen.push(n); return {stage:n,cards:n===16?st.cards.concat([{deck:"Presidents",name:"p",status:"learning"}]):[{deck:"U.S. History",name:"e",status:"learning"}]}; };
