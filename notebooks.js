@@ -19317,7 +19317,7 @@ ${extraStrip || ""}
     var learn = parts.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : parts[parts.length - 1];
     var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = mwnVars(top), picks = [[top, V[n % V.length]], [top, V[(n + 2) % V.length]]];
     var back = parts.filter(function (s) { return s !== top; });
-    if (back.length) { var b = back[n % back.length], Vb = mwnVars(b); picks.push([b, Vb[(Math.floor(n / back.length) + 1) % Vb.length]]); }
+    if (back.length) { var b = back[n % back.length], Vb = mwnVars(b).filter(function (x) { return x !== picks[0][1] && x !== picks[1][1]; }); picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }   // a kind of box the page does not have yet
     else picks.push([top, V[(n + 3) % V.length]]);
     return { top: top, held: parts, learn: learn, boxes: picks.map(function (p, i) { return mwnBox(p[0], p[1], n * 97 + i * 13 + p[0], held); }) };
   }
