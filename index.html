@@ -15353,6 +15353,7 @@ function openScoreDialog(id, doneTs, mode){
     '<div class="dlg-title">Score — '+esc(taskSubject(t))+'</div>'+
     '<div class="dlg-detail" style="margin-bottom:14px">'+esc(cap(t.who))+'</div>'+
     body+
+    '<label style="display:flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;font-size:13px;font-weight:700;cursor:pointer"><input type="checkbox" id="score-test"'+((existing?existing.test===true:/\b(test|quiz|exam)\b/i.test(taskLessonRef(t)))?' checked':'')+'> This was a test or quiz</label>'+   // GRADEBOOK
     rvRowHtml(t.who,"rv")+   // 📅 Review with Mom
     '<div style="display:flex;gap:8px;margin-top:18px">'+
     '<button onclick="scoreCancel()" style="flex:1;padding:12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:none;background:#f3f4f6;color:#374151">'+(mode==="approve"?"Skip score":"Cancel")+'</button>'+
@@ -15386,16 +15387,18 @@ function scoreSave(){
   } else {
     if(sp.rating>0) score={rating:sp.rating};
   }
+  { const _tc=document.getElementById("score-test"); if(score&&_tc) score.test=!!_tc.checked; }   // GRADEBOOK: daily work, or a test
   const _rv=rvReadRow("rv"), _rt=weekData.tasks.find(x=>x.id===sp.id);   // 📅 Review with Mom, read before the dialog closes
   if(sp.mode==="approve"){
     scoreClose();
     if(finalizeDone(sp.id, sp.doneTs, score)===false){ renderAll(); openOrderBlockDialog(sp.id, sp.doneTs, score); return; }
-    renderAll(); showPaceToast(sp.id, tsToMin(sp.doneTs));
+    renderAll(); showPaceToast(sp.id, tsToMin(sp.doneTs)); if(score) gbKeep(sp.id,score);   // GRADEBOOK
     if(_rv&&_rt) setTimeout(function(){ rvBook(_rt.who,sp.id,_rv); },0);
   } else {
     // edit: patch score onto the existing done entry
     const hist=ld(WK+"_history")||{};
     if(hist[sp.id]){ if(score) hist[sp.id].score=score; else delete hist[sp.id].score; sv(WK+"_history",hist); histState[sp.id]=hist[sp.id]; if(db) db.ref(WK+"/history/"+sp.id).set(hist[sp.id]); }
+    gbKeep(sp.id,score);   // GRADEBOOK
     scoreClose(); renderAll();
     if(_rv&&_rt) rvBook(_rt.who,sp.id,_rv);   // 📅 graded later (History) — same booking
   }
@@ -15494,7 +15497,7 @@ function taskCard(t, fromDay, readOnly, doneId){
   const _coSb=!done&&!claimedHere&&!readOnly&&typeof coSentBack!=="undefined"&&!!coSentBack[srcId];   // ✅ CLOSEOUT
   const hasPending=!readOnly&&(done||claimedHere||_coSb)&&!!pendingSpins[t.id];   // ✅ CLOSEOUT: the spin comes the moment it is sent to Mom
   const _he=histState[srcId];
-  const scoreChip=(done&&_he&&_he.score)?' <span style="display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:#3730a3;background:#e0e7ff;padding:1px 7px;border-radius:8px">📊 '+scoreLabel(_he.score)+'</span>':"";
+  const scoreChip=(done&&_he&&_he.score)?' <span style="display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:#3730a3;background:#e0e7ff;padding:1px 7px;border-radius:8px">📊 '+scoreLabel(_he.score)+'</span>':((done&&!readOnly&&_he&&momHereCards()&&typeof gbCanGrade==="function"&&gbCanGrade(t)&&!scoredType(t))?' <span onclick="event.stopPropagation();gbGradeCard(\''+srcId+'\')" style="display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#1f5e5c;border:1px solid #2B7A78;padding:1px 8px;border-radius:8px;cursor:pointer">＋ Grade</span>':"");   // GRADEBOOK
   const rvChip=(done&&_he&&_he.review)?' <span style="display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:#5b21b6;background:#ede9fe;padding:1px 7px;border-radius:8px">📅 review '+(_he.review.minutes||"")+'m</span>':"";   // 📅
   const rvDoneBtn=(done&&momHereCards()&&!readOnly&&!t.review&&!(_he&&_he.review))?' <button onclick="event.stopPropagation();rvOpen(\''+srcId+'\')" title="Book a review with Mom" style="margin-left:6px;padding:1px 7px;border-radius:8px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-size:10px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">📅</button>':"";
   let dr=done?'<div class="done-row">✓ '+checked[srcId]+scoreChip+rvChip+rvDoneBtn+((typeof mmSpentChip==="function"&&mmSpentChip(srcId))||"")+'</div>':"";
@@ -35409,7 +35412,7 @@ function mpKitchenRow(active){
 // BUDGETTAB (her pick "Budget only" 2026-11-20): 💰 Purchases left this row — it is Mom's Day ▸ 💰 Budget ▸ ESA & purchases now.
 const MP_SCHOOL=['notebook','mastery','units','curriculum','settings','history','wins','scores','mhq'];   // SCORESPAGE: + 📊 Scores   // 'mhq' = Mastery ▸ Settings (lit under Mastery)
 const MP_SCHOOL_VIEWS={curr:'curriculum',sset:'settings',hist:'history',wins:'wins',scor:'scores',mhq:'mhq'};   // SCORESPAGE: scor → 📊 Scores   // Mom's Day sub-view → School chip
-const MP_SCHOOL_SUBS={curriculum:'The whole curriculum \u2014 grid, subject cards, pacing, rules',settings:'Kids, codes, page switches, family rules',history:'Completed work, trends, attendance, the weekly report',wins:'Stars, trophies and book progress',scores:'Where each kid is \u2014 right %, ladder, week, minutes, load',mhq:'Mastery settings \u2014 rules, decks, sessions, cards'};
+const MP_SCHOOL_SUBS={curriculum:'The whole curriculum \u2014 grid, subject cards, pacing, rules',settings:'Kids, codes, page switches, family rules',history:'Completed work, trends, attendance, the weekly report',wins:'Stars, trophies and book progress',scores:'Every grade in one place \u2014 lessons, practice and tests',mhq:'Mastery settings \u2014 rules, decks, sessions, cards'};
 function mpSchoolSub(t){ for(const k in MP_SCHOOL_VIEWS) if(MP_SCHOOL_VIEWS[k]===t) return k; return null; }   // chip → its Mom's Day sub-view, null for a framed tab
 function mpSchoolLast(){ let v=null; try{ v=HA_LS.getItem('ha_mp_school'); }catch(e){} return (MP_SCHOOL.indexOf(v)>=0&&v!=='settings')?v:'notebook'; }
 function mpSchoolNote(t){ if(MP_SCHOOL.indexOf(t)<0) return; try{ HA_LS.setItem('ha_mp_school',t); }catch(e){} }
@@ -35418,7 +35421,7 @@ function mpSchoolRow(active){
   const b=(t,lbl)=>chip(active===t,t,lbl);
   const mast=(active==='mastery'||active==='mhq');
   const mhqOn=(typeof pageOn!=="function")||pageOn("mastery");
-  let h=`<div id="mp-school-row" class="mp-sub">${b('notebook','📓 Notebooks')}${chip(mast,'mastery','🧠 Mastery')}${b('units','📚 Units')}${b('curriculum','📖 Curriculum')}${b('settings','⚙️ Settings')}${b('history','📜 History')}${b('wins','🌟 Wins')}${b('scores','📊 Scores')}</div>`;   // SCORESPAGE: the 📊 Scores chip
+  let h=`<div id="mp-school-row" class="mp-sub">${b('notebook','📓 Notebooks')}${chip(mast,'mastery','🧠 Mastery')}${b('units','📚 Units')}${b('curriculum','📖 Curriculum')}${b('settings','⚙️ Settings')}${b('history','📜 History')}${b('wins','🌟 Wins')}${b('scores','📒 Grade book')}</div>`;   // SCORESPAGE: the 📊 Scores chip · GRADEBOOK: 📒 Grade book opens here, the old page is behind its Practice details
   if(mast) h+=`<div id="mp-mastery-row" class="mp-sub mp-sub2">${b('mastery','🧠 Mastery')}${mhqOn?b('mhq','⚙️ Settings'):''}</div>`;   // the two masteries, one place
   return h;
 }
@@ -35451,6 +35454,7 @@ function renderMPSchool(el){
   if(key==='curriculum'){ renderCurriculumView(el,top); return; }   // bare (mpCurrBare): no Grid bar, stickies under the menu
   if(key==='settings'){ renderSettings(el,top); return; }
   if(key==='mhq'){ renderMasteryHQ(el,top); return; }
+  if(key==='scores'&&typeof gbDoor==="function"&&gbDoor(el,top)) return;   // GRADEBOOK: 📒 the grade book, unless she opened Practice details
   if(key==='scores'&&typeof renderMPScores==="function"){ renderMPScores(el,top); return; }   // SCORESPAGE: the Overall card + Load meter, read-only
   el.innerHTML=top+(key==='history'?mpSchoolKidRow():'')+'<div id="mp-school-body"></div>';   // History / Wins draw into a box under the menu (they take no header)
   const body=document.getElementById("mp-school-body"); if(!body) return;
@@ -39514,7 +39518,7 @@ function renderMPScores(el,top){
   if(scpKid!=="all"&&kids.indexOf(scpKid)<0) scpKid="all";
   const pick=(scpKid==="all")?kids:[scpKid];
   const rows=pick.map(k=>{ try{ return scpGather(k); }catch(e){ console.error("[HA] scores",e); return null; } }).filter(Boolean);
-  let h=(top||'')+scpKidRowHtml(kids);
+  let h=(top||'')+((typeof gbBackHtml==="function")?gbBackHtml():'')+scpKidRowHtml(kids);   // GRADEBOOK: ← back to the grade book
   if(!kids.length) h+='<div style="font-size:13px;color:var(--muted);padding:14px">No kids on the roster yet.</div>';
   if(pick.length>1) h+=scpFamilyHtml(rows);
   h+=rows.map(r=>scpCardHtml(r)+(typeof scgSectionHtml==="function"?scgSectionHtml(r.kid):"")).join("");   // 🎮 SCORESGAMES: the Games section under each card ("" without game records)
@@ -39522,6 +39526,25 @@ function renderMPScores(el,top){
   el.innerHTML=h;
 }
 // SCORESPAGE_END
+// GRADEBOOK_START — 📒 the door to the grade book (her ask 2026-12-29: grades "should probably all go to one grade book area"). The page, its
+// rules and what it reads are in gradebook.js, fetched the first time it opens. Here only: the School page it takes (📊 Scores becomes its
+// Practice details, one tap away), the ＋ Grade link on a finished lesson card, and gbKeep, which keeps a second copy of a grade typed in the
+// older score box so remaking a week can't lose it. A grade already saved is never moved or changed.
+HA_LAZY_FILES.gradebook="gradebook.js";
+let gbPractice=false;
+function scpFromBook(){ gbPractice=true; renderAll(); try{ window.scrollTo(0,0); }catch(e){} }
+function gbBackHtml(){ return gbPractice?'<div style="padding:12px 12px 0"><button onclick="gbPractice=false;renderAll()" style="border:1.5px solid #2B7A78;background:#fff;color:#1f5e5c;border-radius:16px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Grade book</button></div>':''; }
+function gbDoor(el,top){
+  if(gbPractice||!momHere()) return false;
+  if(window.GB){ GB.render(el,top); return true; }
+  el.innerHTML=(top||'')+'<div style="padding:34px 12px;text-align:center;color:var(--muted)">Opening the grade book…</div>';
+  haLazyLoad("gradebook").then(()=>renderAll()).catch(()=>{ gbPractice=true; renderAll(); });   // no connection: the older page still opens
+  return true;
+}
+function gbCanGrade(t){ return !!(t&&t.who&&ROSTER.indexOf(t.who)>=0&&t.subjectKey&&!/notebook|^drills|^retrieval|^reflex|closing_nb/i.test(t.subjectKey)&&!/notebook|lunch/i.test(t.title||"")&&subjCfg(t)); }
+function gbGradeCard(id){ const t=weekData.tasks.find(x=>x.id===id); if(!momHere()||!t) return; haLazyLoad("gradebook").then(()=>GB.edit(WK,id,t.who)).catch(()=>gwShowToast("Couldn’t open that. Try again.")); }
+function gbKeep(id,score){ const t=weekData.tasks.find(x=>x.id===id); if(!t||!momHere()) return; haLazyLoad("gradebook").then(()=>GB.save(t.who,WK,id,score)).catch(()=>{}); }
+// GRADEBOOK_END
 // SCORESGAMES_START — 🎮 Games under each kid's Overall card (slice 2 of PLAN_scores_page_2026-11-03.md §3.2; her 11/3 ask: "to reflect
 // where the kids are in games"). READ-ONLY, like the rest of the page: nothing here writes, so ?dryrun=1 changes nothing. Per kid:
 //   · Rounds — the last 7 days (the Overall card's window) / all time. A round = one gameLog entry (every finished round of every game;
