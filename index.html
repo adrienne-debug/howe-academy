@@ -5995,7 +5995,7 @@ function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget
 const HOME_KEY="ha_home_family";
 let _home={routing:false,rechecked:false};
 function homeSiteOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home"); }catch(e){ return false; } }
-function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
+function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; homeFiles(); try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
 function homeSiteRec(fid,F){
   if(!F||typeof F!=="object") return null;
   const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(Array.isArray(F.roster)&&F.roster.every(k=>k&&k.id&&k.name&&k.color))?F.roster:[]};
@@ -6051,6 +6051,23 @@ function homeSiteMsg(kind,err){
   }catch(e){}
   return true;
 }
+// HOMEFILES_START — 🗂 every family's photos, PDFs, recordings and drawings in a folder of its own (her "go" on "a new family gets its own space,
+// with its photos kept apart from everyone else's", 2026-12-27). Howe, Burris and DeWalt each have a project to themselves, so their files sit in plain
+// folders (pictures/, workbooks/, songs/ …) and stay exactly there: off the home edition this returns false and touches nothing. On the home
+// edition all families share one project, so this one place puts families/<fid>/ in front of every path the app hands to Storage: the eight
+// upload sites today and any added later, without each having to remember. The lock is the project's Storage rules (a login opens only the folder
+// of the family stamped on it by the Add-a-family service, claim "fam"); a path that ever missed this would be refused, never land beside
+// another family's. refFromURL (✕ on a file) works from the saved link, so it needs nothing. homeDb calls it, on the same
+// line of initFb that opens the family's database, so files and data always point at the same family.
+function homeFiles(){
+  if(!homeSiteOn()||!window.HA_FAMILY.homeRemembered) return false;
+  let st; try{ st=firebase.storage(); }catch(e){ return false; }   // no file storage on this project yet → pictures save the way picStore already falls back
+  if(!st||typeof st.ref!=="function") return false; if(st._haFam) return true;
+  const root="families/"+window.HA_FAMILY.familyId+"/", ref=st.ref.bind(st);
+  st.ref=function(p){ return ref(root+String(p==null?"":p).replace(/^\/+/,"")); }; st._haFam=window.HA_FAMILY.familyId;
+  return true;
+}
+// HOMEFILES_END
 // HOMESITE_END
 // HOMEFIRST_START — 🏠 a new family's first screen (2026-12-27, the first real sign-in as the pretend family: the app opened straight on a
 // schedule with the four built-in children, Mom mode asked for a code nobody had been given, and "Set up school" sits behind that code, so a
