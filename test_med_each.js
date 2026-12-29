@@ -43,7 +43,7 @@ async function scenario(T, mjs) {
   T.ok("the one due now comes first with ✓ Taken; the passed one reads Taken earlier, on every page", [now(A), line(A), line(K)].every(h => h.indexOf(">✓ Taken<") > 0 && h.indexOf(">Taken earlier<") > h.indexOf(">✓ Taken<") && h.split(">✓ Taken<").length === 2));
   const al = A.run("medAlertList()").filter(x => x.key.indexOf(IA) === 0);
   T.ok("the red-number list has one line for each, with its own key", al.length === 2 && al.some(x => /due 1:30 PM$/.test(x.label)) && al.some(x => /8:00 AM not ticked$/.test(x.label)) && al[0].key !== al[1].key, al);
-  const card = X => X.run('medCardHTML("kid_b")'); Dd.run('(0,eval)(__MEDSRC)'); await flush(1500);
+  const card = X => X.run('medCardHTML("kid_b")'); Dd.run('(0,eval)(__MEDSRC)'); await flush(1500); card(Dd); await flush(1500);   // MEDDAD: on Dad's link the page asks for the record, not the file
   T.ok("the Health page (Mom's and Dad's): 8:00 AM not ticked, 1:30 PM due, 8:00 PM plain", [A, Dd].every(X => { const h = card(X); return h.indexOf('data-med-missed="08:00"') > 0 && (h.match(/>due</g) || []).length === 1 && h.indexOf('data-med-missed="13:30"') < 0 && h.indexOf('data-med-missed="20:00"') < 0; }), card(Dd).slice(0, 200));
   A.run('medTake(' + J(IA) + ',"13:30")'); await flush();
   T.ok("ticking 1:30 PM leaves 8:00 AM showing as not ticked, and never fills it in", J(list(A)) === J(["08:00!"]) && Object.values(db.get("wellness/medLog/" + IA)).map(e => e.slot).join() === "13:30", list(A));
