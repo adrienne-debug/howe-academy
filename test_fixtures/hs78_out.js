@@ -16,6 +16,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./health_class_out.js").out(s);   // 🩺 HLTHCLASS (the high school Health class, 2026-12-29) is newer and names this unit's deck for its twin cards: taken out first
   s = cut(s, "// HS78_START", "// HS78_END\n", "HS78");
   if (/HS78|hs78/.test(s)) throw new Error("hs78_out: something of HS78 is left");
   return s;

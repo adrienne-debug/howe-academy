@@ -8076,6 +8076,342 @@
   HS_CLASS_PAGES.push({ name: "Algebra 1", week: function (c, wn) { return a1nWeek(c, wn); }, page: function (o, w) { return a1nLbPage(o, w); }, guide: function (w) { return a1nLbGuide(w); } });
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Algebra 1"] = "🧮";   // its picture on the day menu
   // NB_ALGEBRA1_END
+  // NB_HLTHCLASS_START — 🩺 the weekly "Health" page of the high school Health class (Adrienne 2026-12-29: "Yes, build all 17",
+  // the classes built the same way as Algebra 1; her rule 2026-12-28 and her yes 2026-12-29 ("Yes, move those 38"): the
+  // drills hold only what is memorized, and a how-to or a what-would-you-do question is practiced on the class's notebook
+  // page; her look 2026-12-29: no gaps on the page, and Mom's answers print one to a line; her rule 2026-12-18: everything on
+  // a notebook page comes from a unit that is on for the child, and the notebook does not run ahead of the drill). The class
+  // is index.html HLTHCLASS: its cards are words and facts only. This page is where they are used: what-would-you-do
+  // questions and how-to practice (a food label, a target heart rate, the steps of first aid, a medicine label), only from the
+  // open parts the teen holds a card of (hlnStage reads a card's part off the class's own card list, the same text as in
+  // index.html). Up to three boxes: two kinds from the newest part, then one that looks back, each in its turn. Writing lines
+  // stretch to fill the page. The parent guide has every answer on a line of its own; where an answer is the teen's own
+  // words it gives a sample and what to look for. A PARENT'S-CHOICE PART (10 to 13) never puts a box on the teen's page:
+  // when a parent has said yes and its cards are in, the grown-up's page gets one "Talk it over" question for it each week.
+  // No card of the class → null and no page: every notebook prints exactly as before, and none of the Howe children's own
+  // notebooks has it. A MISSED QUESTION COMING BACK is not built here (it is being designed for every grade at once). The
+  // door is ready: each box carries its concept (data-hln="health.s7.a") and hlnBox(part, kind, seed) makes a fresh one.
+  // Writes nothing. More: NOTES_app_blocks.md § HLTHCLASS.
+  // HLCDATA_START — the class's cards by part (the same text in index.html HLTHCLASS and notebooks.js NB_HLTHCLASS; test_health_class.js holds the two together).
+  // A card is [front, back], or [front, back, "HS"] when the earlier health unit already teaches it, word for word. choice: true = a parent's-choice part.
+  var HLC_DECK = "Health Class";
+  var HLC_STAGES = [
+    { n: 1, label: "Catch-up: mind, friends and daily habits", fams: [
+      ["Mind", [["What is mental health?", "How I think, feel and cope with life. It is part of my health, just as my body is", "HS"], ["What is self-talk?", "The way I speak to myself in my own head", "HS"], ["What is a thinking trap?", "A thought that feels true but twists the facts, like I always fail", "HS"], ["What is stigma?", "Unfair shame about getting help. Getting help is smart and brave", "HS"], ["What does a therapist do?", "Teaches skills for handling hard thoughts and feelings. It is a trained helper", "HS"], ["What is health?", "Being well in body, mind and relationships, not only not being sick"]]],
+      ["Friends", [["What is a boundary?", "A limit I set about what is okay with me and what is not", "HS"], ["What is an I-message?", "Saying how I feel and what I need without blaming: I feel, when, I need", "HS"], ["What makes a real apology?", "Say what I did, say sorry without excuses and change what I do", "HS"], ["What is an upstander?", "Someone who speaks up or gets help when another person is treated badly", "HS"], ["What is a healthy relationship built on?", "Respect, trust, honesty and room to be yourself"]]],
+      ["Daily habits", [["What does sleep do for a growing teen?", "Builds memory, steadies mood, repairs muscles and helps the body grow", "HS"], ["What does protein do for your body?", "Builds and repairs muscles. Eggs, meat, beans, nuts and dairy have it", "HS"], ["What does iron do for your body?", "Helps blood carry oxygen. Meat, beans and spinach have it", "HS"], ["What does a social media algorithm do?", "Picks what to show me, based on what keeps me watching", "HS"], ["What is a deepfake?", "A fake photo, video or voice made with AI to look real", "HS"], ["What is a health habit?", "Something done so often for the body or mind that it happens almost without thinking"]]]
+    ] },
+    { n: 2, label: "Wellness and good decisions", fams: [
+      ["Words for wellness", [["What is wellness?", "Living in a way that keeps the whole person healthy: body, mind and relationships"], ["What are the three sides of the health triangle?", "Physical health, mental and emotional health, and social health"], ["What is physical health?", "How well the body works"], ["What is social health?", "How well a person gets along with others and keeps good relationships"], ["What is health literacy?", "Being able to find, understand and use health information"]]],
+      ["Risk", [["What is a risk factor?", "Something that raises the chance of an illness or an injury"], ["What is a protective factor?", "Something that lowers the chance of harm, like a caring adult or good sleep"], ["What is prevention in health?", "Stopping a health problem before it starts"], ["What is heredity?", "The traits passed from parents to children through genes"], ["What is a lifestyle factor?", "A habit a person chooses that affects health, like food, sleep and exercise"]]],
+      ["Decisions and goals", [["What are the six steps of a good decision?", "State the problem, list the choices, weigh what could happen, think about my values, decide and act, then look back"], ["What is a personal value?", "A belief about what is right and important that guides a person’s choices"], ["What is a short-term goal?", "A goal that can be reached in days or weeks"], ["What is a long-term goal?", "A goal that takes months or years"], ["What does SMART stand for in a SMART goal?", "Specific, Measurable, Achievable, Relevant and Time-bound"], ["What is positive peer pressure?", "Friends pushing each other toward good choices"], ["What is a refusal skill?", "A way to say no clearly, and to keep saying it"]]]
+    ] },
+    { n: 3, label: "Food and nutrition", fams: [
+      ["Nutrients", [["What is a nutrient?", "A substance in food that the body needs to work, grow and repair itself"], ["What are the six kinds of nutrients?", "Carbohydrates, proteins, fats, vitamins, minerals and water"], ["What is a calorie?", "A unit of the energy in food"], ["What do carbohydrates do for the body?", "They are its main source of energy"], ["What is fiber?", "The part of plant foods the body cannot digest. It keeps digestion moving"], ["Which fats are the healthier ones?", "Unsaturated fats, found in fish, nuts, olive oil and avocados"], ["What is saturated fat?", "Fat that is solid at room temperature, as in butter and fatty meat. Too much raises the risk of heart disease"], ["What do vitamins do?", "Help the body use other nutrients and run its processes, in tiny amounts"], ["What does vitamin D do?", "Helps the body take in calcium for strong bones"], ["What does vitamin C do?", "Helps heal wounds and keeps the immune system working"], ["What does too much sodium do?", "Raises blood pressure"], ["What is metabolism?", "All the ways the body turns food into energy and uses it"], ["What is dehydration?", "Not having enough water in the body"]]],
+      ["A healthy plate", [["How much of a healthy plate is fruits and vegetables?", "Half"], ["What is a whole grain?", "A grain with all of its parts left in, like brown rice, oats and whole wheat"], ["What is an added sugar?", "Sugar put into a food when it is made, not the sugar found in fruit or milk"]]],
+      ["The food label", [["On a food label, what is the serving size?", "The amount of the food that the label’s numbers are for"], ["On a food label, what does percent Daily Value tell you?", "How much of a day’s worth of a nutrient one serving has"], ["On a food label, what percent Daily Value is low and what is high?", "5 percent or less is low. 20 percent or more is high"], ["How many grams of sugar are in one teaspoon?", "About 4"]]]
+    ] },
+    { n: 4, label: "Fitness, sleep and the body", fams: [
+      ["Fitness", [["What are the five parts of health-related fitness?", "Heart and lung endurance, muscle strength, muscle endurance, flexibility and body composition"], ["What is aerobic exercise?", "Steady exercise that makes the heart and lungs work harder, like running or swimming"], ["What is anaerobic exercise?", "Short, hard bursts of effort, like sprinting or lifting"], ["What is muscular endurance?", "How long a muscle can keep working without tiring"], ["What is flexibility?", "How far the joints can move through their full range"], ["What does FITT stand for?", "Frequency, Intensity, Time and Type"], ["How much activity does a teen need each day?", "60 minutes or more, most of it moderate or vigorous"], ["How many days a week should a teen do muscle-strengthening activity?", "At least 3"], ["What does sedentary mean?", "Sitting or lying still for most of the day"]]],
+      ["Heart rate", [["What is resting heart rate?", "The number of heartbeats in a minute while at rest"], ["What is the rough formula for maximum heart rate?", "220 minus your age"], ["What is the target heart rate zone?", "The range to exercise in: about 50 to 85 percent of maximum heart rate"]]],
+      ["Training safely", [["What is a warm-up?", "Light movement before exercise that readies the heart and muscles"], ["What is a cool-down?", "Slow movement after exercise that lets the heart rate come down"], ["What does RICE stand for, for a sprain?", "Rest, Ice, Compression and Elevation"]]],
+      ["Sleep", [["How many hours of sleep does a teen need each night?", "8 to 10"], ["What is the circadian rhythm?", "The body’s 24-hour clock, which sets when you feel sleepy and awake"], ["What is REM sleep?", "The stage of sleep with the most dreaming, when the brain sorts memories"], ["What is melatonin?", "The hormone that makes you sleepy as it gets dark"]]]
+    ] },
+    { n: 5, label: "Stress and mental health", fams: [
+      ["Stress", [["What does stress mean for the body and mind?", "It is their response to a demand or a threat"], ["What is a stressor?", "Anything that causes stress"], ["What is the fight-or-flight response?", "The body getting ready to face danger or run: the heart speeds up and the muscles tighten"], ["What are the two main stress hormones?", "Adrenaline and cortisol"], ["What is chronic stress?", "Stress that goes on for weeks or months and wears the body down"], ["What is eustress?", "Good stress that helps a person rise to a challenge"], ["What is coping?", "Handling stress or hard feelings in a healthy way"], ["What is resilience?", "The ability to bounce back after a hard time"], ["What is mindfulness?", "Paying attention to the present moment without judging it"]]],
+      ["Mental health words", [["What does anxiety feel like in the body?", "A racing heart, tight muscles, a churning stomach and trouble sleeping"], ["What is an anxiety disorder?", "Worry or fear so strong and lasting that it gets in the way of daily life"], ["What is depression?", "An illness of low mood and lost interest that lasts two weeks or more. It can be treated"], ["What is grieving?", "Working through the deep sorrow that follows a loss"], ["What is a mental illness?", "A health condition that changes thinking, feeling or behavior. It can be treated"], ["What does a psychiatrist do?", "A medical doctor who treats mental illness and can prescribe medicine"], ["What is a support system?", "The people a person can turn to for help"]]]
+    ] },
+    { n: 6, label: "Relationships and communication", fams: [
+      ["Communication", [["What are the three styles of communication?", "Passive, aggressive and assertive"], ["What is assertive communication?", "Saying what I think and need clearly and with respect"], ["What is passive communication?", "Keeping quiet about what I think and need"], ["What is aggressive communication?", "Pushing my point in a way that disrespects others"], ["What is active listening?", "Giving full attention, then saying back what I heard"], ["What is body language?", "What the face, posture and gestures say without words"]]],
+      ["Conflict", [["What is conflict resolution?", "Working out a disagreement in a way both sides can accept"], ["What is a compromise?", "Each side giving up a little to reach an agreement"], ["What is mediation?", "A neutral person helping two sides work out a conflict"], ["What is harassment?", "Unwanted words or acts, repeated, that make a person feel unsafe"]]],
+      ["People and groups", [["What is prejudice?", "Judging a person before knowing them, because of a group they belong to"], ["What is a stereotype?", "A fixed, oversimplified idea about a whole group of people"], ["What is a role model?", "A person whose behavior others look up to and copy"]]]
+    ] },
+    { n: 7, label: "Safety and first aid", fams: [
+      ["Emergencies", [["What are the three C’s of an emergency?", "Check, Call, Care"], ["What does CPR stand for?", "Cardiopulmonary resuscitation"], ["What does CPR do?", "Keeps blood and oxygen moving when the heart has stopped"], ["What is hands-only CPR?", "Chest compressions with no rescue breaths"], ["How fast are chest compressions in CPR?", "100 to 120 a minute"], ["How deep are chest compressions for an adult?", "At least 2 inches"], ["What does AED stand for?", "Automated external defibrillator"], ["What does an AED do?", "Gives the heart an electric shock to bring back a normal beat"], ["What are abdominal thrusts?", "Quick upward pushes just above the navel to clear a choking person’s airway"], ["What is the universal sign for choking?", "Both hands at the throat"]]],
+      ["Signs to know", [["What does FAST stand for, for a stroke?", "Face drooping, Arm weakness, Speech difficulty, Time to call 9-1-1"], ["What are the signs of a heart attack?", "Chest pain or pressure, pain in the arm or jaw, shortness of breath, a cold sweat and nausea"], ["What is shock, in first aid?", "A life-threatening condition in which too little blood reaches the body’s organs"], ["What is anaphylaxis?", "A life-threatening allergic reaction"], ["What does an epinephrine auto-injector do?", "Gives a shot of medicine that opens the airways in a severe allergic reaction"], ["What is heat stroke?", "Body temperature so high that it is an emergency: hot skin, confusion, fainting"], ["What is hypothermia?", "Body temperature dangerously low from cold"]]],
+      ["Burns, poison and the road", [["What is a first-degree burn?", "A burn of the top layer of skin only: red and sore, with no blisters"], ["What is a second-degree burn?", "A burn that goes deeper and blisters"], ["What is a third-degree burn?", "A burn through every layer of skin. Call 9-1-1"], ["What is the phone number for Poison Control?", "1-800-222-1222"], ["What is distracted driving?", "Driving while doing anything that takes the eyes, hands or mind off the road"], ["What is defensive driving?", "Driving in a way that watches for other people’s mistakes"]]]
+    ] },
+    { n: 8, label: "Disease and the body’s defenses", fams: [
+      ["Germs and spreading", [["What is a pathogen?", "A germ that causes disease"], ["What are the four main kinds of pathogens?", "Bacteria, viruses, fungi and protozoa"], ["What is a communicable disease?", "A disease that spreads from one person to another"], ["What is a noncommunicable disease?", "A disease that is not caught from another person, like diabetes or heart disease"], ["What is a chronic disease?", "A disease that lasts a long time, often for life"], ["What is an epidemic?", "A disease spreading fast through one area"], ["What is a pandemic?", "An epidemic that has spread across many countries"], ["What is a symptom?", "A sign of illness that the sick person feels or notices"]]],
+      ["The body’s defenses", [["What is immunity?", "The body’s ability to fight off a disease"], ["What is an antibody?", "A protein the body makes that locks onto one germ and marks it to be destroyed"], ["What does a vaccine do?", "Teaches the immune system to know a germ before the real one arrives"], ["What does an antibiotic do?", "Kills bacteria or stops them growing. It does not work on viruses"], ["What is antibiotic resistance?", "Bacteria changing so that a medicine no longer kills them"]]],
+      ["Diseases that are not caught", [["What is cardiovascular disease?", "Disease of the heart and blood vessels"], ["What is blood pressure?", "The force of blood pushing on the walls of the arteries"], ["What is hypertension?", "High blood pressure"], ["What is cholesterol?", "A waxy fat in the blood. Too much can clog the arteries"], ["What is diabetes?", "A disease in which the body cannot control the sugar in the blood"], ["What does insulin do?", "Moves sugar from the blood into the cells"], ["What is the difference between type 1 and type 2 diabetes?", "In type 1 the body makes no insulin. In type 2 the body does not use insulin well"], ["What is cancer?", "Cells growing out of control and crowding out healthy cells"], ["What is a tumor?", "A lump of cells that grew when they should not have"], ["What is a carcinogen?", "Something that can cause cancer"], ["What does SPF measure?", "How well a sunscreen blocks the sun’s burning rays"], ["What is asthma?", "A condition in which the airways narrow and swell, so that it is hard to breathe"]]]
+    ] },
+    { n: 9, label: "Being a smart health consumer", fams: [
+      ["Care", [["What is a health consumer?", "Anyone who buys or uses health products and services"], ["What is a primary care provider?", "The doctor or nurse a person sees first, for checkups and everyday illness"], ["What is preventive care?", "Checkups, screenings and shots that catch or stop problems early"], ["What is urgent care for?", "Problems that need care today but are not life-threatening"]]],
+      ["Medicines", [["What is a prescription medicine?", "A medicine that can be bought only with a doctor’s order"], ["What is an over-the-counter medicine?", "A medicine sold without a prescription"], ["What is a generic medicine?", "A copy of a brand-name medicine with the same active ingredient, usually cheaper"], ["What is the active ingredient of a medicine?", "The part that does the work"], ["What is a side effect?", "An unwanted effect of a medicine"], ["What is a dose?", "The amount of a medicine to take at one time"], ["What is a placebo?", "A treatment with no medicine in it, used to test real ones"], ["What does the FDA do?", "Checks that food, medicines and medical devices are safe"]]],
+      ["Paying for care", [["What is health insurance?", "A plan that pays part of a person’s medical costs in return for a regular payment"], ["In health insurance, what is a premium?", "The payment made, usually each month, to keep the insurance"], ["In health insurance, what is a deductible?", "What a person pays for care each year before the insurance starts paying"], ["In health insurance, what is a copay?", "A set amount paid at each visit or for each prescription"]]],
+      ["Claims", [["What is quackery?", "Selling health products or treatments that do not work"], ["Which web addresses are usually the most reliable for health facts?", "Ones that end in .gov or .edu"]]]
+    ] },
+    { n: 10, label: "Alcohol, tobacco, vaping and other drugs (a parent’s choice)", choice: true, fams: [
+      ["Words for drugs", [["What is a psychoactive drug?", "A drug that changes how the brain works: mood, thinking or behavior"], ["What is addiction?", "A disease of the brain in which a person cannot stop using something even though it harms them"], ["What is drug tolerance?", "Needing more of a drug to get the same effect"], ["What is withdrawal?", "The sick feelings when a person stops a drug the body depends on"], ["What is an overdose?", "Taking more of a drug than the body can handle"], ["What is a stimulant?", "A drug that speeds up the brain and body, like caffeine and nicotine"], ["What is a depressant?", "A drug that slows the brain and body, like alcohol"], ["What is prescription drug misuse?", "Taking a medicine that was not prescribed for you, or not in the way it was prescribed"]]],
+      ["Tobacco and vaping", [["What is nicotine?", "The addictive drug in tobacco and in most vapes"], ["What is in the aerosol of a vape?", "Nicotine, flavor chemicals, tiny particles and heavy metals. It is not just water vapor"], ["What does smoking do to the lungs and the heart?", "It causes lung cancer, emphysema and heart disease"], ["What is secondhand smoke?", "Smoke breathed in by people near a smoker"]]],
+      ["Alcohol", [["What is the legal drinking age in the United States?", "21"], ["What does BAC stand for?", "Blood alcohol concentration: how much alcohol is in the blood"], ["What BAC is the legal limit for adult drivers in most states?", "0.08 percent"], ["What is binge drinking?", "Drinking a lot in a short time: about 4 or more drinks for a woman, or 5 or more for a man, in two hours"], ["What is alcohol poisoning?", "A life-threatening overdose of alcohol. Call 9-1-1"], ["What does alcohol do to a teen’s brain?", "Harms memory and judgment, in a brain that is still growing until about age 25"], ["What is impaired driving?", "Driving after alcohol or drugs have dulled judgment and reaction time"]]],
+      ["Other drugs", [["What is THC?", "The chemical in marijuana that changes how the brain works"], ["What is an opioid?", "A strong, highly addictive painkiller, such as oxycodone, or an illegal drug such as heroin"], ["What is fentanyl?", "A man-made opioid about 50 times stronger than heroin. A tiny amount can kill"], ["Why is a pill that did not come from a pharmacy so dangerous?", "Many fake pills hold a deadly dose of fentanyl"], ["What does naloxone do?", "Reverses an opioid overdose. It is also called Narcan"], ["What free helpline helps with drug or alcohol problems?", "The SAMHSA National Helpline: 1-800-662-4357"]]]
+    ] },
+    { n: 11, label: "Suicide, self-harm and eating disorders (a parent’s choice)", choice: true, fams: [
+      ["Suicide and self-harm", [["What number is the Suicide and Crisis Lifeline?", "9-8-8, by call or text, at any hour"], ["What is suicidal ideation?", "Thoughts about ending one’s own life"], ["What are three warning signs of suicide?", "Talking about wanting to die, pulling away from people, and giving away things that matter"], ["Does asking someone about suicide make it more likely?", "No. Asking plainly and listening lowers the risk"], ["What lowers the risk of suicide?", "Close ties to family and friends, care for depression, and keeping guns and medicines locked away"], ["What does QPR stand for?", "Question, Persuade, Refer: three steps to help someone who is thinking of suicide"], ["What is non-suicidal self-injury?", "Hurting one’s own body on purpose, without meaning to die, to cope with pain inside"], ["What is a safety plan?", "A written list of warning signs, coping steps and people to call in a crisis"]]],
+      ["Eating disorders", [["What is anorexia nervosa?", "An eating disorder of eating far too little, from fear of gaining weight"], ["What is bulimia nervosa?", "An eating disorder of binge eating followed by purging"], ["What is binge eating disorder?", "An eating disorder of often eating very large amounts while feeling out of control"], ["What is body image?", "How a person sees and feels about their own body"], ["Who treats an eating disorder?", "A team: a doctor, a therapist and a dietitian"]]]
+    ] },
+    { n: 12, label: "Reproduction, pregnancy and infections (a parent’s choice)", choice: true, fams: [
+      ["The reproductive system", [["What is the reproductive system?", "The organs that make it possible to have children"], ["What starts puberty?", "Hormones released by the pituitary gland"], ["What are the main sex hormones?", "Estrogen and progesterone in females, testosterone in males"], ["What do the ovaries do?", "Store and release egg cells, and make estrogen"], ["What do the testes do?", "Make sperm and testosterone"], ["What is the uterus?", "The organ where a baby grows before birth"], ["What is ovulation?", "The release of an egg from an ovary, about once a month"], ["What is the menstrual cycle?", "The monthly cycle in which the uterus builds a lining and sheds it when there is no pregnancy"]]],
+      ["Pregnancy", [["What is fertilization in humans?", "A sperm cell joining an egg cell"], ["What is an embryo in a human pregnancy?", "The developing baby in its first eight weeks"], ["What is a fetus?", "The developing baby from nine weeks until birth"], ["How long is a full-term pregnancy?", "About 40 weeks"], ["What is a trimester?", "One of the three parts of a pregnancy, each about three months long"], ["What does the placenta do?", "Carries food and oxygen from the mother to the baby"], ["What is prenatal care?", "Health care for a mother and her baby during pregnancy"]]],
+      ["Preventing pregnancy and infection", [["What is abstinence?", "Choosing not to have sex. It is the only sure way to prevent pregnancy and STIs"], ["What is contraception?", "Methods used to prevent pregnancy"], ["What is an STI?", "A sexually transmitted infection: an infection passed on by sexual contact"], ["What is HIV?", "The virus that attacks the immune system and can lead to AIDS"], ["What is HPV?", "A common virus spread by sexual contact. Some kinds cause cancer, and a vaccine prevents them"], ["Can a person have an STI and feel no symptoms?", "Yes. Many do, so a test is the only way to know"]]]
+    ] },
+    { n: 13, label: "Dating, consent and abuse (a parent’s choice)", choice: true, fams: [
+      ["Consent", [["What are the parts of real consent?", "A clear yes, freely given, that can be taken back at any time"], ["Can a person who is drunk, asleep or pressured give consent?", "No"], ["What is the age of consent?", "The age, set by each state, below which a person cannot legally agree to sex"], ["What is coercion?", "Using pressure, guilt or threats to get a yes"]]],
+      ["Warning signs", [["What is a red flag in a relationship?", "An early warning sign of control or disrespect"], ["What is gaslighting?", "Making someone doubt their own memory or feelings in order to control them"], ["What is love bombing?", "Flooding someone with attention and gifts early on in order to gain control"], ["What is the cycle of abuse?", "Tension builds, harm happens, apologies follow, and then it starts again"]]],
+      ["Abuse and the law", [["What is dating violence?", "Physical, emotional or sexual harm from a dating partner"], ["What is emotional abuse?", "Put-downs, threats and control that wear a person down"], ["What is sexual harassment?", "Unwanted sexual words, pictures or touch"], ["What is sexual assault?", "Any sexual contact without consent"], ["What is stalking?", "Repeated, unwanted following or contact that makes a person afraid"], ["What is grooming?", "An adult building trust with a young person in order to abuse them"], ["What is human trafficking?", "Using force, lies or pressure to make a person work or sell sex"], ["What is a mandated reporter?", "An adult, like a teacher or a doctor, who by law must report signs that a child is being harmed"], ["What is the National Domestic Violence Hotline number?", "1-800-799-7233"]]]
+    ] }
+  ];
+  // HLCDATA_END
+  // which part of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same words on the earlier health unit's deck belong to that unit, not to this class.
+  var HLN_AT = null;
+  function hlnStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== HLC_DECK) return 0;
+    if (!HLN_AT) { HLN_AT = {}; HLC_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { HLN_AT[c[0]] = st.n; }); }); }); }
+    return HLN_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a parent's-choice part never puts a box on the teen's page: it gives the grown-up's page a "Talk it over" line
+  function hlnChoice(n) { return HLC_STAGES.some(function (st) { return st.n === n && st.choice === true; }); }
+  // an open part's kinds of box, in the order they take turns
+  var HLN_VARS = { 1: ["a", "b"], 2: ["a", "b"], 3: ["a", "b"], 4: ["a", "b"], 5: ["a", "b"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b"], 9: ["a", "b"] };
+  // the week's picks: the same week always prints the same page
+  function hlnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function hlnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(hlnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function hlnInt(seed, lo, hi) { return lo + Math.floor(hlnRnd(seed) * (hi - lo + 1)); }
+  function hlnOne(seed, arr) { return arr[Math.floor(hlnRnd(seed) * arr.length)]; }
+  var HLN_INK = "#1e293b";
+  function hlnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2px solid ' + HLN_INK + ';vertical-align:bottom;"></span>'; }
+  // n writing lines that share whatever room the box has (so a page has no gap at the bottom)
+  function hlnLines(n) { var s = "", i; for (i = 0; i < n; i++) s += '<div class="hln-line" style="flex:1 1 22px;min-height:22px;border-bottom:1.5px solid #94a3b8;"></div>'; return s; }
+  function hlnCell(inner, w) { return '      <div class="hln-cell" style="width:' + (w || "100%") + ';flex:1 1 auto;display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:600;line-height:1.35;color:' + HLN_INK + ';">' + inner + '</div>'; }
+  function hlnSay(s) { return '<div style="font-weight:800;">' + s + '</div>'; }
+  function hlnNum(v) { return Number(v).toLocaleString("en-US"); }
+  // minutes after midnight as a clock time: 390 → "6:30 am"
+  function hlnClock(m) { m = ((m % 1440) + 1440) % 1440; var h = Math.floor(m / 60), mm = m % 60; return ((h % 12) || 12) + ":" + (mm < 10 ? "0" : "") + mm + (h < 12 ? " am" : " pm"); }
+  function hlnSpan(m) { var h = Math.floor(m / 60), r = m % 60; return h + " hours" + (r ? " " + r + " minutes" : ""); }
+  // WHAT THE BOXES ARE MADE FROM. Each row is a situation and what a grown-up should look for in the answer.
+  var HLN_TRAPS = [
+    ["I failed one quiz. I am just bad at science.", "One quiz is one day. I can find what I missed and ask for help before the next one."],
+    ["Nobody texted me back. Everyone must be mad at me.", "People get busy. I do not know the reason yet, and I can ask one friend."],
+    ["I forgot my lines in front of everyone. I can never show my face again.", "Most people have forgotten it already. Everyone slips, and I can try again."],
+    ["She got the part and I did not. I will never be good at anything.", "Missing one part says nothing about everything else I do. I can ask what to work on."],
+    ["If I do not get an A, this whole class was a waste.", "A grade is not all or nothing. I still learned a great deal."],
+    ["He did not say hi. He must hate me.", "I cannot read minds. He may not have seen me."]
+  ];
+  var HLN_BLAME = [
+    ["You never listen to me!", "I feel ignored when I am talking and you look at your phone. I need you to hear me out."],
+    ["You always leave me out.", "I feel hurt when plans are made without me. I would like to be asked next time."],
+    ["You are so annoying when you take my stuff.", "I feel frustrated when my things are taken without asking. I need you to ask first."],
+    ["You made us lose the game.", "I feel upset about the loss. I would like us to practice that play together."],
+    ["You are always late. You do not care.", "I feel stressed when I wait a long time. I need a text when you are running late."]
+  ];
+  var HLN_DECIDE = [
+    ["You have a big test tomorrow. A friend invites you to a late movie tonight.", "go and study less · stay home and study · study first and ask to go on Friday"],
+    ["You promised to babysit on Saturday. Then a friend offers you a ticket to a game the same night.", "keep the promise · ask the family early if another day works · find a sitter they trust and ask them first"],
+    ["A teammate offers you an energy drink before practice. You have never had one.", "drink it · say no thanks and drink water · ask a parent or the coach about it first"],
+    ["You have saved 60 dollars. Your friends want you to spend all of it at the mall today.", "spend it all · spend none · set an amount to spend and keep the rest"]
+  ];
+  var HLN_SMART = [
+    ["I want to get in shape.", "I will walk or run for 20 minutes after school on Monday, Wednesday and Friday for the next four weeks."],
+    ["I should sleep more.", "I will be in bed by 10:00 on school nights, with my phone charging in the kitchen, for two weeks."],
+    ["I want to eat better.", "I will eat a fruit or a vegetable with lunch every school day this month."],
+    ["I want to be less stressed.", "I will write my homework in a planner each day and start it by 4:30 for the next three weeks."],
+    ["I want to drink more water.", "I will fill my water bottle before school and finish it twice a day for the next two weeks."]
+  ];
+  var HLN_FOODS = [["apple", "Fruits"], ["brown rice", "Grains"], ["yogurt", "Dairy"], ["black beans", "Protein"], ["spinach", "Vegetables"], ["eggs", "Protein"], ["oatmeal", "Grains"], ["carrots", "Vegetables"], ["cheese", "Dairy"], ["chicken", "Protein"], ["banana", "Fruits"], ["whole wheat bread", "Grains"], ["broccoli", "Vegetables"], ["milk", "Dairy"], ["almonds", "Protein"], ["blueberries", "Fruits"], ["corn tortilla", "Grains"], ["peanut butter", "Protein"], ["sweet potato", "Vegetables"], ["orange", "Fruits"]];
+  var HLN_PACKS = ["Granola bars", "Fruit drink", "Crackers", "Trail mix", "Frozen pizza", "Canned soup", "Breakfast cereal"];
+  var HLN_STRESS = [
+    ["Three tests land in the same week, and you have a game on Thursday.", "the tests and the game in one week", "make a study plan by day, keep bedtime, ask a teacher which test matters most"],
+    ["Your family is moving to a new town next month.", "the move and leaving friends", "talk about it with a parent, plan how to keep in touch, find one thing to look forward to"],
+    ["You have to give a five-minute speech in front of the class tomorrow.", "the speech", "practice out loud tonight, slow breathing before going up, remember the class wants you to do well"],
+    ["You and your best friend have not spoken since an argument on Monday.", "the argument", "cool off, then ask to talk face to face, use an I-message"],
+    ["You said yes to two clubs, a job and a team, and you are tired all the time.", "too many things at once", "list everything, drop or pause one, guard your sleep"]
+  ];
+  var HLN_COPE = [["go for a walk", "H"], ["talk to a friend", "H"], ["write it down", "H"], ["slow breathing", "H"], ["make a to-do list", "H"], ["get to bed on time", "H"], ["listen to music", "H"], ["ask an adult for help", "H"], ["stay up all night scrolling", "U"], ["skip meals", "U"], ["take it out on a sibling", "U"], ["pretend nothing is wrong for weeks", "U"], ["quit the team without talking to anyone", "U"], ["push through on energy drinks", "U"]];
+  var HLN_STYLE = [
+    ["Whatever you want is fine. It does not matter what I think.", "passive"], ["Move. I was here first, and you are in my way.", "aggressive"],
+    ["I would like a turn too. Can I go after you?", "assertive"], ["I guess I can do your part of the project again.", "passive"],
+    ["That is a stupid idea. We are doing it my way.", "aggressive"], ["I see it differently. Here is what I think we should try.", "assertive"],
+    ["I am not okay with that joke. Please stop.", "assertive"], ["Sorry, never mind. It was a silly thing to ask.", "passive"],
+    ["Pick me, or you will regret it.", "aggressive"]
+  ];
+  var HLN_CONFLICT = [
+    ["A friend posted a photo of you that you had asked them not to post.", "Talk in private, not in the comments. Say how I feel with an I-message and ask them to take it down."],
+    ["Your lab partner has done none of the work, and it is due on Friday.", "Say what I see without blame, split the jobs that are left and agree on a time. If nothing changes, tell the teacher."],
+    ["Two of your friends are fighting, and each wants you to take a side.", "Tell both that I care about them and will not pick a side. Offer to help them talk."],
+    ["A teammate keeps making jokes about you in front of the others.", "Tell them plainly to stop. If it goes on it is harassment, and the coach should know."],
+    ["Your brother or sister keeps borrowing your things without asking.", "Pick a calm time, use an I-message and agree on a rule: ask first."]
+  ];
+  var HLN_ORDER = [
+    ["Hands-only CPR for an adult who has collapsed", ["Check that the place is safe, then tap the person and shout.", "Call 9-1-1, or send someone, and ask for an AED.", "Put the heel of one hand on the center of the chest and the other hand on top.", "Push hard and fast: at least 2 inches deep, 100 to 120 times a minute.", "Keep going until help or an AED arrives."]],
+    ["An adult who is choking and cannot cough or talk", ["Ask: are you choking? No sound means act now.", "Have someone call 9-1-1.", "Give 5 back blows between the shoulder blades.", "Give 5 abdominal thrusts just above the navel.", "Repeat the blows and thrusts until the object comes out."]],
+    ["A small burn from a hot pan", ["Move away from the heat.", "Hold the burn under cool running water for at least 10 minutes.", "Take off rings or anything tight near it before it swells.", "Cover it loosely with a clean, dry dressing.", "Get medical help if it blisters over a large area."]],
+    ["A deep cut that is bleeding hard", ["Call 9-1-1, or send someone to call.", "Press firmly on the wound with a clean cloth.", "If blood soaks through, add more cloth on top and keep pressing.", "Hold the pressure until help arrives."]]
+  ];
+  var HLN_EMERG = [
+    ["At a cookout your uncle\u2019s face droops on one side and his words come out slurred.", "It may be a stroke (FAST). Call 9-1-1 right away and note the time it began."],
+    ["A friend is stung by a bee. Her lips swell and she has trouble breathing.", "It may be anaphylaxis. Call 9-1-1 and help her use her epinephrine auto-injector if she has one."],
+    ["Your little brother swallowed pills from a bottle on the counter. He seems fine.", "Call Poison Control, 1-800-222-1222, right away with the bottle in hand. Call 9-1-1 if he passes out or cannot breathe well."],
+    ["On a hot day at practice a teammate stops sweating, seems confused and has hot, red skin.", "It may be heat stroke. Call 9-1-1, move them into shade and cool them with water or ice packs."],
+    ["The driver of the car you are riding in keeps reading texts.", "Ask them to stop and offer to read or answer for them. Tell a parent if it keeps happening."],
+    ["A man at the gym collapses and is not breathing.", "Have someone call 9-1-1 and bring the AED, and start hands-only CPR."]
+  ];
+  var HLN_ILL = [["strep throat", "yes", "yes: bacteria cause it"], ["the flu", "yes", "no: a virus causes it"], ["type 2 diabetes", "no", "no"], ["a cold", "yes", "no: a virus causes it"], ["asthma", "no", "no"], ["heart disease", "no", "no"], ["athlete\u2019s foot", "yes", "no: a fungus causes it"], ["chickenpox", "yes", "no: a virus causes it"], ["skin cancer", "no", "no"], ["whooping cough", "yes", "yes: bacteria cause it"]];
+  var HLN_RISK = [
+    ["Mr. Lee is 45. His father had a heart attack. He sits at a desk all day, salts most of his food and walks the dog every evening.", "his age and his family history", "sitting all day and the salt", "the evening walks"],
+    ["Dana is 16. She skips breakfast, drinks two sodas a day, plays soccer three days a week and sleeps six hours a night.", "nothing here", "breakfast, the sodas and her sleep", "soccer three days a week"],
+    ["Mrs. Ortiz is 60. She has high blood pressure, takes her medicine every day, has never smoked and rarely exercises.", "her age", "how little she exercises", "taking her medicine and never smoking"],
+    ["Sam is 15. He wears no sunscreen at the pool, washes his hands before meals and shares water bottles with teammates.", "nothing here", "no sunscreen and sharing bottles", "washing his hands"]
+  ];
+  // one short how-to line for a kind of box (part.kind), under the box's title. A how-to is practiced here, never a drill card.
+  var HLN_HOW = {
+    "1.a": ["How to: ask what the facts are, and what you would say to a friend who had the same thought."],
+    "1.b": ["How to: I feel (the feeling) when (what happened). I need (what would help). No blame, no always, no never."],
+    "2.a": ["How to: state the problem, list the choices, weigh what could happen, think about your values, decide and act, then look back."],
+    "2.b": ["How to: make it Specific, Measurable, Achievable, Relevant and Time-bound. Say what, how much, and by when."],
+    "3.a": ["How to: every number on a label is for ONE serving. Multiply by the servings you really eat. 4 grams of sugar is about 1 teaspoon."],
+    "3.b": ["Remember: half the plate is fruits and vegetables. Beans, eggs and nuts count as protein."],
+    "4.a": ["How to: maximum heart rate is about 220 minus your age. The zone runs from half of that to 85 percent of it. Count a pulse for 15 seconds and multiply by 4."],
+    "4.b": ["How to: count back from the time you must get up. A teen needs 8 to 10 hours."],
+    "5.a": ["How to: name the stressor first. Then pick what you can do today, and what can wait."],
+    "5.b": ["Remember: a healthy coping skill helps now and does no harm later."],
+    "6.a": ["Remember: passive gives in, aggressive pushes, assertive says what you need with respect."],
+    "6.b": ["How to: cool off first, talk in private, use an I-message, listen, and look for a fix both can accept."],
+    "7.a": ["Remember: Check, Call, Care. Make sure the place is safe before you step in."],
+    "7.b": ["Remember: when a life may be in danger, call 9-1-1 first. Acting fast matters more than being sure."],
+    "8.a": ["Remember: an antibiotic works only on bacteria. It does nothing for a cold or the flu."],
+    "8.b": ["How to: sort each thing: what a person cannot change (age, family history) and what a person can (habits)."],
+    "9.a": ["How to: read the whole label first. Never take more than it says in 24 hours, even when the pain is still there."],
+    "9.b": ["How to: a copay is a set amount for a visit. A deductible is what you pay in a year before the insurance starts paying."]
+  };
+  function hlnHow(stage, v, seed) { var h = HLN_HOW[stage + "." + v]; return h ? h[Math.abs(seed) % h.length] : ""; }
+  // ONE BOX of the page: the class's part + which of its kinds + the week's seed → { stage, v, concept, label, how, cells (html),
+  // ans (the grown-up's lines, one answer each) }. THE DOOR for a missed question coming back as a new one of the same kind:
+  // hlnBox(stage, v, any new seed) is a fresh box of the very same concept (its name is in .concept and on the box as
+  // data-hln). Nothing here keeps what was missed: that system is being designed for every grade at once and is not built here.
+  function hlnBox(stage, v, seed) {
+    var cells = [], ans = [], label = "", i, p, q, k, n;
+    var st0 = HLC_STAGES.filter(function (z) { return z.n === stage; })[0];
+    if (stage === 1 && v === "a") { label = "each thought twists the facts. Write a truer thought under it.";
+      hlnShuf(seed, HLN_TRAPS).slice(0, 3).forEach(function (t) { cells.push(hlnCell(hlnSay("\u201c" + t[0] + "\u201d") + hlnLines(2))); ans.push("\u201c" + t[0] + "\u201d Sample: " + t[1]); }); }
+    else if (stage === 1) { label = "turn each blaming sentence into an I-message.";
+      hlnShuf(seed, HLN_BLAME).slice(0, 3).forEach(function (t) { cells.push(hlnCell(hlnSay("\u201c" + t[0] + "\u201d") + hlnLines(2))); ans.push("\u201c" + t[0] + "\u201d Sample: " + t[1]); }); }
+    else if (stage === 2 && v === "a") { label = "what would you do? Work through the steps of a good decision.";
+      p = hlnOne(seed, HLN_DECIDE); cells.push(hlnCell(hlnSay(p[0])));
+      ["The problem, in my own words:", "Three choices I have:", "What could happen with each, good and bad:", "The choice that fits my values, and why:", "How I will know later that it was a good choice:"].forEach(function (t, j) { cells.push(hlnCell('<div>' + (j + 1) + '. ' + t + '</div>' + hlnLines(j === 1 || j === 2 ? 2 : 1))); });
+      ans.push(p[0] + " Choices might be: " + p[1] + "."); ans.push("Look for three real choices, a good and a bad result for each, and a decision that matches the reasons given."); }
+    else if (stage === 2) { label = "each goal is too loose. Write it again as a SMART goal.";
+      hlnShuf(seed, HLN_SMART).slice(0, 3).forEach(function (t) { cells.push(hlnCell(hlnSay("\u201c" + t[0] + "\u201d") + hlnLines(2))); ans.push("\u201c" + t[0] + "\u201d Sample: " + t[1]); }); }
+    else if (stage === 3 && v === "a") { label = "read the food label, then answer.";
+      n = hlnInt(seed + 1, 2, 4); var cal = hlnOne(seed + 2, [110, 140, 150, 180, 200, 230, 250]), sug = hlnOne(seed + 3, [8, 12, 16, 20, 24]), sod = hlnOne(seed + 4, [3, 4, 5, 12, 15, 20, 22, 28]), fib = hlnOne(seed + 5, [2, 4, 5, 11, 14, 20, 25]), pack = hlnOne(seed + 6, HLN_PACKS);
+      var lv = function (x) { return x <= 5 ? "low (5 or less)" : x >= 20 ? "high (20 or more)" : "in between"; };
+      var row = function (a, b) { return '<tr><td style="border-top:1.5px solid ' + HLN_INK + ';padding:2px 8px;">' + a + '</td><td style="border-top:1.5px solid ' + HLN_INK + ';padding:2px 8px;text-align:right;font-weight:800;">' + b + '</td></tr>'; };
+      cells.push(hlnCell('<table class="hln-label" style="width:100%;border:2.5px solid ' + HLN_INK + ';border-collapse:collapse;font-size:13px;background:#fff;"><tr><td colspan="2" style="padding:3px 8px;font-size:15px;font-weight:800;">' + pack + ': Nutrition Facts</td></tr>' +
+        row("Servings in the package", n) + row("Calories in one serving", cal) + row("Added sugars", sug + " g") + row("Sodium", sod + " percent Daily Value") + row("Fiber", fib + " percent Daily Value") + '</table>', "50%"));
+      cells.push(hlnCell('<div>1. Calories if you eat the whole package: ' + hlnBlank(70) + '</div><div>2. Teaspoons of added sugar in one serving: ' + hlnBlank(50) + '</div><div>3. Is the sodium low, high or in between? ' + hlnBlank(90) + '</div><div>4. Is the fiber low, high or in between? ' + hlnBlank(90) + '</div><div>5. Would you eat this every day? Why?</div>' + hlnLines(2), "46%"));
+      ans.push("Whole package: " + n + " \u00d7 " + cal + " = " + hlnNum(n * cal) + " calories"); ans.push("Added sugar: " + sug + " \u00f7 4 = " + (sug / 4) + " teaspoons in one serving");
+      ans.push("Sodium, " + sod + " percent: " + lv(sod)); ans.push("Fiber, " + fib + " percent: " + lv(fib)); ans.push("Every day? Any answer that uses the label\u2019s numbers."); }
+    else if (stage === 3) { label = "write the food group of each food: Fruits, Vegetables, Grains, Protein or Dairy. Then plan a lunch.";
+      hlnShuf(seed, HLN_FOODS).slice(0, 8).forEach(function (t) { cells.push(hlnCell('<div>' + t[0] + ' ' + hlnBlank(110) + '</div>', "46%")); ans.push(t[0] + ": " + t[1]); });
+      cells.push(hlnCell('<div>A lunch with at least four of the five groups:</div>' + hlnLines(2))); ans.push("The lunch: count the groups. Four or more, with a fruit or a vegetable, is the goal."); }
+    else if (stage === 4 && v === "a") { label = "work out each target heart rate zone. Then check the pulse.";
+      hlnShuf(seed, [14, 15, 16, 17, 18, 40, 50]).slice(0, 2).forEach(function (age, j) { var mx = 220 - age, lo = Math.round(mx * 0.5), hi = Math.round(mx * 0.85), c = hlnInt(seed + j * 7 + age, 22, 46), bpm = c * 4, inz = bpm >= lo && bpm <= hi;
+        cells.push(hlnCell(hlnSay("Age " + age) + '<div>Maximum heart rate: ' + hlnBlank(60) + ' &nbsp; Zone: from ' + hlnBlank(50) + ' to ' + hlnBlank(50) + ' beats a minute</div><div>After a jog, ' + c + ' beats were counted in 15 seconds. That is ' + hlnBlank(50) + ' beats a minute. In the zone? ' + hlnBlank(50) + '</div>' + hlnLines(1)));
+        ans.push("Age " + age + ": maximum " + mx + "; zone " + lo + " to " + hi + "; pulse 4 \u00d7 " + c + " = " + bpm + " beats a minute, " + (inz ? "in the zone" : bpm < lo ? "below the zone" : "above the zone")); });
+      cells.push(hlnCell('<div>My own resting pulse, counted for 15 seconds and multiplied by 4: ' + hlnBlank(60) + '</div>')); ans.push("Their own resting pulse: most teens are between 60 and 100 beats a minute."); }
+    else if (stage === 4) { label = "sleep and a plan. Work out the times, then write a FITT plan of your own.";
+      var wake = hlnOne(seed + 1, [360, 375, 390, 405, 420]), need = hlnOne(seed + 2, [8, 9, 10]), bed = hlnOne(seed + 3, [1350, 1380, 1410, 1440]), up = hlnOne(seed + 4, [345, 360, 390, 420]), slept = up + 1440 - bed;
+      cells.push(hlnCell('<div>1. You must get up at ' + hlnClock(wake) + ' and you need ' + need + ' hours of sleep. Be asleep by: ' + hlnBlank(80) + '</div>')); ans.push("Up at " + hlnClock(wake) + " with " + need + " hours: asleep by " + hlnClock(wake - need * 60));
+      cells.push(hlnCell('<div>2. Asleep at ' + hlnClock(bed) + ', up at ' + hlnClock(up) + '. How long is that? ' + hlnBlank(120) + ' Is it enough for a teen? ' + hlnBlank(50) + '</div>')); ans.push("Asleep " + hlnClock(bed) + " to " + hlnClock(up) + ": " + hlnSpan(slept) + ", " + (slept >= 480 ? "enough (8 to 10 hours)" : "not enough (a teen needs 8 to 10 hours)"));
+      cells.push(hlnCell('<div>3. My FITT plan for this week. How often: ' + hlnBlank(90) + ' How hard: ' + hlnBlank(90) + '</div><div>How long each time: ' + hlnBlank(90) + ' What kind: ' + hlnBlank(120) + '</div>' + hlnLines(1))); ans.push("The FITT plan names how often, how hard, how long and what kind. Sample: 4 days, hard enough to breathe fast, 30 minutes, cycling."); }
+    else if (stage === 5 && v === "a") { label = "what would you do? Name the stressor, then plan.";
+      hlnShuf(seed, HLN_STRESS).slice(0, 2).forEach(function (t) { cells.push(hlnCell(hlnSay(t[0]) + '<div>The stressor: ' + hlnBlank(220) + '</div><div>What my body might do:</div>' + hlnLines(1) + '<div>Two healthy things I could do:</div>' + hlnLines(2)));
+        ans.push(t[0] + " Stressor: " + t[1] + ". Could do: " + t[2] + "."); });
+      ans.push("The body: any of a fast heart, tight muscles, an upset stomach, headaches or trouble sleeping."); }
+    else if (stage === 5) { label = "write H for a healthy way to cope and U for an unhealthy one. Then name your own.";
+      hlnShuf(seed, HLN_COPE).slice(0, 8).forEach(function (t) { cells.push(hlnCell('<div>' + hlnBlank(34) + ' ' + t[0] + '</div>', "46%")); ans.push(t[0] + ": " + (t[1] === "H" ? "healthy" : "unhealthy")); });
+      cells.push(hlnCell('<div>The three coping skills that work best for me:</div>' + hlnLines(2))); ans.push("Their own three: any that help now and do no harm later."); }
+    else if (stage === 6 && v === "a") { label = "passive, aggressive or assertive? Write which. Then fix one.";
+      q = hlnShuf(seed, HLN_STYLE).slice(0, 4); q.forEach(function (t) { cells.push(hlnCell('<div>\u201c' + t[0] + '\u201d ' + hlnBlank(110) + '</div>')); ans.push("\u201c" + t[0] + "\u201d " + t[1]); });
+      cells.push(hlnCell('<div>Pick one that is not assertive and write it the assertive way:</div>' + hlnLines(2))); ans.push("The rewrite: it says what the speaker needs, clearly, with no put-down."); }
+    else if (stage === 6) { label = "what would you do? Write what you would say and do.";
+      hlnShuf(seed, HLN_CONFLICT).slice(0, 3).forEach(function (t) { cells.push(hlnCell(hlnSay(t[0]) + hlnLines(2))); ans.push(t[0] + " Sample: " + t[1]); }); }
+    else if (stage === 7 && v === "a") { label = "the steps are mixed up. Number them in the right order.";
+      hlnShuf(seed, HLN_ORDER).slice(0, 2).forEach(function (t, j) { var idx = hlnShuf(seed + 5 + j, t[1].map(function (x, z) { return z; })); if (idx.every(function (x, z) { return x === z; })) idx.push(idx.shift());
+        cells.push(hlnCell(hlnSay(t[0]) + idx.map(function (z, a) { return '<div>' + hlnBlank(26) + ' ' + "ABCDE".charAt(a) + '. ' + t[1][z] + '</div>'; }).join("")));
+        ans.push(t[0] + ": " + t[1].map(function (x, z) { return "ABCDE".charAt(idx.indexOf(z)); }).join(", ")); }); }
+    else if (stage === 7) { label = "what would you do? Write your first two steps.";
+      hlnShuf(seed, HLN_EMERG).slice(0, 3).forEach(function (t) { cells.push(hlnCell(hlnSay(t[0]) + hlnLines(2))); ans.push(t[0] + " " + t[1]); }); }
+    else if (stage === 8 && v === "a") { label = "for each illness write yes or no: can you catch it from a person? Would an antibiotic help?";
+      cells.push(hlnCell('<div style="display:flex;font-weight:800;"><span style="flex:1;"></span><span style="width:120px;text-align:center;">catching?</span><span style="width:120px;text-align:center;">antibiotic?</span></div>'));
+      hlnShuf(seed, HLN_ILL).slice(0, 6).forEach(function (t) { cells.push(hlnCell('<div style="display:flex;align-items:flex-end;"><span style="flex:1;">' + t[0] + '</span><span style="width:120px;text-align:center;">' + hlnBlank(70) + '</span><span style="width:120px;text-align:center;">' + hlnBlank(70) + '</span></div>')); ans.push(t[0] + ": catching " + t[1] + "; antibiotic " + t[2]); }); }
+    else if (stage === 8) { label = "read about each person. Sort what raises or lowers their risk.";
+      hlnShuf(seed, HLN_RISK).slice(0, 2).forEach(function (t) { cells.push(hlnCell(hlnSay(t[0]) + '<div>Cannot be changed: ' + hlnBlank(260) + '</div><div>Can be changed:</div>' + hlnLines(1) + '<div>Already helping:</div>' + hlnLines(1) + '<div>One change I would suggest first, and why:</div>' + hlnLines(1)));
+        ans.push(t[0].split(" is ")[0] + ": cannot change " + t[1] + "; can change " + t[2] + "; already helping " + t[3] + "."); }); }
+    else if (stage === 9 && v === "a") { label = "read the medicine label, then answer.";
+      var mg = hlnOne(seed + 1, [200, 325, 500]), tabs = hlnInt(seed + 2, 1, 2), every = hlnOne(seed + 3, [4, 6, 8]), most = tabs * (24 / every), took = hlnOne(seed + 4, [420, 510, 555, 765]), bottle = hlnOne(seed + 5, [24, 50, 100]);
+      cells.push(hlnCell('<div class="hln-label" style="border:2.5px solid ' + HLN_INK + ';padding:6px 10px;font-size:13px;background:#fff;"><div style="font-size:15px;font-weight:800;">Pain reliever, ' + mg + ' mg tablets</div><div>Take ' + tabs + (tabs === 1 ? " tablet" : " tablets") + ' every ' + every + ' hours while the pain lasts.</div><div>Do not take more than ' + most + ' tablets in 24 hours.</div><div>' + bottle + ' tablets</div></div>', "40%"));
+      cells.push(hlnCell('<div>1. A dose was taken at ' + hlnClock(took) + '. The earliest time for the next one: ' + hlnBlank(80) + '</div><div>2. The most medicine allowed in 24 hours, in mg: ' + hlnBlank(80) + '</div><div>3. At the most allowed each day, how many full days does the bottle last? ' + hlnBlank(50) + '</div><div>4. The pain is still there an hour after a dose. What do you do?</div>' + hlnLines(2), "56%"));
+      ans.push("Next dose: " + hlnClock(took) + " + " + every + " hours = " + hlnClock(took + every * 60)); ans.push("Most in 24 hours: " + most + " \u00d7 " + mg + " = " + hlnNum(most * mg) + " mg");
+      ans.push("The bottle: " + bottle + " \u00f7 " + most + " = " + Math.floor(bottle / most) + " full days"); ans.push("Still hurting: wait for the next dose time and never take extra. Ask a parent, a pharmacist or a doctor."); }
+    else { label = "paying for care. Work out what the family pays.";
+      var prem = hlnOne(seed + 1, [85, 120, 150, 210]), copay = hlnOne(seed + 2, [20, 25, 30, 40]), bill = hlnOne(seed + 3, [140, 165, 190, 220]), xray = hlnOne(seed + 4, [180, 240, 300, 420]), ded = hlnOne(seed + 5, [500, 1000]), paid = hlnOne(seed + 6, [0, 200, 350, 450]), left = ded - paid, pays = Math.min(xray, left);
+      cells.push(hlnCell('<div>1. The premium is ' + prem + ' dollars a month. In a year that is ' + hlnBlank(80) + ' dollars.</div>')); ans.push("Premium: 12 \u00d7 " + prem + " = " + hlnNum(12 * prem) + " dollars a year");
+      cells.push(hlnCell('<div>2. A checkup has a copay of ' + copay + ' dollars. The full bill was ' + bill + ' dollars. The family pays ' + hlnBlank(60) + ' dollars.</div>')); ans.push("Checkup: the copay, " + copay + " dollars (the plan pays the other " + (bill - copay) + ")");
+      cells.push(hlnCell('<div>3. An X-ray costs ' + xray + ' dollars. The deductible is ' + hlnNum(ded) + ' dollars, and ' + paid + ' dollars of it has been paid this year. The family pays ' + hlnBlank(60) + ' dollars of the X-ray.</div>')); ans.push("X-ray: " + hlnNum(ded) + " \u2212 " + paid + " = " + hlnNum(left) + " dollars of the deductible are left, so the family pays " + pays + " dollars" + (pays < xray ? " and the plan starts paying" : ""));
+      cells.push(hlnCell('<div>4. Why would a family choose a plan with a higher premium and a lower deductible?</div>' + hlnLines(2))); ans.push("Higher premium, lower deductible: it costs more each month, and less when someone needs a lot of care."); }
+    return { stage: stage, v: v, concept: "health.s" + stage + "." + v, label: "\ud83e\ude7a " + (st0 ? st0.label.replace(/^Catch-up: m/, "M") : "Health") + " \u2014 " + label, how: hlnHow(stage, v, seed), cells: cells, ans: ans };
+  }
+  // for a parent's-choice part a parent said yes to: questions for the grown-up to talk over, never on the teen's page
+  var HLN_TALK = {
+    10: ["What would you say if a friend offered you a vape and said it is only flavored water?", "What is our family\u2019s plan if you ever need a ride home and the driver has been drinking?", "Why is a pill from a friend more dangerous now than it was years ago?"],
+    11: ["Who are three adults you would go to if you, or a friend, were in a dark place?", "What would you do if a friend told you about thoughts of suicide and asked you to keep it secret?", "What have you seen online about food and bodies that is not true?"],
+    12: ["What does our family believe about these things, and why?", "Which questions about your body or about growing up would you like a straight answer to?", "Where does good information come from, and where does it not?"],
+    13: ["What does respect look like in a dating relationship? What would be a red flag?", "What would you do if a friend\u2019s boyfriend or girlfriend checked their phone and chose their friends?", "How would you say no and leave if someone pressured you?"]
+  };
+  // this week's boxes: up to three, only from the open parts the teen holds a card of: two kinds of box from the part being
+  // learned (the newest one), then one box that looks back at an earlier part, each in its turn by week. No card of an open
+  // part of the class → null, no page.
+  function hlnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {}, side = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = hlnStage(it.subject, it.prompt); if (!s) return; if (hlnChoice(s)) { side[s] = 1; return; } if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = HLN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = HLN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    var talk = []; Object.keys(side).map(Number).sort(function (a, b2) { return a - b2; }).forEach(function (s) { var T = HLN_TALK[s] || []; if (T.length) talk.push(T[n % T.length]); });
+    return { top: top, held: held, learn: learn, talk: talk, boxes: picks.map(function (p, i) { return hlnBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function hlnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="hln-box" data-hln="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="hln-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + HLN_INK + ';margin-bottom:8px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:stretch;align-content:stretch;row-gap:6px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function hlnLbPage(o, w) {
+    return lbPage("Health — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Health", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + hlnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Health", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own, then the week's Talk it over lines
+  function hlnLbGuide(w) {
+    var rows = [["\ud83e\ude7a", "Health \u2014 what-would-you-do questions and how-to practice, only from the parts of the class that have cards in the drills (Units \u25b8 Health). The drill cards hold the words and facts; this page is where they are used. Many answers are samples: look for the same idea in their own words. Box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    w.talk.forEach(function (t) { rows.push(["", "<b>Talk it over</b> \u00b7 " + t]); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the next line is the same in every class block; the first one to run
+  // makes the list): its weekly page. One line in the 📚 library notebook reads this, marked for the classes, so this class
+  // changes no shared line.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Health", week: function (c, wn) { return hlnWeek(c, wn); }, page: function (o, w) { return hlnLbPage(o, w); }, guide: function (w) { return hlnLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Health"] = "🩺";   // its picture on the day menu
+  // NB_HLTHCLASS_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
