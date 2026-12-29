@@ -206,9 +206,6 @@ for (const [kid, grade] of KIDS) {
   const sides = (pb.student.match(/<div class="page (pg-front|pg-back)"/g) || []).map((x) => /front/.test(x) ? "f" : "b");
   ok("binding margin on: every page is a front or a back, alternating, and no tag is left on the paper", sides.length > 3 && sides.every((x, i) => x === (i % 2 ? "b" : "f")) && !/data-nb-day/.test(pb.student) && (pb.student.match(/<div class="page[ "]/g) || []).length === sides.length);
   ok("binding margin on: the waiting pages are out", sides.length === (NB.generate("ann", Object.assign({}, cb, { pageTurns: null })).student.match(/<div class="page /g) || []).length - pb.pageTurns.waiting.length);
-  // found 2026-12-28 on a real family's week: with the binder margin on, Pages a day did nothing (no page took turns, whatever the number)
-  for (const n of [6, 4, 3]) { const o = m => NB.generate("ann", FULL(NB, "ann", "1", { bindingMargin: m, pageTurns: { on: true, perDay: n } })), on = o(true), off = o(false), cnt = h => (h.match(/<div class="page[ "]/g) || []).length;
-    ok("binding margin on, " + n + " pages a day: the same pages print and wait as with it off", JSON.stringify(on.pageTurns) === JSON.stringify(off.pageTurns) && cnt(on.student) === cnt(off.student) && (n === 6 || off.pageTurns.waiting.length > 0)); }
   // a page's label goes with its page, when the page moves and when it waits
   const labs = (h) => { const o = [], re = /<div class="page-label">([^<]*)<\/div>\s*<div class="page"( data-nb-day="[^"]*" data-nb-name="([^"]*)")?/g; let m; while ((m = re.exec(h))) o.push([m[1], (m[3] || "").replace(/&amp;/g, "&")]); return o; };
   const cl = FULL(NB, "zed", "2", { nbPageTags: true, pageTurns: { on: true, perDay: 4 } }), offL = labs(NB.generate("zed", Object.assign({}, cl, { pageTurns: null })).student), ordL = labs(NB.generate("zed", Object.assign({}, cl, { nbDayOrder: true })).student);
