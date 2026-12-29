@@ -10,6 +10,7 @@
 //   8. any order, any year: two teens, different classes, and a teen with none
 //   9. ladders: 9th to 12th grade start on the top level each ladder has
 //  10. nothing else changes: every other notebook byte for byte, with and without the block
+//  11. her two fixes of 2026-12-29: the word page asks a teen to write, a class page with no look ends in room to work
 // Names in here are made up.
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -216,6 +217,20 @@ const KEYS = ["algebra1_a", "geometry_start", "vocabulary", "civics_econ", "worl
     const NB2 = load(SRC, { nine: "libhs" }); NB2.generate("nine", hsCtx("nine", "9th Grade", { pageTurns: { on: true, perDay: 2 } }));
     const k = ["sam", "7th Grade"], t2 = { on: true, perDay: 2 };
     ok(both(NB2.generate("sam", ctxFor("sam", "7th Grade", { notebookType: "lib78", masteryItems: ITEMS, pageTurns: t2 }))) === both(OLD.generate("sam", ctxFor("sam", "7th Grade", { masteryItems: ITEMS, pageTurns: t2 }))), "a 7th–8th notebook built right after a teen's is still byte for byte the same"); }
+
+  console.log("\n11. a teen's word page asks for writing, and a class page with no look ends in room to work");
+  { const wm = page(WEEK, "Word meanings"), t = text(wm), cnt = (h, x) => String(h).split(x).length - 1;
+    ok(wm && !/Draw a picture|🖍️|border:2px dashed/.test(wm) && /Write three or four sentences about something real/.test(t) && /Which other word from this week is closest to/.test(t) && cnt(wm, 'class="hsn-lines"') === 2, "the word page's last box asks a teen to write with the word and to compare it with another, on lines; no drawing", t.slice(-400));
+    ok(!/>Drawing</.test(WEEK.parent) && /Writing<\/span><span>No one right answer\. Ask to hear it read aloud/.test(WEEK.parent), "the grown-up's line for that box says writing");
+    const o7 = OLD.generate("sam", ctxFor("sam", "7th Grade", { masteryItems: ITEMS })), n7 = NB.generate("sam", ctxFor("sam", "7th Grade", { notebookType: "lib78", masteryItems: ITEMS }));
+    ok(/Draw a picture|🖍️/.test(page(n7, "Word meanings")) && page(n7, "Word meanings") === page(o7, "Word meanings") && !/class="trm"/.test(n7.student), "a 7th grader's word page keeps its drawing box, and a 7th–8th notebook with no look gets no room added");
+    const rooms = names(WEEK).filter((n) => /class="trm"/.test(page(WEEK, n)));
+    ok(rooms.length >= 1 && rooms.every((n) => ["My week", "My classes", "Daily page", "End of week", "Notes"].indexOf(n) < 0 && cnt(page(WEEK, n), 'class="trm"') === 1 && /Work space|If you have time/.test(text(page(WEEK, n))) && /justify-content:flex-start/.test(page(WEEK, n))), "with no look picked, a class page whose boxes left the sheet half empty keeps them together and ends in room to work (once)", rooms);
+    ok(rooms.every((n) => { const a = page(WEEK, n), b = page(OLD.generate("nine", hsCtx("nine", "9th Grade")), n); return !b || text(a).indexOf(text(b).replace(/\s+/g, " ").slice(60, 400)) >= 0 || text(a).length > text(b).length; }), "nothing on those pages is left out");
+    const D = { design: "planner", fav: "nature", look: "teen", art: "" }, look = NB.generate("nine", hsCtx("nine", "9th Grade", { nbDesign: D }));
+    const lp = look.student.split(/<div class="page(?=[ "])/).slice(1), lpage = (n) => lp.filter((p) => nameOf(p) === n)[0] || "";   // a look adds its own class names to a page
+    ok(/class="page[^"]* trd /.test(look.student) && lp.every((p) => cnt(p, 'class="trm"') <= 1) && rooms.every((n) => cnt(lpage(n), 'class="trm"') === 1), "a notebook that wears a look is left to the look: one room on a page, never two", lp.filter((p) => cnt(p, 'class="trm"') > 1).map(nameOf));
+    ok(!/Draw a picture|🖍️/.test(lpage("Word meanings")) && /Write three or four sentences/.test(text(lpage("Word meanings"))), "the writing box is there in a look too"); }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);

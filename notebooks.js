@@ -33468,6 +33468,53 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var h = hsnWeek0(o); if (!HSN_CUR || !h) return h;
       return h + "\n\n\n" + nbTag(HSN_CUR.ctx, hsnClassesPage(o, HSN_CUR.S, HSN_CUR.ctx), (o.days && o.days[0]) || "monday", "My classes");
     };
+    // ✍️ the word page asks a teen to write, not to draw (Adrienne 2026-12-29, of the first pictures, asked whether to fix "the vocabulary
+    // drawing that feels too young": "Yes, fix those two"). The page is the one a 7th or 8th grader gets; only its last box changes, and
+    // only in this notebook: the same word, used in a few sentences of the teen's own, on lines. The grown-up's line changes with it.
+    var hsnWrite = function (html) {
+      return html.replace(/(<div class="vc-draw"[^>]*>\s*<div style="[^"]*">)[\s\S]*?(<b[^>]*>[^<]*<\/b>)[\s\S]*?<\/div>\s*<div style="flex:1 1 auto;min-height:0;border:2px dashed[^"]*"><\/div>/, function (m, open, word) {
+        var ln = function (n) { var o = ""; for (var i = 0; i < n; i++) o += '<div style="flex:0 0 31px;border-bottom:1.5px solid #9aa3b2;box-sizing:border-box;"></div>'; return o; }, head = (/^[\s\S]*<div style="([^"]*)">$/.exec(open) || ["", ""])[1];
+        return open + "✍️ Write three or four sentences about something real (a class, the news, your own week) that use " + word + " the way a writer would. Then read them to someone.</div>\n" +
+          '    <div class="hsn-lines" style="flex:0 0 auto;display:flex;flex-direction:column;">' + ln(8) + "</div>\n" +
+          '    <div style="' + head + 'margin-top:10px;">🔎 Which other word from this week is closest to ' + word + "? Write how the two are different.</div>\n" +
+          '    <div class="hsn-lines" style="flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ln(26) + "</div>";
+      });
+    };
+    // 📐 no look picked: a class page keeps its boxes together and the rest of the sheet becomes room to work (Adrienne 2026-12-29, same
+    // answer, of "the empty gaps on the class page"). The four teen looks already end a page that way (Work space, If you have time);
+    // a teen's notebook with no look now ends its class pages with the same room, drawn by the same code, in the plain page's own
+    // green. A notebook that wears a look is left to the look. Nothing on the page is moved out, changed or left out.
+    var hsnRoomD = function () {
+      var C = HSN_CUR; if (!C || C.d !== undefined) return C && C.d;
+      C.d = null;
+      try {
+        var c = C.ctx || {}, kid = c.nbKid || c.kid || "";
+        if (typeof trlDesign !== "function" || typeof trlFill !== "function" || trlDesign(kid, c)) return null;   // a look is on: it fills its own pages
+        var d = trlDesign(kid, Object.assign({}, c, { nbDesign: { design: "planner", fav: "nature", look: "teen", art: "" } }));
+        if (d) { d.fav = Object.assign({}, d.fav, { art: "plain" }); C.d = d; }
+      } catch (e) { C.d = null; }
+      return C.d;
+    };
+    var hsnRoom = function (html, name) {
+      var d = hsnRoomD(); if (!d) return html;
+      try {
+        return html.split('<div class="page"').map(function (seg, n) {
+          if (!n) return seg;
+          var h = '<div class="page"' + seg, i = h.indexOf(">") + 1, k, hd = 0, b0 = -1, b1 = -1;
+          for (k = 0; k < 4 && b0 < 0; k++) {   // past the header and the thin bar under it, as a look finds them
+            var g = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)); if (!g) return seg;
+            var s = i + g[1].length, e = trlEndOf(h, s); if (e < 0) return seg;
+            var st = (/style="([^"]*)"/.exec(g[2]) || ["", ""])[1], tall = /(?:^|;)\s*height:\s*([\d.]+)px/.exec(st);
+            if (tall && +tall[1] <= 12) { i = e; continue; }
+            if (!hd) { if (/background:\s*(#|var|linear|rgb)/.test(st) && /padding:/.test(st) && !/flex:\s*1/.test(st)) { hd = 1; i = e; continue; } return seg; }
+            b0 = s; b1 = e;
+          }
+          if (b0 < 0) return seg;
+          var foot = !/^\s*<\/div>/.test(h.slice(b1, b1 + 60)), body = h.slice(b0, b1), fill = trlFill(body, d, name, foot);
+          return fill === body ? seg : (h.slice(0, b0) + fill + h.slice(b1)).slice('<div class="page"'.length);
+        }).join('<div class="page"');
+      } catch (e) { return html; }
+    };
     // a class's page says whose it is, on the small line at its top
     var hsnTag0 = nbTag;
     nbTag = function (ctx, html, day, name) {
@@ -33477,6 +33524,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         html = html.split('<div class="page"').map(function (seg, i) {   // one page at a time: the first small line of its header
           return i ? seg.replace(/(letter-spacing:0\.2em;text-transform:uppercase;[^"]*">)([^<]*)</, function (m, pre, t) { return t.indexOf(add) >= 0 ? m : pre + t + " · " + add + "<"; }) : seg;
         }).join('<div class="page"');
+      }
+      if (HSN_CUR && typeof html === "string" && typeof name === "string") {
+        if (name === "Word meanings") html = hsnWrite(html);
+        if (who && who.length) html = hsnRoom(html, name);
       }
       return hsnTag0(ctx, html, day, name);
     };
@@ -33507,7 +33558,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     generate = function (kid, ctx) {
       if (!ctx || ctx._hsn || !hsnIs(kid, ctx)) return hsnGenerate0(kid, ctx);
       var c = hsnCtx(ctx), courses = hsnCourses(c), M = hsnMap(Object.assign({}, c, { nbKid: kid }), courses);
-      return hsnGenerate0(kid, Object.assign({}, c, { _hsn: { courses: courses, by: M.by, per: M.per } }));
+      var out = hsnGenerate0(kid, Object.assign({}, c, { _hsn: { courses: courses, by: M.by, per: M.per } }));
+      if (out && typeof out.parent === "string") out.parent = out.parent.split('">Drawing</span><span>Ask your child to tell you about it, and listen for the word (').join('">Writing</span><span>No one right answer. Ask to hear it read aloud, and listen for the word used the way a writer would (');   // ✍️ the word page's last box, above
+      return out;
     };
     if (typeof nbWaiting === "function") { var hsnWait0 = nbWaiting;
       nbWaiting = function (kid, ctx) { return hsnWait0(kid, hsnIs(kid, ctx) ? hsnCtx(ctx || {}) : ctx); }; }
