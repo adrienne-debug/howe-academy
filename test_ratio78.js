@@ -14,7 +14,7 @@
 //   7. the places that build from the unit list: survey start for 7th and 8th, family, unit path, placement rungs, page tag
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/math_fill_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ MATHFILL (2026-12-28, test_math_fill.js) adds its own boxes to the 7th–8th Ratios and Before algebra pages and uses the fill block's helpers by name: taken out first
 const FIX = require("./test_fixtures/ratio78_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

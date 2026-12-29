@@ -32,6 +32,7 @@ function out(s) {
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./math_fill_out.js").nb(s);   // ✍️ MATHFILL (2026-12-28) wraps this block's library page and guide line by name: taken out first
   s = require("./ratio78_out.js").nb(s);   // ⚖️ NB_RATIO78 (2026-12-28) wraps this block's kind reader and box maker: taken out first
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const t = cut(s, "  // NB_RATIOPATH_START", "  // NB_RATIOPATH_END\n", "ratio_path_out.nb"); if (t == null) return s;
