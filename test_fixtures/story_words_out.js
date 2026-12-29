@@ -27,6 +27,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./lines_functions_out.js").out(s);   // 📈 LINEFUNC (2026-12-28) is newer: taken out first (it put a clause on the answer-card line and a picture line under the Before Algebra one)
   s = require("./ratio_path_out.js").out(s);   // ⚖️ RATIOPATH (2026-12-25) is newer: taken out first (it put a clause on the answer-card line and a picture line under the Fractions one)
   s = require("./before_algebra_out.js").out(s);   // 🧩 BEFOREALG (2026-12-25) is newer: taken out first (it put a clause on the answer-card line and a picture line under the Fractions one)
   s = require("./muldiv_path_out.js").out(s);   // ✖️ MULDIVPATH (2026-12-24) is newer: taken out first (it added to the answer-card line and the picture lines)
@@ -45,6 +46,7 @@ function out(s) {
 // rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./lines_functions_out.js").nb(s);   // 📈 NB_LINEFUNC (2026-12-28) is newer: taken out first (its block sits right under NB_BEFOREALG_END and its library call under the Before algebra one)
   s = require("./ratio_path_out.js").nb(s);   // ⚖️ NB_RATIOPATH (2026-12-25) is newer: taken out first (its block sits right under NB_FRACPATH_END and its library call under the Fractions one)
   s = require("./before_algebra_out.js").nb(s);   // 🧩 NB_BEFOREALG (2026-12-25) is newer: taken out first (its library call sits right under the Fractions and decimals one)
   s = require("./muldiv_path_out.js").nb(s);   // ✖️ NB_MULDIV (2026-12-24) is newer: taken out first (it sits right under NB_ADDSUB_END, a line the older paths' fixtures look for)
