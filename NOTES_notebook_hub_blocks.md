@@ -2294,4 +2294,8 @@ page "doesn't show until week two"). notebooks.js only, one block right after `M
 - Board: the Draw page's (draw.js kcdEngine, with four small additions marked NBTCOLOR); shape under a finger: kcdRegionAt over a picture of the page made on the device (ncoPicture).
 - Color is its own sheet between the page and the writing (multiply). Saved at notebookWork/<kid>/<wk>/<page>/c/<id> (one short line per fill or stroke) and /r/<name> (each shape's outline once). Never touches /s, never ticks a page.
 - A patch with printed words or writing in it fills pale. Little ones (Pre-K to 2nd) get picture-only buttons and always stay in the lines.
+- When: open any time (her pick 2026-12-29). `notebookSettings/<kid>/nbColorHold` = true makes one child's coloring wait until the day's pages are done (nbtColorHeld: the ✓ list or the ticked cards; never on Mom's device, a weekend or a day off). The switch sits in nbtSegHtml, beside Printed / On the tablet.
+- Sliding (older kids' tools): with Fill, a slide fills each shape it goes into; never one over NCO_BIG dots (background) or one with words or writing; one undo for the whole slide (hist entries carry n). Two fingers still zoom.
+- A tap in an outlined letter's box that lands on the big background goes to the letter (ncoLetters). Printed stars stay out of a box's fill.
+- Paintings (the watercolor looks): a tap on the paint leaves a soft round puddle; on the white around it a thin color up to the printed lines (ncoPaintings, ncoOnPaint, ncoFlat).
 - Test: test_nbt_color.js.

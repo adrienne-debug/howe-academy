@@ -156,22 +156,43 @@ async function ncoPicture(doc,pg,k){
 }
 // where the page has words (not the outlined letters that are there to be colored): dots of the color sheet, a few to each word
 function ncoWords(page){
-  const out=Object.assign([],{stars:[]}), doc=page.ownerDocument, w=doc.createTreeWalker(page,4), pr=page.getBoundingClientRect();
+  const out=Object.assign([],{stars:[],letters:[]}), doc=page.ownerDocument, w=doc.createTreeWalker(page,4), pr=page.getBoundingClientRect();
   page.querySelectorAll("svg path,svg polygon,svg circle,svg ellipse").forEach(e=>{ const q=e.getBoundingClientRect(); if(q.width>8&&q.height>8&&q.width<60&&q.height<60) out.stars.push((((q.top+q.bottom)/2-pr.top)*NCO_K|0)*NCO_W+(((q.left+q.right)/2-pr.left)*NCO_K|0)); });   // drawn stars and the like, beside words
   while(w.nextNode()){ const t=w.currentNode, e=t.parentElement; if(!t.data.trim()||!e||e.closest("style")) continue;
-    const cs=doc.defaultView.getComputedStyle(e), f=e.closest("svg")?cs.fill:(cs.webkitTextFillColor||cs.color); if(/^none|rgba?\(2[45]\d, 2[45]\d, 2[45]\d|, 0\)$/.test(f)) continue;
+    const cs=doc.defaultView.getComputedStyle(e), f=e.closest("svg")?cs.fill:(cs.webkitTextFillColor||cs.color); if(/^none|rgba?\(2[45]\d, 2[45]\d, 2[45]\d|, 0\)$/.test(f)){ ncoLetters(doc,t,pr,out.letters); continue; }
     const r=doc.createRange(), star=/^[\s\u2605\u2606\u2661\u25cb\u25ef\u25a1]+$/.test(t.data); r.selectNodeContents(t);
     if(star){ Array.prototype.slice.call(r.getClientRects()).forEach(q=>{ for(let x=q.left+2;x<q.right;x+=3) out.stars.push((((q.top+q.bottom)/2-pr.top)*NCO_K|0)*NCO_W+((x-pr.left)*NCO_K|0)); }); continue; }   // "color the stars": a printed star is a shape to color, not a word, and the box around it leaves it alone
     Array.prototype.slice.call(r.getClientRects()).forEach(q=>{ for(let y=q.top+2;y<q.bottom;y+=4) for(let x=q.left+1;x<q.right;x+=4) out.push(((y-pr.top)*NCO_K|0)*NCO_W+((x-pr.left)*NCO_K|0)); }); }
   return out;
 }
 
+// the outlined letters that are there to be colored: a box for each one on the sheet. A tap inside a letter's box that lands on the big
+// background behind it (a gap, the middle of a "u") was meant for the letter.
+function ncoLetters(doc,t,pr,out){ for(let i=0;i<t.data.length;i++){ if(!t.data[i].trim()) continue; const r=doc.createRange(); r.setStart(t,i); r.setEnd(t,i+1); const q=r.getBoundingClientRect(); if(q.width*NCO_K>20) out.push([q.left-pr.left,q.top-pr.top,q.right-pr.left,q.bottom-pr.top].map(v=>v*NCO_K)); } }
+
 // ── tapping a shape ──
+function ncoCount(S){ const id=S.B.regions.id, b=S.B.regions.box; let n=0; for(let Y=b[5];Y<=b[7];Y++) for(let X=b[4];X<=b[6];X++) if(id[Y*NCO_W+X]===1) n++; return n; }
+function ncoSrcOf(S,flat){ return {W:NCO_W,H:NCO_H,regions:S.B.regions,board:{composite:()=>({getContext:()=>({getImageData:()=>flat||S.src})})}}; }   // the page's own picture, in the place where Draw's fill looks for its lines
+// The watercolor looks are finished paintings: no lines to stop at, only paint that changes a little from dot to dot, and a fill came out
+// in jagged patches. So on the painting a tap leaves a soft puddle of the color, like a wet brush; on the white around it the color goes
+// everywhere up to a printed line, thinly, over the faint edges of the paint too.
+function ncoPaintings(page,src){   // where the page has a painting: [x0,y0,x1,y1] on the sheet (a pen drawing or a doodle, black on white, isn't one)
+  const pr=page.getBoundingClientRect(), d=src.data; return Array.prototype.slice.call(page.querySelectorAll("svg image")).map(e=>{ const q=e.getBoundingClientRect(); return [q.left-pr.left,q.top-pr.top,q.right-pr.left,q.bottom-pr.top].map((v,i)=>Math.max(0,Math.min(i%2?NCO_H:NCO_W,Math.round(v*NCO_K)))); })
+    .filter(r=>{ if(r[2]-r[0]<250||r[3]-r[1]<60) return false; let n=0, c=0; for(let y=r[1];y<r[3];y+=9) for(let x=r[0];x<r[2];x+=9){ const i=(y*NCO_W+x)*4, hi=Math.max(d[i],d[i+1],d[i+2]), lo=Math.min(d[i],d[i+1],d[i+2]); n++; if(hi-lo>18&&hi>90) c++; } return c>n*0.08; });
+}
+function ncoOnPaint(S,x,y){ const d=S.src.data; let n=0, m=0; if(!(S.art||[]).some(r=>x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3])) return 0;   // 0 = no painting here · 1 = the white around it · 2 = on the paint
+  for(let Y=y-6;Y<=y+6;Y+=2) for(let X=x-6;X<=x+6;X+=2){ if(X<0||Y<0||X>=NCO_W||Y>=NCO_H) continue; const i=(Y*NCO_W+X)*4; n++; m+=Math.min(d[i],d[i+1],d[i+2]); } return m/n>247?1:2; }
+function ncoPuddle(x,y){   // a round shape with a wavy edge, the same one for the same dot
+  const o=[]; let px=0, py=0; for(let i=0;i<30;i++){ const a=i/30*Math.PI*2, r=56+5*Math.sin(3*a+x)+3*Math.sin(5*a+y)+2*Math.sin(8*a+x+y), X=Math.round(Math.max(1,Math.min(NCO_W-2,x+r*Math.cos(a)))), Y=Math.round(Math.max(1,Math.min(NCO_H-2,y+r*Math.sin(a)))); o.push(X-px,Y-py); px=X; py=Y; }
+  return ncoEnc(o);
+}
+function ncoFlat(S){ if(S.flat) return S.flat; const a=S.src.data, b=new Uint8ClampedArray(a.length).fill(255); for(let i=0;i<a.length;i+=4) if(a[i]*0.3+a[i+1]*0.6+a[i+2]*0.1<150) b[i]=b[i+1]=b[i+2]=0; return S.flat={data:b}; }   // only what is dark is a line
 function ncoAt(S,x,y){   // the shape under (or nearest) a dot of the sheet → {str, words} ; S.id then holds it
   const d=S.src.data, W=NCO_W, H=NCO_H, id=S.B.regions.id, box=S.B.regions.box, lum=(X,Y)=>{ const p=(Y*W+X)*4; return d[p]*0.3+d[p+1]*0.6+d[p+2]*0.1; };
   const spots=[[x,y]]; for(let r=3;r<=18;r+=3) for(let a=0;a<8;a++) spots.push([Math.round(x+r*Math.cos(a*Math.PI/4)),Math.round(y+r*Math.sin(a*Math.PI/4))]);
   const ok=spots.filter(s=>s[0]>=0&&s[1]>=0&&s[0]<W&&s[1]<H), light=ok.filter(s=>lum(s[0],s[1])>150); let got=0;
-  const F={W:W,H:H,regions:S.B.regions,board:{composite:()=>({getContext:()=>({getImageData:()=>S.src})})}};
+  const on=ncoOnPaint(S,x,y); if(on===2){ const str=ncoPuddle(x,y); S.B.cur=null; return ncoUse(S.B,str)?{str:str,words:false,thin:0.5}:null; }
+  let F=ncoSrcOf(S,on?ncoFlat(S):null);
   for(const s of (light.length?light:ok.slice(0,1)).slice(0,6)){
     kcdRegionAt(F,s[0],s[1]); let n=0;
     const need=s[0]===x&&s[1]===y?40:90;   // a small shape touched right inside is that shape (a star, a bit of a doodle); one only near the dot has to be bigger
@@ -179,33 +200,68 @@ function ncoAt(S,x,y){   // the shape under (or nearest) a dot of the sheet → 
     if(n>=need){ got=1; break; }
   }
   if(!got) kcdRegionAt(F,x,y);
+  if(!on&&(S.art||[]).length&&S.art.some(r=>{ for(let Y=r[1];Y<r[3];Y+=6) for(let X=r[0];X<r[2];X+=6) if(id[Y*W+X]===1) return true; return false; })){ F=ncoSrcOf(S,ncoFlat(S)); const s=light[0]||[x,y]; kcdRegionAt(F,s[0],s[1]); }   // the page around a painting reaches into it: on past the faint edges of the paint
+  const box1=(S.words.letters||[]).find(r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]); if(box1&&!on&&ncoCount(S)>NCO_BIG){   // in a letter's box, but on the background: the nearest part of a letter
+    let hit=null; for(let r=4;r<=40&&!hit;r+=4) for(let a=0;a<16&&!hit;a++){ const X=Math.round(x+r*Math.cos(a*Math.PI/8)), Y=Math.round(y+r*Math.sin(a*Math.PI/8)); if(X<box1[0]||X>box1[2]||Y<box1[1]||Y>box1[3]||lum(X,Y)<200) continue; if(id[Y*W+X]!==1) hit=[X,Y]; }
+    if(hit){ kcdRegionAt(F,hit[0],hit[1]); const n=ncoCount(S); if(n<90||n>NCO_BIG) kcdRegionAt(F,x,y); }
+  }
   const words=S.words.some(i=>id[i]===1), str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],words?900:36,S.words.stars);
   S.B.cur=null; const at=ncoUse(S.B,str); if(!at) return null;
   return {str:str,words:words};
 }
-function ncoPale(c){ const n=parseInt(c.slice(1),16), f=v=>Math.round(255-(255-v)*0.36).toString(16).padStart(2,"0"); return "#"+f(n>>16)+f((n>>8)&255)+f(n&255); }
+function ncoPale(c,k){ const n=parseInt(c.slice(1),16), f=v=>Math.round(255-(255-v)*(k||0.36)).toString(16).padStart(2,"0"); return "#"+f(n>>16)+f((n>>8)&255)+f(n&255); }
 function ncoDown(ev){   // before the board hears the touch: the shape it is in (a fill, or a stroke that stays in the lines)
-  const S=ncoS; if(!S||!S.B||ev.isPrimary===false||(ev.pointerType==="mouse"&&ev.button!==0)) return;
-  S.hit=null; const fill=S.tool==="fill"; if(!fill&&!S.stay){ return; }
+  const S=ncoS; if(!S||!S.B||(ev.pointerType==="mouse"&&ev.button!==0)) return; if(ev.isPrimary===false){ if(S.slide) ncoSlideDown(S,ev,0,0); return; }
+  S.slide=null; S.hit=null; const fill=S.tool==="fill"; if(!fill&&!S.stay){ return; }
   if(!S.src){ if(fill) ncoSay(S,S.little?"\u{1FAA3} …":"One moment, getting the page ready."); S.B.regions.id.fill(0); S.B.regions.box.fill(0); S.B.regions.box[2]=S.B.regions.box[3]=S.B.regions.box[6]=S.B.regions.box[7]=-1; S.B.cur=null; return; }
   const cv=S.stage.querySelector(".coloring-paint"), r=cv.getBoundingClientRect(), x=Math.floor((ev.clientX-r.left)/r.width*NCO_W), y=Math.floor((ev.clientY-r.top)/r.height*NCO_H);
   if(x<0||y<0||x>=NCO_W||y>=NCO_H) return;
   S.hit=ncoAt(S,x,y); if(S.hit) S.B.regions.id[y*NCO_W+x]=1; S.B.cur=null;   // the very dot that was touched counts as inside, also on a line
-  if(fill&&S.hit){ S.B.board.setTool(S.hit.words?"marker":"paint"); S.B.board.setColor(S.hit.color=S.hit.words?ncoPale(S.color):S.color); }   // paint in a picture; behind words the flatter marker, pale
+  if(fill&&S.hit){ S.B.board.setTool(S.hit.words?"marker":"paint"); S.B.board.setColor(S.hit.color=S.hit.words||S.hit.thin?ncoPale(S.color,S.hit.thin):S.color); }   // paint in a picture; behind words the flatter marker, pale
+  if(fill) ncoSlideDown(S,ev,x,y);
 }
 
+// ── sliding: with Fill, a finger or pen that slides on fills each shape it goes into (her "Yes, add sliding", 2026-12-29) ──
+// Older kids' tools only; the little ones' six buttons stay tap to fill. Never the big background, never a box with words or writing
+// (a tap still does both). One undo takes the whole slide back. Two fingers still move and zoom the page, and stop a slide.
+const NCO_BIG=45000;   // dots of the sheet (about 1 in 30): over this a shape is background
+function ncoSlideDown(S,ev,x,y){
+  if(S.slide){ const o=S.slide; ncoSlideEnd(S); if(o.on&&o.was&&performance.now()-o.t0<350&&S.hist[S.hist.length-1]===o.was) ncoUndo(S); return; }   // the second finger of a zoom: what the first one just filled goes back
+  if(S.little||S.busy||!S.src) return; S.slide={id:ev.pointerId,cx:ev.clientX,cy:ev.clientY,x:x,y:y,t0:performance.now(),on:false,was:null,seen:null};
+}
+function ncoSlideMove(ev){
+  const S=ncoS, o=S&&S.slide; if(!o||ev.pointerId!==o.id||S.tool!=="fill") return;
+  if(!o.on){ if((ev.clientX-o.cx)**2+(ev.clientY-o.cy)**2<100) return;   // a tap that shakes a little is still a tap
+    o.on=true; o.seen=new Uint8Array(NCO_W*NCO_H); S.B.board.setMode("draw"); S.B.board.setMode("fill"); ncoSpot(S,o,o.x,o.y); }   // the board lets go of the tap (and of moving a zoomed page)
+  const r=S.stage.querySelector(".coloring-paint").getBoundingClientRect(), L=(ev.getCoalescedEvents&&ev.getCoalescedEvents())||[];
+  (L.length?L:[ev]).forEach(e=>{ const X=(e.clientX-r.left)/r.width*NCO_W, Y=(e.clientY-r.top)/r.height*NCO_H, n=Math.max(1,Math.ceil(Math.hypot(X-o.x,Y-o.y)/4)), x0=o.x, y0=o.y;
+    for(let i=1;i<=n;i++) ncoSpot(S,o,Math.floor(x0+(X-x0)*i/n),Math.floor(y0+(Y-y0)*i/n)); o.x=X; o.y=Y; });
+}
+function ncoSpot(S,o,x,y){   // one dot of a slide: a new shape under it is filled
+  const W=NCO_W, H=NCO_H, d=S.src.data; if(x<2||y<2||x>=W-2||y>=H-2||o.seen[y*W+x]) return;
+  const light=i=>d[i*4]*0.3+d[i*4+1]*0.6+d[i*4+2]*0.1>150, i0=y*W+x; if(!light(i0)||!light(i0-2)||!light(i0+2)||!light(i0-2*W)||!light(i0+2*W)||ncoOnPaint(S,x,y)) return;   // well inside, not brushing past a corner
+  const id=S.B.regions.id, box=S.B.regions.box; kcdRegionAt(ncoSrcOf(S),x,y); S.B.cur=null; let n=0;
+  for(let Y=box[5];Y<=box[7];Y++) for(let X=box[4];X<=box[6];X++){ const i=Y*W+X; if(id[i]===1){ n++; o.seen[i]=1; } }
+  if(n<40||n>NCO_BIG||S.words.some(i=>id[i]===1)) return;
+  const str=ncoOutline(id,W,[box[4],box[5],box[6],box[7]],36), k=ncoName(str); if(S.D.ops.some(p=>p.s==="f b "+S.color.slice(1)+" "+k)) return;   // it has this color already
+  const at=ncoUse(S.B,str); if(!at) return; S.hit={str:str,words:false,color:S.color}; S.B.board.setTool("paint"); S.B.board.setColor(S.color); S.B.board.fillAt(at.x,at.y);
+}
+function ncoSlideEnd(S){ if(S&&S.slide){ S.slide=null; ncoTools(S); } }
+function ncoSlideUp(ev){ const S=ncoS; if(S&&S.slide&&ev.pointerId===S.slide.id){ if(S.slide.on) ncoSlideEnd(S); else S.slide=null; } }
+
 // ── changes, undo, saving ──
-let _ncoN=0;
+let _ncoN=0, ncoTold=false;   // the slide tip: once a visit
 function ncoId(){ return "c"+Date.now().toString(36)+(_ncoN=(_ncoN+1)%1296).toString(36).padStart(2,"0")+Math.random().toString(36).slice(2,4); }   // in the order they were made
 function ncoChanged(S){   // the board finished a fill or a stroke
   if(S.skip) return; const D=S.D, before=D.ops; let s="";
   if(S.tool==="fill"){ const h=S.hit; if(!h) return; const n=ncoName(h.str); D.R[n]=h.str; s="f "+(h.words?"m":"b")+" "+h.color.slice(1)+" "+n; D.ops=before.filter(o=>!(o.s[0]==="f"&&o.s.split(" ")[3]===n)); }   // the same shape filled again replaces its last fill
   else { const pts=S.B.board.takeStroke(); if(!pts) return; let n=""; if(S.stay&&S.hit){ n=ncoName(S.hit.str); D.R[n]=S.hit.str; } s=ncoStrokeText(S.tool,S.color,S.size,n,pts); }
-  D.ops=D.ops.concat([{id:ncoId(),s:s}]); S.hist.push(before); S.redo=[]; ncoSoon(S); ncoSync(S);
+  D.ops=D.ops.concat([{id:ncoId(),s:s}]); S.redo=[]; ncoSoon(S); ncoSync(S);
+  const sl=S.slide; if(sl&&sl.on&&sl.was) sl.was.n++; else { const b=Object.assign(before.slice(),{n:1}); S.hist.push(b); if(sl&&sl.on) sl.was=b; }   // a whole slide is one step back
 }
 function ncoStep(S,from,to,can,go){
-  const D=S.D; if(!from.length) return; to.push(D.ops); D.ops=from.pop();
-  if(S.B.board[can]()){ S.skip=true; try{ S.B.board[go](); }finally{ S.skip=false; } } else ncoAgain(S);
+  const D=S.D, b=S.B.board; if(!from.length) return; const was=from.pop(), n=was.n||1; to.push(Object.assign(D.ops.slice(),{n:n})); D.ops=was.slice();   // n = how many fills one slide made: they go, and come back, together
+  let k=0; S.skip=true; try{ while(k<n&&b[can]()){ b[go](); k++; } }finally{ S.skip=false; } if(k<n) ncoAgain(S);
   ncoTools(S); ncoSoon(S); ncoSync(S);
 }
 async function ncoAgain(S){   // the whole page drawn again on the open screen; nothing can be tapped until it is there
@@ -214,7 +270,7 @@ async function ncoAgain(S){   // the whole page drawn again on the open screen; 
   if(ncoS!==S) return; S.busy=false; S.stage.style.pointerEvents=""; ncoTools(S);
 }
 function ncoUndo(S){ if(!S.hist.length&&S.D.ops.length) S.hist.push(S.D.ops.slice(0,-1)); ncoStep(S,S.hist,S.redo,"canUndo","undo"); }   // past this visit: the last color that was saved
-function ncoClear(S){ if(!S.D.ops.length) return; S.hist.push(S.D.ops); S.redo=[]; S.D.ops=[]; S.skip=true; try{ S.B.board.clear(); }finally{ S.skip=false; } ncoSoon(S); ncoSync(S); }
+function ncoClear(S){ if(!S.D.ops.length) return; S.hist.push(S.D.ops.slice()); S.redo=[]; S.D.ops=[]; S.skip=true; try{ S.B.board.clear(); }finally{ S.skip=false; } ncoSoon(S); ncoSync(S); }
 function ncoSoon(S){ clearTimeout(S.t); S.t=setTimeout(()=>ncoSave(S.v,S.pg),1500); }
 // only what this device added or took away, at the page's own path; kept in the notebook's outbox until the server has it (as nbtSave does)
 function ncoSave(v,pg){
@@ -246,13 +302,13 @@ function ncoOpen(){   // the door in index.html calls this (and haLazyReady's se
   page.setAttribute("sandbox","allow-same-origin"); page.setAttribute("title","notebook page"); page.style.cssText="position:absolute;left:0;top:0;width:816px;height:1056px;border:0;transform:scale("+NCO_K+");transform-origin:0 0;pointer-events:none;background:#fff"; page.srcdoc="<!doctype html>"+ncoDocOf(doc,pg).outerHTML;
   mix.style.cssText="position:absolute;inset:0;mix-blend-mode:multiply;isolation:isolate;pointer-events:none"; mix.appendChild(view.querySelector(".coloring-paint")); mix.appendChild(view.querySelector(".coloring-live"));
   view.insertBefore(mix,view.firstChild); view.insertBefore(page,mix);
-  S.stage.addEventListener("pointerdown",ncoDown,true); S.B.board.on("change",()=>ncoChanged(S));
+  S.stage.addEventListener("pointerdown",ncoDown,true); S.stage.addEventListener("pointermove",ncoSlideMove,true); ["pointerup","pointercancel"].forEach(k=>S.stage.addEventListener(k,ncoSlideUp,true)); S.B.board.on("change",()=>ncoChanged(S));
   if(D.ops.length){ const cv=document.getElementById("nbt-color"); if(cv&&cv.getAttribute("data-sig")===pg+"|"+ncoSig(D)) S.B.board.paintCanvas().getContext("2d").drawImage(cv,0,0); else ncoAgain(S); }
   ncoTools(S); ncoSync(S);
   S.ready=ncoPicture(doc,pg,NCO_K).then(c=>{ if(ncoS!==S) return; const g=c.getContext("2d"); if(ink&&ink.width>2) g.drawImage(ink,0,0,NCO_W,NCO_H);   // the child's own lines are edges too
     S.words=ncoWords(nbtPages(doc)[pg-1]); (v.strokes||[]).forEach(s=>(s.p||[]).forEach(p=>{ for(let a=0;a<8;a++) S.words.push((Math.round(p[1]*NCO_H+7*Math.sin(a*Math.PI/4)))*NCO_W+Math.round(p[0]*NCO_W+7*Math.cos(a*Math.PI/4))); }));
     const src=g.getImageData(0,0,NCO_W,NCO_H), px=src.data; for(let i=0;i<px.length;i++) px[i]=255-(255-px[i])*1.7;   // a thin gray line counts as a line too (a dot stops at 0)
-    S.src=src; })
+    S.art=ncoPaintings(nbtPages(doc)[pg-1],src); S.src=src; if(!little&&S.tool==="fill"&&!ncoTold){ ncoTold=true; ncoSay(S,"Tap a shape to fill it, or slide across a few"); } })
     .catch(e=>{ console.warn("[HA] 🎨 page picture",e); if(ncoS!==S) return; S.noFill=true; S.stay=false; if(S.tool==="fill") S.tool="marker"; ncoTools(S); ncoBar(S); if(!S.little) ncoSay(S,"Fill isn’t working on this tablet. The brushes are."); });
   return true;
 }

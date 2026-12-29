@@ -62943,7 +62943,7 @@ function nbtSegHtml(kid){
   if(!momHere()) return "";
   const mode=nbtMode(kid);
   const seg=(m,txt)=>'<button onclick="nbtSetMode(\''+kid+'\',\''+m+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(mode===m?'#1d4ed8':'var(--border)')+';background:'+(mode===m?'#dbeafe':'#fff')+';color:'+(mode===m?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
-  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
+  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"")+((mode==="tablet"&&typeof nbtColorSegHtml==="function")?nbtColorSegHtml(kid):"");   // 🔍 NBTFOCUS · 🎨 NBTCOLOR
 }
 // NBTABLET_END
 // NBTTODAYFOLD_START — 📋 on a short screen the tablet notebook opens with the Today list folded (her "Build all four", 2026-12-27,
@@ -63459,9 +63459,43 @@ async function nbWkPrint(which){
 // shapes at …/r), never with the writing at …/s: it can't cover or erase an answer, and it never ticks a page as done. Read with
 // the page's writing in the one read nbtLoadInk already makes; a page with no color loads nothing more. Test: test_nbt_color.js.
 HA_LAZY_FILES.nbcolor="nbcolor.js"; HA_LAZY_NEEDS.nbcolor="draw";
-function nbtColorBtn(v){ return (!v.ink||!v.ready||nbtWfLocked(v,v.page))?"":'<button onclick="nbtColorOpen()" style="min-height:44px;padding:7px 14px;border-radius:11px;border:2px solid #f59e0b;background:#fffbeb;font-size:15px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F3A8} Color</button>'; }
+// WHEN (her pick 2026-12-29: "Any time, with a switch"): coloring is open any time. Per kid, notebookSettings/<kid>/nbColorHold = true
+// holds it until the day's pages are done: the day the child's notebook is on (NBTBOOK), every page of it with writing (the list's own
+// ✓) or its cards ticked. Missing = open. Never held on Mom's device or on a day with no school; what is already colored always shows.
+// The switch's one home is beside Printed / On the tablet. The only write is that one field, Mom only, never under ?dryrun=1.
+function nbtColorHoldOn(kid){ try{ return ((((notebookSettings||{})[kid])||{}).nbColorHold)===true; }catch(e){ return false; } }
+function nbtColorHoldSet(kid,on){
+  if(!momHere()) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbColorHold=true; else delete notebookSettings[kid].nbColorHold;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/nbColorHold").set(on?true:null); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) _preserveUI(()=>renderNotebook(el)); }   // same view: keeps its place
+}
+function nbtColorSegHtml(kid){
+  if(!momHere()) return "";
+  const on=nbtColorHoldOn(kid);
+  return '<button onclick="nbtColorHoldSet(\''+kid+'\','+(on?'false':'true')+')" aria-pressed="'+on+'" title="Off: coloring is open any time. On: it opens when the day’s notebook pages are done." style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#1d4ed8':'var(--border)')+';background:'+(on?'#dbeafe':'#fff')+';color:'+(on?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+'\u{1F3A8} Coloring waits for the day’s pages</button>';
+}
+// is coloring waiting for this child right now?
+function nbtColorHeld(v){
+  try{
+    if(!v||!nbtColorHoldOn(v.kid)||momHere()) return false;
+    const wd=new Date().getDay(); if(wd===0||wd===6||(typeof schoolOffToday==="function"&&schoolOffToday())) return false;
+    if(typeof nbtBmDayDone==="function"&&nbtBmDayDone(v.kid)) return false;
+    const w=nbtBmWhere(v.kid,""); if(w.done) return false;
+    if(String(w.wk)!==String(v.wk)) return true;   // an older week is open, and the day's pages are in another one
+    const L=nbtTodayList(v.meta,w.day); if(!L.mine.length) return false;
+    nbtTodayPeek(v,L.mine); return !nbtTodayDone(v,L);
+  }catch(e){ return false; }
+}
+function nbtColorBtn(v){ if(!v.ink||!v.ready||nbtWfLocked(v,v.page)) return ""; const no=nbtColorHeld(v); return '<button id="nbt-colorbtn" onclick="nbtColorOpen()" style="min-height:44px;padding:7px 14px;border-radius:11px;border:2px solid #f59e0b;background:#fffbeb;font-size:15px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'+(no?';opacity:.5':'')+'">\u{1F3A8} Color</button>'; }
+(function(){   // the last page's ✓ came in → the button wakes up
+  const r0=nbtTodayRender; nbtTodayRender=function(){ r0(); const b=document.getElementById("nbt-colorbtn"); if(b&&nbtView) b.style.opacity=nbtColorHeld(nbtView)?".5":""; };
+})();
 function nbtColorOpen(){
   const v=nbtView; if(!v||!v.ink||!v.ready||nbtWfLocked(v,v.page)) return;
+  if(nbtColorHeld(v)){ if(typeof gwShowToast==="function") gwShowToast("\u{1F3A8} Coloring opens when today’s pages are done"); return; }
   haLazyLoad("nbcolor").then(()=>{ if(nbtView===v&&typeof ncoOpen==="function") ncoOpen(); }).catch(()=>{ if(typeof gwShowToast==="function") gwShowToast("Coloring didn’t open. Check the Wi-Fi and try again."); });
 }
 // the page's record was read: what is saved, plus anything colored here that isn't saved yet

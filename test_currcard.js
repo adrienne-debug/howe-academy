@@ -494,6 +494,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+p.id",   // UNITFEED: the create-only add of a starter unit (the 🌱 button's own step)
   "\"notebookSettings/\"+kid+\"/letterCursor\"",
   "\"notebookSettings/\"+kid+\"/mathPlay\"",   // NB_MATHPLAY_WIRE (slice 6, 2026-12-01): 🎲 Math play page switch — Mom only, one targeted value
+  "\"notebookSettings/\"+kid+\"/nbColorHold\"",   // NBTCOLOR (her pick 2026-12-29): coloring on the tablet notebook waits for the day's pages — Mom only, one targeted true / null
   "\"notebookSettings/\"+kid+\"/nbFocus\"",   // NBTFOCUS (Andrew's ask 2026-12-11): 🔍 Big writing (close up) on the tablet notebook — Mom only, one targeted true / null
   "\"notebookSettings/\"+kid+\"/notebookType\"",   // NBTYPE_WIRE (2026-12-11): 📓 which notebook a child with none of their own gets — Mom only, one targeted set / remove
   "\"notebookSettings/\"+kid+\"/subjectLevels/writing\"",   // NBSUBLV_WIRE (2026-12-13): 📏 Levels by subject — the writing band Mom picks for a 📚 library notebook; Mom only, one targeted set / remove, ?dryrun=1 inert
