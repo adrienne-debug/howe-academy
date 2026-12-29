@@ -18,6 +18,7 @@
  *   run: node test_dad_switch.js
  */
 "use strict";
+require("./test_fixtures/dad_five_out.js").first();   // the five things on Dad's page (2026-12-28: "Dad's controls", Paid, medicine, food) are taken out first: this file compares with an older app; test_dad_five.js checks them
 const fs = require("fs"), path = require("path"), os = require("os");
 const W = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));

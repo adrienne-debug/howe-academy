@@ -189,6 +189,7 @@ const writesOf = d => d.db.log.map(w => w.op + " " + w.path.replace(/^connDiary\
   let beforeLG = null, afterLG = null;
   for (const c of OFF) {
     const b = await bootOne(BEFORE, c.o), a = await bootOne(BOOT, c.o);   // WELLPRIV: BOOT = this tree without WELLPRIV
+    if (/dad/.test(c.name)) a.attached = a.attached.filter(x => !/wellness\/medDad/.test(JSON.stringify(x)));   // MEDDAD (2026-12-28): his link reads the short list of medicines he may see
     ok(c.name + ": light mode is off", a.A.run("lgLite()") === false);
     ok(c.name + ": " + a.attached.length + " attaches, identical to the app before", a.attached.length > 50 && JSON.stringify(a.attached) === JSON.stringify(b.attached), diffSeq(b.attached, a.attached));
     ok(c.name + ": the same database writes as the app before (" + writesOf(b).length + ")", JSON.stringify(writesOf(a)) === JSON.stringify(writesOf(b)), diffSeq(writesOf(b), writesOf(a)));

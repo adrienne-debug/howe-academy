@@ -2854,7 +2854,7 @@ function lgGbLine(kid,id){ return (bank[kid]&&bank[kid].adjustments&&bank[kid].a
 // the same gate as ➖ Excuse and ⚙ Star rules. Kept as its own copy: each block's test takes the others out. Locked, he sees the
 // rows and every "given back" note, no button, and one line at the foot of the pop-up says how to get them (lgDadTip).
 function lgGbOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }
-function lgDadTip(){ return (typeof momHere==="function"&&momHere())||!(typeof _kioskD==="function"&&_kioskD())||(typeof dadAwardOk==="function"&&dadAwardOk())?'':'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Star controls to give stars back or excuse a chore.</div>'; }
+function lgDadTip(){ return (typeof momHere==="function"&&momHere())||!(typeof _kioskD==="function"&&_kioskD())||(typeof dadAwardOk==="function"&&dadAwardOk())?'':'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Dad\'s controls to give stars back or excuse a chore.</div>'; }
 function lgGbRow(r,slot,kid,D,i,st,E,p,full){
   if(!(r.sh>0)||!(p<full)||!E||!(E.iso>=RT_FALL_FROM)||st.house||!RT_ABBR[slot]) return;
   const id=lgGbId(D.wk,D.dn,kid,slot,i), a=lgGbLine(kid,id), js="('"+kid+"','"+D.wk+"','"+D.dn+"','"+slot+"',"+i+")", ok=lgGbOk();
