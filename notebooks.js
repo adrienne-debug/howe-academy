@@ -25801,7 +25801,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // the younger bands' pages also carry the look's pictures, small, beside the week in each page header (the library's own header,
   // slHead — a shared page with its own header is left as it is); the grown-up looks are colours only
-  var NLK_HEAD = '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + NLK_FROM.accent + ';line-height:1.3;white-space:nowrap">';
+  var NLK_HEAD = '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + SL_T.GL + ';line-height:1.3;white-space:nowrap">';
   function nlkPics(s, l, band) {
     if (!l || !l.pal || NLK_YOUNG.indexOf(band) < 0 || typeof s !== "string") return s;
     return s.split(NLK_HEAD).join(NLK_HEAD + '<span style="font-size:17px;letter-spacing:3px;margin-right:10px;vertical-align:-2px;">' + l.row.join("") + '</span>');
