@@ -14,9 +14,10 @@ function cut(s, A, B, who) {
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("spell56_out: the " + who + " block is not found once");
   return s.slice(0, a) + s.slice(b + B.length);
 }
-function out(s) { return cut(s, "// SPELL56_START", "// SPELL56_END\n", "SPELL56"); }
+function out(s) { return cut(require("./spell78_out.js").out(s), "// SPELL56_START", "// SPELL56_END\n", "SPELL56"); }   // 🐝 SPELL78 (2026-12-28) builds on this block: taken out first
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./spell78_out.js").nb(s);   // 🐝 NB_SPELL78 (2026-12-28) builds on this block: taken out first
   if (s.indexOf("  // NB_SPELL56_START") < 0) return s;
   s = cut(s, "  // NB_SPELL56_START", "  // NB_SPELL56_END\n\n", "NB_SPELL56");
   const lines = s.split("\n"), keep = lines.filter((l) => !/\bs56\b|\bsp56ln\b/.test(l));

@@ -28,6 +28,7 @@ const US = [
    " } };   // values earlier code shipped (git: d37cfd01, 3036de47)"]
 ];
 function out(s) {
+  s = require("./us_deep_out.js").out(s);   // 🔎 USDEEP (2026-12-28) changed the United States Path lines this fixture puts back: taken out first
   if (s.indexOf("// WHDEEP_START") < 0) return s;
   s = swap(cut(s, "// WHDEEP_START", "// WHDEEP_END\n", "WHDEEP"), US);
   if (/WHDEEP|WHD_|whdRecord|USWEST/.test(s)) throw new Error("wh_deep_out: something of WHDEEP is left");
