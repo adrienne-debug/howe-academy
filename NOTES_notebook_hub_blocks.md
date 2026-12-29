@@ -2285,6 +2285,31 @@ page "doesn't show until week two"). notebooks.js only, one block right after `M
 - **A new stage on either unit** needs its opening cards in `ML_LEAD`, or `test_math_lead.js` (c) fails: it boots the real
   units from index.html and starts a made-up child at every stage with the first two cards. A new Lines and functions kind
   needs its `ML_LFN` row.
-- Not done: the 5th–6th notebook (a child started at Before algebra stage 3, 6 or 9 has the same first-week gap there).
+- The 5th–6th notebook's same gap (Before algebra stage 3, 6 or 9) is closed by LEAD56, below.
 - Test: `test_math_lead.js`. Fixture: `test_fixtures/math_lead_out.js`; `math_fill_out.nb` and `lines_functions_out.nb`
   call it first.
+
+## LEAD56
+
+🧩 The Before algebra page shows in a 5th or 6th grader's first week of a stage (Adrienne 2026-12-28: "Yes, fix 5th and
+6th", told it is "the same thing we fixed for 8th grade"). notebooks.js only, one block right after `MATHLEAD_END`;
+index.html has no line of it.
+
+- **Why there was no page**: `bfnKind` gives a kind only to a worked card. Stage 3 (Order of operations, where the start
+  button puts every new 5th grader), Stage 6 (The coordinate grid) and Stage 9 (Equations and inequalities) open with five
+  or six cards that ask about the idea in words, so a child who STARTS there held no card the page could read. The other
+  stages of 1–10 open with a worked card and always printed.
+- **What it does**: `bfnWeek` is wrapped once more. Only when the page's own builder returns nothing, and only in the 📚
+  5th–6th library notebook (`ld56On`: `ffBand` is "5-6"), it tries again with `ld56Lead` on, and then `bfnKind` also reads
+  the opening cards (`LD56_LEAD`: deck → [kind, pattern]) as that stage's own first kind: `ord`, `grid`, `eq`. For the
+  7th–8th stages (12–17, a child started far along) it falls through to MATHLEAD's `mlKind`. A page that prints today
+  never takes the second try, so it is built exactly as before.
+- **The fill** (her "Yes, fill it out", same day): while the 5th–6th Before algebra page has one or two boxes it gets
+  MATHFILL's fill (Once more, Now you, Show how you know) from MATHFILL's own `MF_BFN` rows. The block wraps the already
+  wrapped `bfnLbPage` / `bfnLbGuide` and switches the band on in `MF_BANDS` for the length of that one call, so the
+  band's Ratios and percents page stays as it was. This reaches every 5th–6th Before algebra page with one or two boxes,
+  not only the ones the opening cards bring in (a new 6th grader's too). A filled page is a full sheet.
+- **A new stage in 1–10** that opens with word cards needs its row in `LD56_LEAD`, or `test_lead56.js` (c) fails: it boots
+  the real units from index.html and starts a made-up 5th and 6th grader at every stage with the first two cards.
+- Test: `test_lead56.js`. Fixture: `test_fixtures/lead56_out.js`; `math_lead_out.nb` calls it first, and
+  `test_math_lead.js` takes it out first.
