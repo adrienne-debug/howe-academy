@@ -143,4 +143,7 @@ t("a favorite nobody has = the plain notebook", N.generate("g1", ctx("g1", des("
 ["lucy", "lincoln", "ellis", "julian"].forEach(k => { const c = ctx("g1", des("horses")), b = ctx("g1"); [c, b].forEach(x => x.weekData.tasks.forEach(y => y.who = k)); delete c.notebookTheme; t(k + "'s own notebook is never changed", N.generate(k, c).student === N.generate(k, b).student); });
 t("the smallest letters on a child's sheet", sizes >= 11, String(sizes));
 t("nobody is a he or a she, and nothing is for girls or boys", !/\b(he|she|his|her|him|girl|boy)s?\b/i.test(JSON.stringify(T && [T.favs, T.fix])));
+console.log("(names) a page's name reads right after a child's name");   // 2026-12-28: "Rosie's The Long Road"
+{ const S0 = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), L = S0.slice(S0.indexOf("var TRL_FAVS = ["), S0.indexOf("function trlFavIn(")), T = [...L.matchAll(/\b[yo]: \["([^"]+)"/g)].map(m => m[1]);
+  t("every favorite's page name is found", T.length >= 30, T.length); t("none starts with The, A, An, My or Our", !T.some(n => /^(the|a|an|my|our)\s/i.test(n)), T.filter(n => /^(the|a|an|my|our)\s/i.test(n))); }
 console.log(ok + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);
