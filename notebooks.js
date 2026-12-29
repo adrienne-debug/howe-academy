@@ -24292,7 +24292,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return '<div style="background:' + SL_T.GD + ';padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
       '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + SL_T.GL + ';margin-bottom:3px">' + eyebrow + '</div>' +
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
-      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + SL_T.GOLD + ';line-height:1.3;white-space:nowrap">' + right +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + SL_T.GL + ';line-height:1.3;white-space:nowrap">' + right +
       (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:' + SL_T.GL + '">' + sub + '</div>' : '') + '</div></div>' +
       '<div style="height:5px;background:' + SL_T.GM + ';flex-shrink:0"></div>';
   }
@@ -25667,6 +25667,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     return out;
   }
+  // NB_WEEKINK_START — "Week 30" can be read on the dark band at the top of a page (2026-12-29, a look at the World religions and Hard
+  // chapters pages: the week was dark teal, or blue in a design, on nearly black). The ready-made notebooks wrote it in the starter
+  // colours' accent (contrast 3.9 to 1, and 2.3 to 1 in some designs); it takes the light colour the small line above the title
+  // already has (over 7 to 1 plain): in slHead for the pages that use it, and here for the unit and United States pages in the book. Ready-made notebooks only: a child's own notebook has colours of its own and is not touched.
+  function nbWeekInk(h) { var T = UNIT_INSERT_THEMES.generic; return typeof h !== "string" ? h : h.replace(new RegExp("(font-family:'Fraunces',serif;font-size:1[45]px;(?:font-weight:600;)?color:)" + T.GOLD, "g"), "$1" + T.GL); }
+  if (typeof generateLibrary === "function") { var nbInkLib = generateLibrary; generateLibrary = function (ctx, band) { var o = nbInkLib(ctx, band); return o && typeof o.student === "string" ? Object.assign({}, o, { student: nbWeekInk(o.student), parent: nbWeekInk(o.parent) }) : o; }; }
+  // NB_WEEKINK_END
   // The answer for a library type when a notebook is looked up: what a built-in notebook's GENERATORS entry gives, plus typeOf (so generate passes nbKid and
   // notebookOptions reads EXTRA_PAGE_CATALOG[type]) and lib (the band).
   function nbLibGen(t) {
@@ -33464,13 +33471,6 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       return Object.assign({}, out, { parent: out.parent.slice(0, at) + pg + "\n" + out.parent.slice(at) });
     };
   }
-  // NB_WEEKINK_START — "Week 30" can be read on the dark band at the top of a page (2026-12-29, a look at the World religions and Hard
-  // chapters pages: the week was dark teal, or blue in a design, on nearly black). The ready-made notebooks wrote it in the starter
-  // colours' accent (contrast 3.9 to 1, and 2.3 to 1 in some designs); it takes the light colour the small line above the title
-  // already has (over 7 to 1 plain). Ready-made notebooks only: a child's own notebook has colours of its own and is not touched.
-  function nbWeekInk(h) { var T = UNIT_INSERT_THEMES.generic; return typeof h !== "string" ? h : h.replace(new RegExp("(font-family:'Fraunces',serif;font-size:1[45]px;(?:font-weight:600;)?color:)" + T.GOLD, "g"), "$1" + T.GL); }
-  if (typeof generateLibrary === "function") { var nbInkLib = generateLibrary; generateLibrary = function (ctx, band) { var o = nbInkLib(ctx, band); return o && typeof o.student === "string" ? Object.assign({}, o, { student: nbWeekInk(o.student), parent: nbWeekInk(o.parent) }) : o; }; }
-  // NB_WEEKINK_END
   // can this child move? the ready-made notebook for a grade: "lib12" …, "pk" for a Pre-K child with his own notebook, "" when there is none
   function nbReadyFor(kid, grade) {
     if (!nbHasOwn(kid)) return ""; if (GENERATORS[kid].prek) return "pk";
