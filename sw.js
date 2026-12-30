@@ -81,6 +81,24 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
+  // LESSONS_START — 📖 lessons.js and the lesson pages, videos and fonts in lessons/: an offline copy of each one that was opened
+  // (network-first, keyed by its own path without ?v=, so a new version replaces the old one). A page is fetched, never navigated to.
+  const lsnP = req.method === 'GET' && !isDoc && /\/(lessons\.js|lessons\/[\w./-]+)$/.exec(new URL(req.url).pathname);
+  if (lsnP && new URL(req.url).origin === self.location.origin) {
+    const key = 'ha-lsn-' + lsnP[1].replace(/\//g, '_');
+    e.respondWith((async () => {
+      try {
+        const fresh = await fetch(req, SW_FETCH);
+        if (fresh && fresh.ok) swKeep(key, fresh);
+        return fresh;
+      } catch (err) {
+        const cached = await caches.open(CACHE).then(c => c.match(key));
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+  // LESSONS_END
   if (!isDoc) return; // everything else: let the browser handle it normally (no caching)
   e.respondWith((async () => {
     try {

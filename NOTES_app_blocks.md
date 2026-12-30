@@ -4805,3 +4805,20 @@ Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history
 - Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
   feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
   the tap; grades below 7th still start the unit from the Units tab.
+
+## LESSONS + lessons.js — 📖 lesson pages for Mom, 🎬 little letter and shape videos for the kids (2026-12-28)
+- Her words: the app "gives these wonderful drills, but it doesn't actually teach how to do these things"; "Yes, build it that way"; and, when a lesson
+  wasn't taught yet, "go ahead with the video". Rules are at the top of `lessons.js`; index.html's LESSONS block only wakes it and says which card is up.
+- `lessons/` holds everything shown: `index.json` (the list), `pages/` (a lesson's words and drawings), `video/` (drawing code, not films: all 26 letters and
+  the six Gon shapes are 140 KB; as films they are 18 MB), `fonts/`. `python3 tools/build_lessons.py …` writes it all. A new letter, shape or stage page = run it again.
+- Math: all 154 stages from Pre-K to 6th grade open a page (`test_fixtures/lesson_math_stages.json` = the stages the pages were written for, by number and name;
+  `test_lessons.js` fails when one has no page, or when the app renames or renumbers one). `tools/lesson_fit.json` = how tight each page is set to print on one
+  sheet, measured in a browser by `tools/lesson_fit.js`. A device downloads the list (about 4 KB) and then only the page that is opened (about 5 KB).
+- A page belongs to cards (`cards: [deck, card, name on the button]`) or to a unit's stage (`unit` = the starter id, `stage`).
+- Mom's Day ▸ 🏡 My day ▸ "Lessons to teach": New today · Missed again · New next time (today's drill is already saved) · Still learning; math 3 days from the stage's start.
+- Leaves: `mastery/<kid>_settings/lessonsOff/<subject>` = true · `mastery/<kid>_settings/lessonsDone/<card id or lesson id>` = ts · `lessonSeen/<kid>/<video id>` = ts.
+- A video starts by itself once for each card in its learning days, ONE a day for a child (2026-12-29: "it can alternate which day gets the video"): fewest days left first,
+  and a card on its last learning day always plays. On a "Find it!" day it plays over the card, then the game. And on the second look at 2, 4, 6 misses (`nbMissSince` + the ✗ in this drill), once a day a card.
+  Nothing starts over a "👉 Find it!" the child has already tapped.
+- For Dad's page: `lsnMomOk()` is the only gate. It would need his own (`_kioskD()`) there, and `lsnMomDayHtml()` called on his page. Not built.
+- Tests: `test_lessons.js`.

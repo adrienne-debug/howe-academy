@@ -134,6 +134,7 @@ const ALLOWED_FN=["dayLiveTry",   // DAYLIVECAL (2026-12-28): the calendar arriv
   "nbtAutoBuild",   // 📱 NBTAUTOANY (2026-12-16): the week's tablet notebook finishing its automatic build in the background — the card gets its Open notebook chip; never a tap
   "csRun","pcRun",   // 🐾 CHORESTART / PETCARE (2026-12-28): a chore whose day has come, or a pet job starting its turns, put on the table by the day's builder (hdEnsure / hdTick: the minute timer and the houseDay listener), never a tap: test_chore_starts.js ("a tap shows at once") ticks on Mom's, Dad's and a kid's page while one is starting
   "fuAsk",   // 🤝 FAMUSE (2026-12-28): the Claude service's answer arriving (who is close to a limit), never a tap
+  "lsnMomDayHtml","lsnHqHtml",   // 📖 LESSONS (2026-12-28): lessons.js and its short list arriving (a file landing, never a tap)
   "mrOn",   // 💊 MEDREMIND (2026-12-07): meds.js arriving on a Mom-mode device for the medicine reminders (a file landing, never a tap)
   "lwAttachSl",   // 📅 LISTWK (break week slice 2, 2026-11-24): the sl feed arriving — moved here from attachWeekListeners, never a tap
   "hrdRedraw","hrdFetch",   // 🏡 HRTDAY (2026-12-26): her routines, today's ticks and the calendar arriving (hrdRedraw(true), from listeners only: a tap calls renderAll()), and health.js landing

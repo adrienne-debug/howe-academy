@@ -11,7 +11,7 @@ console.log("sw.js source");
 ok("SWREVAL block present", /\/\/ SWREVAL_START[\s\S]*\/\/ SWREVAL_END/.test(sw));
 ok("no fetch bypasses the HTTP cache any more ('no-store' gone)", !/no-store/.test(sw.replace(/\/\/[^\n]*/g, "")));
 ok("the fetch option is cache:'no-cache'", /const SW_FETCH = \{ cache: 'no-cache' \};/.test(sw));
-ok("all three network fetches (page, family-config.js, lazy files) use it", (sw.match(/fetch\(req, SW_FETCH\)/g) || []).length === 3 && !/fetch\(req, \{/.test(sw));
+ok("all four network fetches (page, family-config.js, lazy files, lesson files) use it", (sw.match(/fetch\(req, SW_FETCH\)/g) || []).length === 4 && !/fetch\(req, \{/.test(sw));
 ok("pictures and other files still pass straight to the browser", /if \(!isDoc\) return;/.test(sw));
 
 function hdr(etag) { return { get: k => (k === "ETag" ? etag : null) }; }

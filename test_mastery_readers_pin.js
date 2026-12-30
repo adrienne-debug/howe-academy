@@ -70,7 +70,7 @@ const PIN = JSON.parse(fs.readFileSync(PIN_PATH, "utf8"));
 console.log("── 1. the files and the listener ──");
 {
   const naming = SCAN.appFiles(__dirname).filter(f => /\bmasteryData\b/.test(fs.readFileSync(path.join(__dirname, f), "utf8").split("\n").map(SCAN.stripComments).join("\n")));
-  ok("the app files that name masteryData are the six this test scans", JSON.stringify(naming) === JSON.stringify(SCAN.FILES.slice().sort()), naming);
+  ok("the app files that name masteryData are the seven this test scans", JSON.stringify(naming) === JSON.stringify(SCAN.FILES.slice().sort()), naming);
   const L = SCAN.listeners(__dirname);
   ok("ONE listener on the mastery node: the whole node, in index.html (a second one is a design change — see the plan)", L.length === 1 && L[0].file === "index.html" && L[0].path === "mastery" && L[0].how === "on", L);
   const names = found.map(e => e.name);
