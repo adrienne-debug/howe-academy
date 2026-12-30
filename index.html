@@ -85721,6 +85721,523 @@ if(typeof PLC_CHECKS!=="undefined"){
   plcWrite=function(kid,checkKey,obj){ return p78Write0(kid,checkKey,(obj&&typeof obj==="object")?Object.assign({},obj,{x78:1}):obj); };
 }
 // PLACE78_END
+// HSCOURSES_START — 🎓 high school classes: a mom picks each teen's classes, in any order and any year (Adrienne 2026-12-28, asked
+// whether 9th grade science should be Biology with chemistry in 10th: "I think high school would actually be a little bit more
+// picking and choosing to customize which classes. So they could be in different orders in any order. So have that freedom when
+// it comes to the high school classes, please." The same day: the app is practice "Beside their courses", never the whole course;
+// "Yes to both" to a "usually after" note that never blocks a class and to a usual mix to start from that a mom can change; and
+// "start" to the shared high school pieces, of which this is the first: the class list and its picker). Before this a 9th to 12th
+// grader got nothing: the 🌱 start button and the weekly feed stop at 8th grade, and the grade picker on the Notebook tab stopped
+// there too, so a grade of 9th could not even be saved from Set up school.
+// What this block does, Mom only:
+//  • the grade picker on the Notebook tab also offers 9th to 12th grade (NB_LEVEL_CHOICES gains them);
+//  • for a child in 9th to 12th grade with no notebook of their own, the 🎛 Customize card carries one row, "🎓 Pick <name>'s
+//    classes". It opens a sheet with the classes grouped by subject. She ticks what this teen is taking; "the usual mix" ticks
+//    the classes most families take in that grade, and she changes anything. A class that usually comes after another says so in
+//    one line and is never blocked;
+//  • Save starts each newly ticked class: the unit or units behind it start at the class's stage through the Units tab's own
+//    steps (gruEnroll: _ustApply + _ustWrite, targeted updates, db && !_dryRun()), a starter unit the family has not added is
+//    added first (created only when it is not there), and a teen whose Minutes a day was never set gets the dial's own tap. A
+//    unit the teen is already in, or a deck the teen has cards in, is left as it is and the class simply counts it;
+//  • what she picked is saved one class at a time at notebookSettings/<kid>/courses/<key> = {on:true, ts} (a targeted set);
+//    "Finished" keeps the class on the list with the day it was finished ({on:false, ts, done}), for the course record; a tick
+//    taken away removes that one key. Taking a tick away does not take cards out of the drills: that stays on the Units tab.
+// Nothing is tied to a grade: any class can be picked in any year, and the same list holds later classes as they are written.
+// THE READERS the other high school pieces use (the notebook, the course record, the catch-up checks):
+//    hscTeen(kid) → "9" … "12" or ""          hscAll() → every class that can run today
+//    hscOf(kid)   → the classes saved for this child, each with state "on" | "done", ts, done and its parts [{id, stage, name}]
+// HOW A NEW CLASS JOINS (either way; no other line here changes):
+//  • the unit says so on its own STARTER_UNITS record: course:{ key:"biology", name:"Biology", subject:"science", usual:["9"],
+//    after:[], stage:1, what:"cells, heredity, ecology" } — or
+//  • one row in HSC_LIST, naming each of its units by the unit's title (without the word Path) with a stage. A row whose unit
+//    is not in this tree yet is not offered. No unit id is written here: many unit tests allow their id nowhere else.
+// The rows below are the classes that can run today from units that already exist; each is replaced by its full class when that
+// one is written.
+const HSC_GRADES={ "9":"9th grade", "10":"10th grade", "11":"11th grade", "12":"12th grade" };
+const HSC_SUBJECTS=[["math","\u{1F522}","Math"],["english","\u{1F4D6}","English"],["science","\u{1F52C}","Science"],["social","\u{1F30D}","History and government"],["life","\u{1F4B5}","Life skills"],["arts","\u{1F3A8}","Arts"]];
+const HSC_LIST=[
+  {key:"algebra_ready",name:"Getting ready for algebra",subject:"math",usual:[],after:[],what:"square roots, two-step equations, inequalities, exponent rules",parts:[["Before Algebra",11]]},
+  {key:"algebra1_a",name:"Algebra 1, the first half",subject:"math",usual:["9"],after:["algebra_ready"],what:"slope, lines, functions, two equations at once",parts:[["Lines and Functions",1]]},
+  {key:"geometry_start",name:"Geometry, the first steps",subject:"math",usual:["10"],after:["algebra1_a"],what:"circles, angle pairs, similar shapes, the Pythagorean theorem, volume",parts:[["Shapes",11]]},
+  {key:"vocabulary",name:"Vocabulary",subject:"english",usual:["9","10"],after:[],what:"study words that turn up in high school reading",parts:[["First Vocabulary",33]]},
+  {key:"civics_econ",name:"Civics and economics",subject:"social",usual:["9"],after:[],what:"how our government works and how an economy works",parts:[["Civics & Economics",1]]},
+  {key:"world_history",name:"World history",subject:"social",usual:["10"],after:[],what:"the story of the world in time order, first cities to today",parts:[["World History",1]]},
+  {key:"money_teens",name:"Money for teens",subject:"life",usual:["9","10"],after:[],what:"careers and pay, credit scores, loans, contracts",parts:[["Money",21]]}
+];
+(function(){ try{ if(typeof NB_LEVEL_CHOICES!=="undefined"&&Array.isArray(NB_LEVEL_CHOICES)) Object.keys(HSC_GRADES).forEach(function(g){ if(NB_LEVEL_CHOICES.indexOf(g)<0) NB_LEVEL_CHOICES.push(g); }); }catch(e){} })();
+let _hsc=null;        // the open sheet: {kid, pick:{key:true}, msg, busy}
+let _hscSeen=null;    // the class list, built once the units it reads are loaded
+// "9" … "12" for a child the class list is for, else "": a grade Mom set (never a guess), and no notebook of their own.
+function hscTeen(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.notebookTypes!=="function") return "";
+    const types=N.notebookTypes(kid); if(!Array.isArray(types)||types.length<2) return "";
+    const g=nbLevelGrade(kid); return (g&&g.from!=="before"&&HSC_GRADES[g.key])?g.key:""; }catch(e){ return ""; }
+}
+// Every class that can run today: [{key,name,subject,usual,after,what,parts:[{id,stage,name,u}]}], in subject order. A class joins
+// from HSC_LIST or from a unit's own record; one whose unit is still loading (a shell) or is not in this tree is left out.
+function hscAll(){
+  if(_hscSeen) return _hscSeen;
+  const byPlain={}, own=[], shells={}; let loading=false;
+  Object.keys(STARTER_UNITS).forEach(function(id){
+    try{ const u=STARTER_UNITS[id](); if(!u) return; if(u._shell){ shells[String(u.title||"").replace(/ Path$/,"")]=true; return; } if(!u.stages) return;
+      const r={id:id,u:u,name:String(u.title||id).replace(/ Path$/,"")}; byPlain[r.name]=r;
+      const c=(u.course&&typeof u.course==="object")?u.course:null;
+      if(c&&/^[a-z0-9_]+$/.test(String(c.key||""))) own.push({key:String(c.key),name:String(c.name||r.name),subject:String(c.subject||""),usual:Array.isArray(c.usual)?c.usual.map(String):[],after:Array.isArray(c.after)?c.after.map(String):[],what:String(c.what||""),parts:[[r.name,Number(c.stage)||1]]});
+    }catch(e){}
+  });
+  const seen={}, out=[];
+  own.concat(HSC_LIST).forEach(function(c){
+    if(seen[c.key]) return;   // a unit's own word wins over the row that stood in for it
+    const parts=c.parts.map(function(p){ const r=byPlain[p[0]]; if(!r&&shells[p[0]]) loading=true;   // that unit is still loading: ask again next time
+      return r?{id:r.id,stage:Number(p[1])||1,name:r.name,u:r.u}:null; });
+    if(!parts.length||parts.some(function(p){ return !p; })) return;
+    if(!HSC_SUBJECTS.some(function(s){ return s[0]===c.subject; })) return;
+    seen[c.key]=true; out.push({key:c.key,name:c.name,subject:c.subject,usual:c.usual||[],after:c.after||[],what:c.what||"",parts:parts});
+  });
+  out.sort(function(a,b){ const ia=HSC_SUBJECTS.findIndex(function(s){ return s[0]===a.subject; }), ib=HSC_SUBJECTS.findIndex(function(s){ return s[0]===b.subject; }); return ia-ib; });
+  if(!loading) _hscSeen=out;
+  return out;
+}
+// What is saved for this child: {key:{on,ts,done}} — only well-formed keys.
+function hscSaved(kid){
+  const out={}; try{ const c=(((notebookSettings||{})[kid])||{}).courses; if(c&&typeof c==="object") Object.keys(c).forEach(function(k){ const v=c[k]; if(/^[a-z0-9_]+$/.test(k)&&v&&typeof v==="object") out[k]={on:v.on===true,ts:Number(v.ts)||0,done:Number(v.done)||0}; }); }catch(e){}
+  return out;
+}
+// The classes saved for this child, in list order, each with its state. A saved class that is no longer on the list is left out.
+function hscOf(kid){
+  const s=hscSaved(kid);
+  return hscAll().filter(function(c){ return s[c.key]&&(s[c.key].on||s[c.key].done); }).map(function(c){ const v=s[c.key];
+    return {key:c.key,name:c.name,subject:c.subject,what:c.what,state:v.on?"on":"done",ts:v.ts,done:v.done,parts:c.parts.map(function(p){ return {id:p.id,stage:p.stage,name:p.name}; })}; });
+}
+// One part of a class for this child: "in" (already in that unit), "cards" (has cards in its deck: left alone), "open" (can
+// start now) or "none" (the family's older copy of the unit has no cards at that stage).
+function hscPartState(kid,p){
+  try{
+    const u=(unitStudies||{})[p.id]||null;
+    if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return "in";
+    if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return "in";
+    const cards=_ustCards(u||p.u,p.stage); if(!cards.length) return "none";
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[], decks=cards.map(function(c){ return c._dk; });
+    return items.some(function(it){ return it&&decks.indexOf(it.subject)>=0; })?"cards":"open";
+  }catch(e){ return "none"; }
+}
+// One class's saved word: a targeted set or remove of that one key, nothing else.
+function hscSet(kid,key,val){
+  if(!momHere()||!kid||!/^[a-z0-9_]+$/.test(String(key))) return false;
+  if(typeof notebookSettings==="undefined"||!notebookSettings) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].courses||typeof notebookSettings[kid].courses!=="object") notebookSettings[kid].courses={};
+  if(val) notebookSettings[kid].courses[key]=val; else delete notebookSettings[kid].courses[key];
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/courses/"+key); if(val) r.set(val); else r.remove(); } }catch(e){}
+  return true;
+}
+// A teen whose Minutes a day was never set gets the starting minutes for the grade, through the dial's own tap.
+function hscPace(kid){
+  try{ if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function"||mldDial(kid).stored) return 0;
+    const band=mldBandFor(Number(hscTeen(kid))); if(!band||!band.min) return 0; const b=mldSet(kid,band.min,1); return (b&&b.upd)?band.min:0; }catch(e){ return 0; }
+}
+function hscRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
+// Start the units behind these classes for the child; then(names of the units that started).
+function hscStart(kid,courses,then){
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0, said=false;
+  const end=function(){ if(said) return; said=true; then(done); };
+  courses.forEach(function(c){ c.parts.forEach(function(p){
+    if(hscPartState(kid,p)!=="open") return;
+    if((unitStudies||{})[p.id]){ if(gruEnroll(p.id,kid,p.stage)) done.push(p.name); return; }
+    const mk=STARTER_UNITS[p.id], u=mk&&mk(); if(!u||u._shell) return; u.addedTs=Date.now();
+    const after=function(){ unitStudies[p.id]=u; if(gruEnroll(p.id,kid,p.stage)) done.push(p.name); };
+    if(live){ pending++;
+      // Only ever creates the unit: if the family already has it (another device), theirs stands and this class waits for the next Save.
+      db.ref("unitStudies/"+p.id).transaction(function(cur){ return cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u); }).then(function(r){ pending--; if(r&&r.committed) after(); if(!pending) end(); }).catch(function(){ pending--; if(!pending) end(); });
+    } else after();
+  }); });
+  if(!pending) end();
+}
+// ── the sheet ──
+function hscOpen(kid){
+  if(!momHere()||typeof document==="undefined"||!hscTeen(kid)) return;
+  const s=hscSaved(kid), pick={}; Object.keys(s).forEach(function(k){ if(s[k].on) pick[k]=true; });
+  _hsc={kid:kid,pick:pick,msg:"",busy:false};
+  let el=document.getElementById("hsc-sheet");
+  if(!el){ el=document.createElement("div"); el.id="hsc-sheet"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Pick classes");
+    el.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(23,37,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
+    document.body.appendChild(el); }
+  hscDraw();
+}
+function hscClose(){ try{ const el=document.getElementById("hsc-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){} _hsc=null; hscRepaint(); }
+function hscDraw(){ if(!_hsc||typeof document==="undefined") return; const el=document.getElementById("hsc-sheet"); if(!el) return;
+  keepScroll("#hsc-body",function(){ el.innerHTML=hscSheetHtml(); }); }
+function hscTick(key){ if(!_hsc||_hsc.busy) return; if(_hsc.pick[key]) delete _hsc.pick[key]; else _hsc.pick[key]=true; _hsc.msg=""; hscDraw(); }
+function hscMix(){ if(!_hsc||_hsc.busy) return; const g=hscTeen(_hsc.kid); hscAll().forEach(function(c){ if(c.usual.indexOf(g)>=0&&!hscSaved(_hsc.kid)[c.key]) _hsc.pick[c.key]=true; }); _hsc.msg=""; hscDraw(); }
+// "Finished" and back: the class stays on the list with its day, for the course record. Nothing else is written.
+function hscDone(key){
+  if(!_hsc||_hsc.busy||!momHere()) return; const kid=_hsc.kid, v=hscSaved(kid)[key]; if(!v) return;
+  if(v.on){ hscSet(kid,key,{on:false,ts:v.ts||Date.now(),done:Date.now()}); delete _hsc.pick[key]; }
+  else { hscSet(kid,key,{on:true,ts:v.ts||Date.now()}); _hsc.pick[key]=true; }
+  _hsc.msg=""; hscDraw();
+}
+function hscSave(){
+  if(!_hsc||_hsc.busy||!momHere()) return;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ _hsc.msg="Still loading the cards. Try again in a moment."; hscDraw(); return; }
+  const kid=_hsc.kid, s=hscSaved(kid), all=hscAll(), add=all.filter(function(c){ return _hsc.pick[c.key]&&!(s[c.key]&&s[c.key].on); }), drop=all.filter(function(c){ return !_hsc.pick[c.key]&&s[c.key]&&s[c.key].on; });
+  if(!add.length&&!drop.length){ _hsc.msg="Nothing changed."; hscDraw(); return; }
+  const now=Date.now();
+  add.forEach(function(c){ hscSet(kid,c.key,{on:true,ts:now}); });
+  drop.forEach(function(c){ hscSet(kid,c.key,null); });
+  _hsc.busy=true; _hsc.msg="Starting\u2026"; hscDraw();
+  hscStart(kid,add,function(done){
+    const min=done.length?hscPace(kid):0;
+    let m=add.length?("Saved. "+cap(kid)+" is taking "+add.map(function(c){ return c.name; }).join(", ")+"."+(done.length?" The first new cards are in "+cap(kid)+"\u2019s drills.":" "+cap(kid)+" already had these cards, so nothing new was added.")):"Saved.";
+    if(drop.length) m+=" Taken off the list: "+drop.map(function(c){ return c.name; }).join(", ")+". Cards already started stay in the drills until you change the unit on the Units tab.";
+    if(min) m+=" Minutes a day is now "+min+" for "+cap(kid)+". Change it on Mom\u2019s Day, School, \u{1F39A} Pace.";
+    if(_hsc&&_hsc.kid===kid){ _hsc.busy=false; _hsc.msg=m; hscDraw(); }
+    hscRepaint();
+  });
+}
+function hscSheetHtml(){
+  if(!_hsc) return ""; const kid=_hsc.kid, g=hscTeen(kid), s=hscSaved(kid), all=hscAll(), nm=esc(cap(kid));
+  const day=function(ts){ try{ return ts?new Date(ts).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):""; }catch(e){ return ""; } };
+  const nameOf=function(k){ const c=all.find(function(x){ return x.key===k; }); return c?c.name:""; };
+  const F="font-family:'DM Sans',sans-serif";
+  let body="";
+  HSC_SUBJECTS.forEach(function(sub){
+    const rows=all.filter(function(c){ return c.subject===sub[0]; }); if(!rows.length) return;
+    body+='<div style="font-size:12px;font-weight:800;color:#334155;margin:14px 0 6px">'+sub[1]+' '+esc(sub[2])+'</div>';
+    rows.forEach(function(c){
+      const v=s[c.key], fin=!!(v&&!v.on&&v.done), on=!!_hsc.pick[c.key];
+      const wait=c.after.filter(function(k){ const a=s[k]; return nameOf(k)&&!_hsc.pick[k]&&!(a&&(a.on||a.done)); }).map(nameOf);
+      const usual=c.usual.indexOf(g)>=0?'<span style="font-size:10px;font-weight:800;color:#1d4ed8;background:#dbeafe;border-radius:999px;padding:2px 7px;margin-left:6px;white-space:nowrap">usual in '+esc(HSC_GRADES[g])+'</span>':'';
+      const state=fin?'<div style="font-size:11px;font-weight:700;color:#166534;margin-top:3px">Finished '+esc(day(v.done))+'</div>':(v&&v.on?'<div style="font-size:11px;font-weight:700;color:#166534;margin-top:3px">Taking it since '+esc(day(v.ts))+'</div>':'');
+      const note=(wait.length&&!fin)?'<div style="font-size:11px;color:#92400e;margin-top:3px">Usually taken after '+esc(wait.join(" and "))+'. You can still start it now.</div>':'';
+      const doneBtn=(v&&(v.on||fin))?'<button onclick="hscDone(\''+c.key+'\')" style="'+F+';flex-shrink:0;min-height:36px;padding:6px 10px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer">'+(fin?'Take it again':'Finished')+'</button>':'';
+      body+='<div data-hsc="'+c.key+'" style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;border:1.5px solid '+(on?'#15803d':'#e2e8f0')+';background:'+(on?'#f0fdf4':'#fff')+';margin-bottom:6px">'+
+        '<label style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0;cursor:pointer"><input type="checkbox"'+(on?' checked':'')+(fin?' disabled':'')+' onchange="hscTick(\''+c.key+'\')" style="width:22px;height:22px;margin-top:1px;flex-shrink:0;accent-color:#15803d">'+
+        '<span style="min-width:0"><span style="font-size:14px;font-weight:800;color:#0f172a">'+esc(c.name)+'</span>'+usual+'<div style="font-size:12px;color:#475569;line-height:1.4;margin-top:2px">'+esc(c.what)+'</div>'+state+note+'</span></label>'+doneBtn+'</div>';
+    });
+  });
+  const mixN=all.filter(function(c){ return c.usual.indexOf(g)>=0&&!s[c.key]&&!_hsc.pick[c.key]; }).length;
+  const mix=mixN?'<button onclick="hscMix()" style="'+F+';min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid #1d4ed8;background:#fff;color:#1d4ed8;font-size:13px;font-weight:800;cursor:pointer">Tick the usual '+esc(HSC_GRADES[g])+' mix</button>':'';
+  const msg=_hsc.msg?'<div id="hsc-msg" style="font-size:12px;font-weight:700;color:#166534;line-height:1.45;margin-top:8px">'+esc(_hsc.msg)+'</div>':'';
+  return '<div style="'+F+';background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)">'+
+    '<div style="padding:16px 18px 10px;border-bottom:1px solid #e2e8f0"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:17px;font-weight:800;color:#0f172a">\u{1F393} '+nm+'\u2019s classes</div>'+
+      '<button onclick="hscClose()" aria-label="Close" style="'+F+';min-width:40px;min-height:40px;border-radius:10px;border:none;background:#f1f5f9;color:#334155;font-size:16px;font-weight:800;cursor:pointer">\u2715</button></div>'+
+      '<div style="font-size:12px;color:#475569;line-height:1.45;margin-top:6px">Tick the classes '+nm+' is taking this year, in any order. Each one adds practice cards and a notebook page that go beside your own book or class. More classes join this list as they are written.</div>'+
+      (mix?'<div style="margin-top:10px">'+mix+'</div>':'')+'</div>'+
+    '<div id="hsc-body" style="overflow-y:auto;padding:0 18px 10px;flex:1">'+(body||'<div style="font-size:13px;color:#475569;padding:18px 0">The class list is still loading. Close this and open it again in a moment.</div>')+'</div>'+
+    '<div style="padding:10px 18px 16px;border-top:1px solid #e2e8f0"><button onclick="hscSave()"'+(_hsc.busy?' disabled':'')+' style="'+F+';width:100%;min-height:46px;border-radius:12px;border:none;background:#15803d;color:#fff;font-size:15px;font-weight:800;cursor:pointer'+(_hsc.busy?';opacity:.6':'')+'">Save '+nm+'\u2019s classes</button>'+msg+'</div></div>';
+}
+// The row on the 🎛 Customize card: "" unless Mom is here and the child is in 9th to 12th grade.
+function hscRowHtml(kid){
+  if(!momHere()) return ""; const g=hscTeen(kid); if(!g) return "";
+  const mine=hscOf(kid), on=mine.filter(function(c){ return c.state==="on"; }), fin=mine.filter(function(c){ return c.state==="done"; }), nm=esc(cap(kid));
+  const line=on.length?(nm+' is taking '+on.map(function(c){ return esc(c.name); }).join(", ")+'.'+(fin.length?' Finished: '+fin.map(function(c){ return esc(c.name); }).join(", ")+'.':''))
+    :('High school classes are picked one at a time, in any order and any year. Nothing starts until you pick.'+(fin.length?' Finished: '+fin.map(function(c){ return esc(c.name); }).join(", ")+'.':''));
+  return '<div id="hsc-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+
+    '<button onclick="hscOpen(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:none;background:#15803d;color:#fff">\u{1F393} Pick '+nm+'\u2019s classes</button>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+line+'</div></div>';
+}
+const hscSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return hscSetupRow0(kid)+hscRowHtml(kid); };
+// HSCOURSES_END
+// HSCATCHUP_START — 🧭 high school catch-up checks: a short check per class finds what a teen is missing, and the "usually
+// after" note offers the catch-up cards (Adrienne 2026-12-28, to the two suggestions on the high school plan, a usual mix to
+// start from and a "usually comes after" note with catch-up cards that never blocks a class: "Yes to both"; the same day,
+// about the classes: "they could be in different orders in any order. So have that freedom"; and "start" to the four shared
+// high school pieces, of which this is the fourth. Her rule of 2026-12-28 on parent's-choice topics stands here too: "those
+// should never go in unless a parent has actually seen them and said, yes, please add").
+// Until now the note on the class picker only said "Usually taken after Algebra 1. You can still start it now." A mom had no
+// way to find out what her teen would be missing, and nothing to hand the teen for it.
+// What this block does, Mom only:
+//  • THE DOOR: on 🎓 Pick <name>'s classes, each class that has a check carries one small button under its words. Where the
+//    "usually after" note shows, the button is the offer: "🧭 Short check: what would <name> need first?". A class that starts
+//    at the very beginning of its unit (nothing comes before it) has no check and no button.
+//  • THE CHECK: the few things the class leans on, four questions each, about two minutes a thing. Mom asks, the teen
+//    answers, Mom taps what was right; the answers stay hidden until she taps Show answers. A thing counts as known at all
+//    but one right. Every thing is asked (the list is short; nothing is skipped by guessing).
+//  • THE RESULT: one line per thing, "knows it" or "to catch up", with the cards that teach it (unit, stage, how many the
+//    teen does not have yet). ONE button adds the catch-up cards for everything missed.
+//  • ABOUT TEN CARDS A GAP (Adrienne 2026-12-29, asked whether a teen with two gaps should get all 79 cards or start with
+//    about 10 of the most important for each gap and more only if the teen still misses them: "Yes, about 10 each"). One
+//    Add tap hands a gap its first HCU_FIRST cards, in the order the unit teaches that stage (first things first). More come
+//    only when Mom gives the check again and the teen still misses that thing: then the next ten are offered, and so on.
+//  • WHAT ADDING DOES: the missed stages' cards go into the teen's drills through the Units tab's own step (_ustApply, so the
+//    teen's "new cards at a time" number holds and a card the teen already has is never doubled), with the same targeted
+//    updates that step writes to mastery/<kid>…, and NOTHING under unitStudies: no class is ticked, no unit is started, the
+//    teen's place in a unit is not moved. A class is never held back: the tick and Save work the same before, during and
+//    after a check, whatever it found.
+//  • PARENT'S CHOICE: a stage the see-it-first gate holds (its label says "a parent's choice", or its pick is "parent
+//    choice": the gate's own rule) is never added here, and never asked from. The result says so and points to 👀.
+//    (_ustApply hands out no such card either; this block reads the stage's label itself as well.)
+//  • WHAT IS SAVED: one small record per teen and class, notebookSettings/<kid>/setup/catchup/<class key> = { ts, r:{ <thing>:
+//    1 | 0 }, add:{ <thing>: <when its cards were added after this check> }, had:{ <thing>: <when, after an earlier check> } }
+//    — a targeted set when a check ends, one targeted set of add/<thing> per thing added. Through db only when db && !_dryRun().
+//  • ONE SMALL FIX-UP FOR THE PICKER: the picker leaves a unit alone when the teen "has cards in its deck". Catch-up cards
+//    would trip that, and the class they belong to would then never start. So hscPartState is wrapped: when the ONLY cards the
+//    teen has in those decks are catch-up cards this block added, the class still starts as usual.
+// HOW A NEW CLASS JOINS (the standing rule 2026-12-24: every place that builds from the list is updated with each new class):
+//  • its unit's own record says what it leans on, course:{ …, needs:[ … ] }, or one row in HCU_NEEDS under the class key; or
+//  • one row in HCU_NONE, with the reason, when nothing comes before it. test_hs_catchup.js fails for a class with neither.
+//  A thing is written one of two ways: "check/line/step" names a step of the 🧭 placement checks by its keys (its questions,
+//  its answers and the stage that teaches it are read from there, so no question is written twice), or { own:<which of the
+//  class's units, 0 for the first>, stage:<n> } takes four cards of that earlier stage of the class's own unit as the questions.
+const HCU_NEEDS={
+  algebra_ready:["math/algebra/order","math/algebra/expo","math/algebra/value","math/algebra/equation","math/ratio/negOps"],
+  algebra1_a:["math/algebra/equation","math/algebra/twoStep","math/ratio/negOps","math/ratio/rate","math/algebra/grid"],
+  geometry_start:["life/shapes/shapeLines","life/shapes/shapeAngles","life/shapes/shapeFam","life/measure/perimeter","math/algebra/equation","math/algebra/squares"],
+  vocabulary:[{own:0,stage:28},{own:0,stage:29},{own:0,stage:30},{own:0,stage:31},{own:0,stage:32}],
+  money_teens:["math/ratio/percentOf",{own:0,stage:14},{own:0,stage:15},{own:0,stage:16},{own:0,stage:17}]
+};
+const HCU_NONE={
+  civics_econ:"It starts at the very beginning of its unit, so nothing comes before it.",
+  world_history:"It starts at the very beginning of its unit, so nothing comes before it."
+};
+const HCU_FIRST=10;   // cards one Add tap hands a gap (her "Yes, about 10 each")
+const HCU_MAX=6;      // a check asks at most this many things: it stays short
+let _hcu=null;        // the open sheet: {kid, key, view:"home"|"run"|"done", i, right:{}, res:{}, ans, msg}
+function hcuClass(key){ return hscAll().find(function(c){ return c.key===key; })||null; }
+function hcuSrc(t){ const fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[t.id]||null; return (fam&&_ustCards(fam,t.stage).length)?fam:t.u; }
+function hcuUnitName(t){ const u=hcuSrc(t); return String((u&&u.title)||"").replace(/ Path$/,""); }
+function hcuStageName(t){ try{ const sd=_ustStageDef(hcuSrc(t),t.stage); return String((sd&&sd.label)||("Stage "+t.stage)); }catch(e){ return "Stage "+t.stage; } }
+function hcuChoice(t){ try{ const sd=_ustStageDef(hcuSrc(t),t.stage); return !!sd&&(/a parent(\u2019|')s choice/i.test(String(sd.label||""))||sd.pick==="parent choice"); }catch(e){ return false; } }
+// One thing of a check → { key, say, ask, items:[[question, answer] | word], need, to:[{id, stage, u}] }, or null when it
+// cannot be asked in this tree (a step that is not there, a stage with too few cards, a parent's-choice stage).
+function hcuThing(c,n){
+  try{
+    if(typeof n==="string"){
+      const k=n.split("/"); if(k.length!==3||typeof PLC_CHECKS==="undefined") return null;
+      const chk=PLC_CHECKS.find(function(x){ return x.key===k[0]; }), line=chk&&chk.lines.find(function(l){ return l.key===k[1]; }), a=line&&line.rungs.find(function(r){ return r[0]===k[2]; }); if(!a) return null;
+      const r=plcRung(a), to=r.to.map(function(t){ const id=plcUnitId(t[0]), u=id&&plcCode(id); return u?{id:id,stage:Number(t[1]),u:u}:null; }).filter(Boolean);
+      if(!to.length||!r.items.length) return null;
+      return {key:(k[1]+"_"+k[2]).replace(/[^A-Za-z0-9_]/g,""),say:r.say,ask:r.ask,items:r.items,need:r.need,to:to};
+    }
+    if(n&&typeof n==="object"){
+      const p=c.parts[Number(n.own)||0], st=Number(n.stage); if(!p||!st||st>=p.stage) return null;
+      const t={id:p.id,stage:st,u:p.u}; if(hcuChoice(t)) return null;
+      const all=_ustCards(p.u,st).filter(function(x){ return x&&x.def!=null&&String(x.def)!==""&&!x._shared; }), per={}; all.forEach(function(x){ per[x._dk]=(per[x._dk]||0)+1; });
+      const main=Object.keys(per).sort(function(x,y){ return per[y]-per[x]; })[0], cards=all.filter(function(x){ return x._dk===main; }); if(cards.length<4) return null;   // the stage's main deck only, so the four are of one kind
+      const pick=[0,1,2,3].map(function(i){ return cards[Math.floor(i*cards.length/4)]; }), asked=pick.every(function(x){ return /\?\s*$/.test(String(x.name)); });
+      return {key:"s"+(Number(n.own)||0)+"_"+st,say:hcuStageName(t),ask:asked?"Ask each one out loud.":"Say each word and ask what it means. A meaning in {kid}\u2019s own words counts.",
+        items:pick.map(function(x){ return [String(x.name).replace(/^[A-Z][A-Za-z ]{2,20}: (?=[A-Z])/,""),String(x.def)]; }),need:3,to:[t]};   // "Interest: What is …?" is asked as "What is …?"
+    }
+  }catch(e){}
+  return null;
+}
+// What a class leans on, as things to ask: its unit's own word (course.needs) wins over the row here. [] = no check.
+function hcuThings(c){
+  if(!c) return []; let list=null;
+  try{ c.parts.some(function(p){ const cr=p.u&&p.u.course; if(cr&&cr.key===c.key&&Array.isArray(cr.needs)){ list=cr.needs; return true; } return false; }); }catch(e){}
+  if(!list) list=HCU_NEEDS[c.key]||[];
+  const out=[], seen={};
+  list.forEach(function(n){ const t=hcuThing(c,n); if(t&&!seen[t.key]&&out.length<HCU_MAX){ seen[t.key]=true; out.push(t); } });
+  return out;
+}
+function hcuMins(c){ return Math.max(4,hcuThings(c).length*2); }
+// What is saved for this teen: { <class key>: { ts, r:{thing:1|0}, add:{thing:ts} } } — only well-formed records.
+function hcuSaved(kid){
+  const out={}; try{ const s=(((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid]||{}).setup, m=s&&s.catchup;
+    if(m&&typeof m==="object") Object.keys(m).forEach(function(k){ const v=m[k]; if(/^[a-z0-9_]+$/.test(k)&&v&&typeof v==="object"&&v.r&&typeof v.r==="object") out[k]={ts:Number(v.ts)||0,r:v.r,add:(v.add&&typeof v.add==="object")?v.add:{},had:(v.had&&typeof v.had==="object")?v.had:{}}; }); }catch(e){}
+  return out;
+}
+function hcuSpot(kid){ if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.setup||typeof ns.setup!=="object") ns.setup={}; if(!ns.setup.catchup||typeof ns.setup.catchup!=="object") ns.setup.catchup={}; return ns.setup.catchup; }
+// A finished check's record: one targeted set of that class's own spot.
+function hcuWrite(kid,key,rec){
+  if(!momHere()||!kid||!/^[a-z0-9_]+$/.test(String(key))||!rec) return false;
+  if(typeof notebookSettings==="undefined"||!notebookSettings) return false;
+  hcuSpot(kid)[key]=rec;
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/setup/catchup/"+key).set(rec); }catch(e){}
+  return true;
+}
+// The mark that a thing's catch-up cards were added: one targeted set of that one spot.
+function hcuMark(kid,key,thing,ts){
+  if(!momHere()||!/^[a-z0-9_]+$/.test(String(key))||!/^[A-Za-z0-9_]+$/.test(String(thing))) return false;
+  const rec=hcuSpot(kid)[key]; if(!rec) return false; if(!rec.add||typeof rec.add!=="object") rec.add={}; rec.add[thing]=ts;
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/setup/catchup/"+key+"/add/"+thing).set(ts); }catch(e){}
+  return true;
+}
+function hcuItems(kid){ const m=(typeof masteryData!=="undefined"&&masteryData)||{}, a=m[kid], b=m[kid+"_custom_items"];
+  return {items:Array.isArray(a)?a:(a?Object.values(a):[]),bank:Array.isArray(b)?b:(b?Object.values(b):[])}; }
+// The cards of one stage this teen does not have yet (not in the drills and not waiting in the teen's list).
+function hcuNew(kid,t){
+  try{ const h=hcuItems(kid), have={}; h.items.forEach(function(i){ if(i) have[i.subject+"\u0001"+i.prompt]=1; }); h.bank.forEach(function(b){ if(b) have[b.cat+"\u0001"+b.name]=1; });
+    return _ustCards(hcuSrc(t),t.stage).filter(function(c){ return !have[c._dk+"\u0001"+c.name]; }); }catch(e){ return []; }
+}
+// What one stage would bring now: { n (this tap, at most HCU_FIRST), left (cards of the stage the teen lacks), why } — why: "" (cards to add) · "has" (the teen has them all) · "choice" (a parent's-choice
+// stage: never added here) · "own" (the unit is hooked up to the family's own book another way).
+function hcuOffer(kid,t){
+  if(hcuChoice(t)) return {n:0,why:"choice"};
+  const u=hcuSrc(t); try{ if((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) return {n:0,why:"own"}; }catch(e){}
+  const left=hcuNew(kid,t).length, n=Math.min(HCU_FIRST,left); return {n:n,left:left,why:n?"":"has"};
+}
+// The mastery writes of the Units tab's own start (_ustWrite), without its two unitStudies lines: the teen's place in a unit
+// and the teen's enrolment are not touched. test_hs_catchup.js replays both on the same cards and compares them line by line.
+function hcuWriteCards(kid,w){
+  if(typeof db==="undefined"||!db||_dryRun()) return;
+  if(Object.keys(w.iu).length) db.ref("mastery/"+kid).update(w.iu);
+  if(Object.keys(w.bu).length) db.ref("mastery/"+kid+"_custom_items").update(w.bu);
+  db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(w.modes):w.modes));
+  db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(w.intro):w.intro));
+  if(Object.keys(w.defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(w.defs):w.defs));
+  if(w.gate) db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(w.gate.key):w.gate.key)).set(w.gate.v);
+  (w.gates||[]).forEach(function(g){ db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(g.key):g.key)).set(g.v); });
+  if(w.hold&&Object.keys(w.hold).length) db.ref("mastery/"+kid+"_settings/cat_hold").update((typeof haKeys==="function"?haKeys(w.hold):w.hold));
+  if(w.howto&&Object.keys(w.howto.main).length){ db.ref("mastery/"+kid+"_settings/cat_instructions").update((typeof haKeys==="function"?haKeys(w.howto.main):w.howto.main)); db.ref("mastery/"+kid+"_settings/cat_instructions_kid").update((typeof haKeys==="function"?haKeys(w.howto.kid):w.howto.kid)); }
+}
+// Add a stage's next HCU_FIRST cards for the teen (the first ones the teen lacks, in the stage's own order); → how many.
+// The Units tab's step is handed a copy of the unit whose stage holds only those cards; every other stage is as it was.
+function hcuGive(kid,t){
+  if(!momHere()) return 0; const o=hcuOffer(kid,t); if(!o.n) return 0;
+  const u=hcuSrc(t), pick={}; hcuNew(kid,t).slice(0,HCU_FIRST).forEach(function(c){ pick[c._dk+"\u0001"+c.name]=1; });
+  const few=Object.assign({},u,{decks:(u.decks||[]).map(function(d){ return (d&&Array.isArray(d.cards))?Object.assign({},d,{cards:d.cards.filter(function(c){ return !c||c.stage!==t.stage||pick[d.key+"\u0001"+c.name]; })}):d; })});
+  const before=hcuNew(kid,t).length, w=_ustApply(few,kid,t.stage,"","",""); if(!w) return 0;
+  hcuWriteCards(kid,w); return before-hcuNew(kid,t).length;
+}
+// Every card name this block has added for the teen, by deck: { "deck\u0001name": 1 } (read back from the saved marks).
+function hcuGiven(kid){
+  const out={}, s=hcuSaved(kid);
+  Object.keys(s).forEach(function(key){ const c=hcuClass(key); if(!c||!(Object.keys(s[key].add).length+Object.keys(s[key].had).length)) return;
+    hcuThings(c).forEach(function(th){ if(!s[key].add[th.key]&&!s[key].had[th.key]) return; th.to.forEach(function(t){ _ustCards(hcuSrc(t),t.stage).forEach(function(cd){ out[cd._dk+"\u0001"+cd.name]=1; }); }); }); });
+  return out;
+}
+// The picker's "has cards in its deck" answer, put right for catch-up cards (see the top of the block).
+const hcuPart0=hscPartState;
+hscPartState=function(kid,p){
+  const s=hcuPart0(kid,p); if(s!=="cards") return s;
+  try{ const given=hcuGiven(kid); if(!Object.keys(given).length) return s;
+    const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[p.id]||p.u, decks=_ustCards(u,p.stage).map(function(c){ return c._dk; });
+    const mine=hcuItems(kid).items.filter(function(it){ return it&&decks.indexOf(it.subject)>=0; });
+    return (mine.length&&mine.every(function(it){ return given[it.subject+"\u0001"+it.prompt]; }))?"open":s;
+  }catch(e){ return s; }
+};
+// ── the door: one line inside each class's row on the picker ──
+function hcuDay(ts){ try{ return ts?new Date(ts).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""; }catch(e){ return ""; } }
+function hcuLineHtml(kid,key,noted){
+  if(!momHere()||!hscTeen(kid)) return ""; const c=hcuClass(key), things=hcuThings(c); if(!things.length) return "";
+  const nm=esc(cap(kid)), rec=hcuSaved(kid)[key], B="font-family:'DM Sans',sans-serif;min-height:36px;padding:6px 10px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;margin-top:6px";
+  const tap=' onclick="event.preventDefault();event.stopPropagation();hcuOpen(\''+esc(kid)+'\',\''+key+'\')"';
+  if(rec){
+    const miss=things.filter(function(t){ return rec.r[t.key]===0; }), known=things.filter(function(t){ return rec.r[t.key]===1; }).length, added=miss.filter(function(t){ return rec.add[t.key]; }).length;
+    const said=miss.length?(nm+' knows '+known+' of '+things.length+'. '+(added?(added===miss.length?'Catch-up cards were added.':'Catch-up cards were added for '+added+' of '+miss.length+'.'):'Catch-up cards are ready to add.')):(nm+' knows what this class leans on.');
+    return '<span data-hcu="'+key+'" style="display:block"><span style="display:block;font-size:11px;font-weight:700;color:#3730a3;margin-top:4px">\u{1F9ED} Checked '+esc(hcuDay(rec.ts))+': '+said+'</span>'+
+      '<button type="button"'+tap+' style="'+B+';border:1.5px solid #4338ca;background:#fff;color:#4338ca">See the check</button></span>';
+  }
+  return '<span data-hcu="'+key+'" style="display:block"><button type="button"'+tap+' style="'+B+';border:1.5px solid #4338ca;background:'+(noted?'#4338ca':'#fff')+';color:'+(noted?'#fff':'#4338ca')+'">\u{1F9ED} '+(noted?'Short check: what would '+nm+' need first?':'Short check for this class')+'</button>'+
+    (noted?'<span style="display:block;font-size:11px;color:#475569;line-height:1.4;margin-top:3px">About '+hcuMins(c)+' minutes. It offers catch-up cards for anything missing, and it never holds the class back.</span>':'')+'</span>';
+}
+const hcuSheet0=hscSheetHtml;
+hscSheetHtml=function(){
+  const html=hcuSheet0();
+  try{ if(!_hsc||!momHere()) return html; const kid=_hsc.kid, s=hscSaved(kid), CUT='<div data-hsc="', END='</span></label>';
+    return html.split(CUT).map(function(chunk,i){ if(!i) return chunk;
+      const key=chunk.slice(0,chunk.indexOf('"')), at=chunk.indexOf(END), v=s[key]; if(at<0||(v&&!v.on&&v.done)) return chunk;   // a finished class has no check
+      const line=hcuLineHtml(kid,key,chunk.slice(0,at).indexOf("Usually taken after")>=0);
+      return line?chunk.slice(0,at)+line+chunk.slice(at):chunk; }).join(CUT);
+  }catch(e){ return html; }
+};
+// ── the sheet ──
+function hcuOpen(kid,key){
+  if(!momHere()||typeof document==="undefined"||!hscTeen(kid)) return false;
+  const c=hcuClass(key); if(!c||!hcuThings(c).length) return false;
+  _hcu={kid:kid,key:key,view:hcuSaved(kid)[key]?"done":"home",i:0,right:{},res:{},ans:false,msg:""};
+  hcuDraw(true); return true;
+}
+function hcuClose(){ _hcu=null; hcuDraw(true); try{ if(_hsc) hscDraw(); }catch(e){} }
+function hcuBegin(){ if(!_hcu||!momHere()) return; Object.assign(_hcu,{view:"run",i:0,right:{},res:{},ans:false,msg:""}); hcuDraw(true); }
+function hcuTap(i){ if(!_hcu||_hcu.view!=="run") return; _hcu.right[i]=!_hcu.right[i]; hcuDraw(); }
+function hcuAll(on){ if(!_hcu||_hcu.view!=="run") return; const t=hcuThings(hcuClass(_hcu.key))[_hcu.i]; if(!t) return; _hcu.right={}; if(on) t.items.forEach(function(x,i){ _hcu.right[i]=true; }); hcuDraw(); }
+function hcuAns(){ if(!_hcu) return; _hcu.ans=!_hcu.ans; hcuDraw(); }
+function hcuBack(){ if(!_hcu||_hcu.view!=="run"||!_hcu.i) return; _hcu.i--; _hcu.right={}; hcuDraw(true); }
+// Next: this thing is marked from the taps; after the last one the result is saved.
+function hcuNext(){
+  if(!_hcu||_hcu.view!=="run"||!momHere()) return;
+  const things=hcuThings(hcuClass(_hcu.key)), t=things[_hcu.i]; if(!t) return;
+  _hcu.res[t.key]=(t.items.filter(function(x,i){ return _hcu.right[i]; }).length>=t.need)?1:0; _hcu.right={}; _hcu.ans=false;
+  if(_hcu.i+1<things.length){ _hcu.i++; hcuDraw(true); return; }
+  const r={}; things.forEach(function(x){ r[x.key]=_hcu.res[x.key]?1:0; });
+  const old=hcuSaved(_hcu.kid)[_hcu.key], had=old?Object.assign({},old.had,old.add):{}, rec={ts:Date.now(),r:r}; if(Object.keys(had).length) rec.had=had;   // cards added after an earlier check stay on record
+  const ok=hcuWrite(_hcu.kid,_hcu.key,rec);
+  _hcu.view="done"; _hcu.msg=ok?"":"This result could not be saved. Try the check again."; hcuDraw(true);
+}
+// Mom's one tap on the result: the catch-up cards for everything missed and not yet added.
+function hcuAdd(){
+  if(!_hcu||_hcu.view!=="done"||!momHere()) return 0;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ _hcu.msg="Still loading the cards. Try again in a moment."; hcuDraw(); return 0; }
+  const kid=_hcu.kid, key=_hcu.key, rec=hcuSaved(kid)[key], nm=cap(kid); if(!rec) return 0;
+  let n=0; const now=Date.now();
+  hcuThings(hcuClass(key)).forEach(function(th){ if(rec.r[th.key]!==0||rec.add[th.key]) return;
+    let got=0; th.to.forEach(function(t){ got+=hcuGive(kid,t); }); if(got){ n+=got; hcuMark(kid,key,th.key,now); } });
+  try{ if(n&&typeof HA_LS!=="undefined") HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  _hcu.msg=n?("Added. "+n+" catch-up "+(n===1?"card is":"cards are")+" in "+nm+"\u2019s drills now, a few new ones at a time. If "+nm+" still misses something when you give this check again, its next cards are offered then. Nothing else changed: "+nm+"\u2019s classes and "+nm+"\u2019s place in every unit are as they were."):"Nothing was added.";
+  hcuDraw(); return n;
+}
+function hcuHtml(){
+  const u=_hcu, kid=u.kid, nm=esc(cap(kid)), c=hcuClass(u.key), things=hcuThings(c);
+  const B="min-height:42px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif";
+  const solid=B+";border:none;background:#4338ca;color:#fff", plain=B+";border:1.5px solid #cbd5e1;background:#fff;color:#1f2937";
+  const X='<button onclick="hcuClose()" aria-label="Close" style="border:none;background:none;font-size:20px;cursor:pointer;color:#6b7280;padding:4px 8px;min-width:40px;min-height:40px">\u2715</button>';
+  const head=function(t){ return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="font-size:16px;font-weight:800">'+t+'</div>'+X+'</div>'; };
+  const never='<div style="font-size:11.5px;color:#475569;line-height:1.5;margin-top:10px">This check never holds the class back. '+nm+' can start '+esc(c.name)+' today, whatever it finds.</div>';
+  if(u.view==="home"){
+    return head('\u{1F9ED} Short check before '+esc(c.name))+
+      '<div style="font-size:12.5px;color:#374151;line-height:1.5;margin:4px 0 8px">About '+hcuMins(c)+' minutes. You ask, '+nm+' answers, and you tap what '+nm+' gets right. It looks at the '+things.length+' things this class leans on:</div>'+
+      '<ul style="margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.6">'+things.map(function(t){ return '<li>'+esc(t.say)+'</li>'; }).join("")+'</ul>'+
+      '<div style="font-size:12.5px;color:#374151;line-height:1.5;margin-bottom:10px">For anything '+nm+' is missing, you are offered catch-up cards, about '+HCU_FIRST+' to start with for each thing. They go into '+nm+'\u2019s drills only when you tap Add.</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="hcu-start" onclick="hcuBegin()" style="'+solid+'">Start the check</button><button onclick="hcuClose()" style="'+plain+'">Not now</button></div>'+never;
+  }
+  if(u.view==="done"){
+    const rec=hcuSaved(kid)[u.key]||{ts:0,r:u.res,add:{},had:{}}; let toAdd=0, missed=0;
+    const rows=things.map(function(t){
+      const known=rec.r[t.key]===1, asked=(rec.r[t.key]===1||rec.r[t.key]===0);
+      if(!asked) return '<div data-hcu-thing="'+t.key+'" style="border:1.5px solid #e2e8f0;border-radius:12px;padding:9px 12px;margin-bottom:6px"><div style="font-size:13.5px;font-weight:800;color:#0f172a">'+esc(t.say)+'</div><div style="font-size:12px;color:#475569;margin-top:2px">Not asked yet. Do the check again to ask it.</div></div>';
+      if(known) return '<div data-hcu-thing="'+t.key+'" style="border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:9px 12px;margin-bottom:6px"><div style="font-size:13.5px;font-weight:800;color:#0f172a">'+esc(t.say)+'</div><div style="font-size:12px;font-weight:700;color:#166534;margin-top:2px">\u2713 '+nm+' knows it</div></div>';
+      missed++; const done=rec.add[t.key];
+      const lines=t.to.map(function(x){ const o=hcuOffer(kid,x), where=esc(hcuUnitName(x))+', '+esc(hcuStageName(x));
+        if(o.why==="choice") return 'Taught in '+where+'. That is a parent\u2019s-choice topic, so it is never added from here. Read its cards first under \u{1F440} A parent\u2019s choice.';
+        if(o.why==="own") return 'Taught in '+where+'. That unit is hooked up to your own book, so nothing is added from here.';
+        if(done) return 'Catch-up cards added '+esc(hcuDay(done))+', from '+where+'.'+(o.left?' If '+nm+' still misses this when you give the check again, more are offered.':'');
+        if(o.why==="has") return 'Taught in '+where+'. '+nm+' already has these cards.';
+        toAdd+=o.n; return (rec.had&&rec.had[t.key]?'Still missed. The next ':'Catch-up cards: the first ')+o.n+(o.left>o.n?' of '+o.left:'')+' from '+where+'.'; });
+      return '<div data-hcu-thing="'+t.key+'" style="border:1.5px solid #fde68a;background:#fffbeb;border-radius:12px;padding:9px 12px;margin-bottom:6px"><div style="font-size:13.5px;font-weight:800;color:#0f172a">'+esc(t.say)+'</div><div style="font-size:12px;font-weight:700;color:#92400e;margin-top:2px">To catch up</div>'+
+        lines.map(function(l){ return '<div style="font-size:12px;color:#374151;line-height:1.45;margin-top:2px">'+l+'</div>'; }).join("")+'</div>';
+    }).join("");
+    const top=missed?(nm+' is missing '+missed+' of the '+things.length+' things this class leans on.'):(nm+' knows what this class leans on. There is nothing to catch up.');
+    return head('\u{1F9ED} '+esc(c.name)+': what the check found')+
+      '<div style="font-size:13px;font-weight:700;margin:6px 0 8px">'+top+(rec.ts?' <span style="font-weight:600;color:#6b7280">Checked '+esc(hcuDay(rec.ts))+'.</span>':'')+'</div>'+rows+
+      (u.msg?'<div id="hcu-msg" style="font-size:12.5px;font-weight:700;color:#166534;line-height:1.45;margin:8px 0">'+esc(u.msg)+'</div>':'')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(toAdd?'<button id="hcu-add" onclick="hcuAdd()" style="'+solid+'">Add the '+toAdd+' catch-up '+(toAdd===1?'card':'cards')+'</button>':'')+
+        '<button onclick="hcuBegin()" style="'+plain+'">Do the check again</button><button onclick="hcuClose()" style="'+plain+'">Close</button></div>'+
+      '<div style="font-size:11.5px;color:#475569;line-height:1.5;margin-top:10px">This is a guess from a few questions. Catch-up cards are extra practice in '+nm+'\u2019s drills. They do not tick a class, start a unit or move '+nm+'\u2019s place in one.</div>'+never;
+  }
+  const t=things[u.i]; if(!t) return X;
+  const keyed=t.items.some(function(x){ return Array.isArray(x); }), n=t.items.filter(function(x,i){ return u.right[i]; }).length;
+  const cells=t.items.map(function(x,i){
+    const q=Array.isArray(x)?x[0]:x, ans=Array.isArray(x)?x[1]:"", on=!!u.right[i];
+    return '<button onclick="hcuTap('+i+')" aria-pressed="'+(on?"true":"false")+'" style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:12px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:2px solid '+(on?"#16a34a":"#cbd5e1")+';background:'+(on?"#f0fdf4":"#fff")+';color:#111827">'+
+      '<span style="font-size:15px;font-weight:600;line-height:1.3">'+esc(q)+'</span>'+
+      (ans&&u.ans?'<span style="display:block;font-size:12px;font-weight:700;color:#4338ca;margin-top:3px">Answer: '+esc(ans)+'</span>':'')+
+      '<span style="display:block;font-size:11px;font-weight:800;color:'+(on?"#15803d":"#6b7280")+';margin-top:3px">'+(on?"\u2713 got it":"tap if right")+'</span></button>';
+  }).join("");
+  return head('\u{1F9ED} '+esc(c.name)+': short check for '+nm)+
+    '<div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:6px">Part '+(u.i+1)+' of '+things.length+'</div>'+
+    '<div id="hcu-thing" style="font-size:14px;font-weight:800;margin-bottom:2px">'+esc(t.say)+'</div>'+
+    '<div style="font-size:12.5px;color:#374151;margin-bottom:8px">'+esc(String(t.ask).replace(/\{kid\}/g,cap(kid)))+' Tap each one '+nm+' gets right.</div>'+cells+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px"><button onclick="hcuAll(true)" style="'+plain+'">\u2713 All of them</button><button onclick="hcuAll(false)" style="'+plain+'">None yet</button>'+
+      (keyed?'<button onclick="hcuAns()" style="'+plain+'">'+(u.ans?"Hide answers":"Show answers")+'</button>':'')+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+(u.i?'<button onclick="hcuBack()" style="'+plain+'">\u25C2 Back</button>':'')+
+      '<button id="hcu-next" onclick="hcuNext()" style="'+solid+'">Next ('+n+' of '+t.items.length+' right) \u25B8</button><button onclick="hcuClose()" style="'+plain+'">Stop for now</button></div>'+
+    '<div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.45">No hints and no second tries. If '+nm+' gets stuck, say \u201Cthat\u2019s fine\u201D and go on. Nothing is saved until the check is finished.</div>';
+}
+// Draw the sheet. fresh = a different view (starts at the top); a tap inside the same view keeps its scroll place.
+function hcuDraw(fresh){
+  try{
+    if(typeof document==="undefined") return;
+    let box=document.getElementById("hcu-sheet");
+    if(!_hcu){ if(box&&box.parentNode) box.parentNode.removeChild(box); return; }
+    if(!box){ box=document.createElement("div"); box.id="hcu-sheet"; box.setAttribute("role","dialog"); box.setAttribute("aria-label","Short check"); box.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:100500;background:rgba(15,23,42,.55);overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;box-sizing:border-box"; document.body.appendChild(box); }
+    const fill=function(){ box.innerHTML='<div id="hcu-box" style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:\'DM Sans\',sans-serif;color:#111827">'+hcuHtml()+'</div>'; };
+    if(fresh){ fill(); box.scrollTop=0; } else keepScroll("#hcu-sheet",fill);
+  }catch(e){}
+}
+// HSCATCHUP_END
 // MYPAGES_WIRE_START — 📎 My pages, step 2: the add screen and the app's side (Adrienne 2026-12-24: "I would like the option for
 // other parents to add PDF things like how I have them … almost like a builder … a learning page I want the kids to do daily
 // like Lincoln and Ellis"; the same day: "this also needs to be an option for like Julian and for all kids. And this could be a

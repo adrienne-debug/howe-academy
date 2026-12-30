@@ -8,6 +8,7 @@
 "use strict";
 const A = "// PLACECHECK_START", B = "// PLACECHECK_END\n";
 function out(s) {
+  s = require("./hs_catchup_out.js").out(s);   // 🧭 HSCATCHUP (2026-12-29) reads these checks' steps by their keys: taken out first
   s = require("./place78_out.js").out(s);   // 🧭 PLACE78 (2026-12-28) adds steps to these checks: taken out first
   const a = s.indexOf(A);
   if (a < 0) return s;
