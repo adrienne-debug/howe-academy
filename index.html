@@ -101779,8 +101779,12 @@ function mastShuffleDeck(list){
 
 function mastSetKid(k,noRender){ _mastResumed=""; gameKidSwitch(k); masteryKid=k; mastLogMode=false; mastLogScores={}; mastLogDeck=null; mastSessionKey=""; mastSlideIdx=0; mastScoreItemId=null; mastAdminLocal=null; const cats=Object.keys(MAST_BANK_MAP[k]||{}); mastAddCat=cats[0]||""; if(noRender) return; const c=document.getElementById("content"); if(c) renderMastery(c); }
 function mastSetView(v){ mastView=v; mastScoreItemId=null; mastManualScore=false; _mastRe(); }
-function mastOpenManualScore(){ mastManualScore=true; mastManualDate=new Date().toISOString().slice(0,10); mastManualC=0; mastManualM=0; mastManualT=0; mastManualS=0; _mastRe(); }
+// SCORESDOOR_START — a score is added by hand or deleted only on Mom's Day, the same door as the study cards (CARDSDOOR, 2026-12-29).
+// Mastery ▸ Scores had ➕ Add Past Score and 🗑️ Delete on the regular page with no PIN at all, so a kid's tablet could do both. Now they
+// are drawn, and work, only in Mastery inside Mom's Day. Reading scores, and logging a drill (behind its own PIN), are unchanged everywhere.
+function mastOpenManualScore(){ if(!mastCardEditOk()) return; mastManualScore=true; mastManualDate=new Date().toISOString().slice(0,10); mastManualC=0; mastManualM=0; mastManualT=0; mastManualS=0; _mastRe(); }
 function mastCloseManualScore(){ mastManualScore=false; _mastRe(); }
+// SCORESDOOR_END
 function mastManualAdj(field,d){
   if(field==="c") mastManualC=Math.max(0,mastManualC+d);
   if(field==="m") mastManualM=Math.max(0,mastManualM+d);
@@ -101789,6 +101793,7 @@ function mastManualAdj(field,d){
   _mastRe();
 }
 function mastSaveManualScore(){
+  if(!mastCardEditOk()) return;   // SCORESDOOR
   const dt=mastManualDate;
   if(!dt){alert("Pick a date");return;}
   const scored=mastManualC+mastManualM+mastManualT;
@@ -101824,6 +101829,7 @@ function mastSaveManualScore(){
   _mastRe();
 }
 function mastDeleteScore(dateKey){
+  if(!mastCardEditOk()) return;   // SCORESDOOR
   if(!confirm("Delete this score entry?")) return;
   if(masteryData.history&&masteryData.history[masteryKid]){
     delete masteryData.history[masteryKid][dateKey];
@@ -103897,6 +103903,13 @@ function mastItemIsQuiz(kid,item){
   if(catMode==="flash"||catMode==="flip") return false;
   return item.review_mode==="written";
 }
+// CARDSDOOR_START — a kid's study cards are changed only on Mom's Day (her words 2026-12-29: "yes only in moms day drill cards"). Two
+// ways to change one sat on the regular Mastery page ▸ Drills: 🔒 Edit List at the bottom (it asked for the PIN), and tapping a
+// Learning card, whose box (dots, tier, Save, Remove) never asked at all. Both now show, and save, only while Mastery is open
+// inside Mom's Day (mdFrameOn: her banner + menu on top, Mom on). Outside it a Learning card is just a picture, and there is no Edit
+// List; drills, games, Sprint and scores are unchanged. mastListEditCheck stays for the record. No Firebase writes of its own.
+function mastCardEditOk(){ return typeof mdFrameOn==="function"&&mdFrameOn("mastery"); }
+// CARDSDOOR_END
 let mastListEditMode=false;
 let mastListEditPin="";
 let mastListEditOpen=null;
@@ -103914,6 +103927,7 @@ function mastListEditCheck(val){
 }
 function mastListEditClose(){ mastListEditMode=false; _mastRe(); }
 function mastListMove(id,dir){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
   const idx=items.findIndex(i=>i.id===id);
@@ -103927,6 +103941,7 @@ function mastListMove(id,dir){
   _mastRe();
 }
 function mastListDelete(id){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   if(!confirm("Remove this item from the mastery list?")) return;
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
@@ -103936,6 +103951,7 @@ function mastListDelete(id){
   _mastRe();
 }
 function mastListEditItem(id,field,value){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
   const it=items.find(i=>i.id===id);
@@ -103949,6 +103965,7 @@ function mastListEditItem(id,field,value){
 // Edit-List text fields: fix a card's front/back in place. Front can't be blank; a
 // blanked back removes the answer field (the card falls back to the definitions list).
 function mastListEditText(id,field,value){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid]; if(!items||!Array.isArray(items)) return;
   const it=items.find(i=>i.id===id); if(!it) return;
   const v=String(value||"").trim();
@@ -103960,6 +103977,7 @@ function mastListEditText(id,field,value){
 }
 // Edit-List slot nudger: move a card's booked review print number by ±1, never into the past.
 function mastListEditSlot(id,delta){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
   const it=items.find(i=>i.id===id);
@@ -103977,6 +103995,7 @@ function mastListEditSlot(id,delta){
 // map). Tagging concept/transfer makes the item never-drill (R5): it leaves the quiz and appears in
 // Discuss / Teach. Persisted on the same targeted card write as the other Edit-List fields.
 function mastListSetKnowledgeType(id,kt){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
   const it=items.find(i=>i.id===id);
@@ -103990,6 +104009,7 @@ function mastListSetKnowledgeType(id,kt){
 // R7: per-item Sprint switch override (most-specific tier of item.sprintEnabled ?? cat_sprint ??
 // sprint_default). null = Inherit (delete -> fall to deck/kid default).
 function mastListSetSprint(id,val){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid];
   if(!items||!Array.isArray(items)) return;
   const it=items.find(i=>i.id===id);
@@ -104002,6 +104022,7 @@ function mastListSetSprint(id,val){
 }
 
 function mastEditOpen(id){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid]||[];
   if(!Array.isArray(items)) items=Object.values(items);
   const it=items.find(i=>i.id===id);
@@ -104033,6 +104054,7 @@ function mastEditAdjNext(d){
 }
 
 function mastEditSave(){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   let items=masteryData[masteryKid]||[];
   if(!Array.isArray(items)) items=Object.values(items);
   const it=items.find(i=>i.id===mastEditId);
@@ -104071,6 +104093,7 @@ function mastEditSave(){
 }
 
 function mastEditDelete(){
+  if(!mastCardEditOk()) return;   // CARDSDOOR
   if(!confirm("Remove this item from mastery?")) return;
   let items=masteryData[masteryKid]||[];
   if(!Array.isArray(items)) items=Object.values(items);
@@ -115001,7 +115024,7 @@ function _renderMasteryInner(el){
     const _scAny=entries.some(x=>x&&x.study);   // label 📚 Study vs 🎯 Drill only when there are both kinds
 
     // Add past score button + form
-    if(mastManualScore){
+    if(mastManualScore&&mastCardEditOk()){   // SCORESDOOR
       h+='<div class="mast-edit-card">';
       h+='<div class="mast-edit-hdr"><span class="mast-edit-title">\u{1F4DD} Add Past Score</span>';
       h+='<button class="mast-add-close" onclick="mastCloseManualScore()">\u{2715}</button></div>';
@@ -115036,7 +115059,7 @@ function _renderMasteryInner(el){
 
       h+='<button class="mast-edit-save" onclick="mastSaveManualScore()">Save Score</button>';
       h+='</div></div>';
-    } else {
+    } else if(mastCardEditOk()){   // SCORESDOOR
       h+='<div style="margin-bottom:14px"><button class="mast-log-btn" onclick="mastOpenManualScore()" style="width:100%;text-align:center;padding:10px">\u{2795} Add Past Score</button></div>';
     }
 
@@ -115237,7 +115260,7 @@ function _renderMasteryInner(el){
         h+='<div style="text-align:right"><div style="font-size:10px;color:var(--muted)">'+e.scored+' scored'+(e.shown?' + '+e.shown+' shown':'')+'</div>';
         h+='<div style="font-size:10px;color:var(--muted)">of '+e.total+(e.study?' cards':' due')+'</div>';
         const dateKey=e.date.replace(/-/g,"");
-        if(!e.study) h+='<button onclick="event.stopPropagation();mastDeleteScore(\''+dateKey+'\')" style="margin-top:4px;font-size:9px;color:#991b1b;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u{1F5D1}\u{FE0F} Delete</button>';
+        if(!e.study&&mastCardEditOk()) h+='<button onclick="event.stopPropagation();mastDeleteScore(\''+dateKey+'\')" style="margin-top:4px;font-size:9px;color:#991b1b;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u{1F5D1}\u{FE0F} Delete</button>';
         h+='</div></div>';
 
         h+='<div class="mast-score-breakdown">';
@@ -115838,12 +115861,12 @@ function _renderMasteryInner(el){
           const _js2=mastDrillSettings();
           const dotMax=mastIntroDotsFor(i.subject,_js2);
           let dots="";for(let d=0;d<dotMax;d++) dots+='<div class="mast-jdot" style="'+(d<dotCount?"background:#c2410c;":"")+'"></div>';
-          h+='<div class="mast-jcard" style="cursor:pointer" onclick="mastEditOpen(\''+i.id+'\')">';
+          h+='<div class="mast-jcard"'+(mastCardEditOk()?' style="cursor:pointer" onclick="mastEditOpen(\''+i.id+'\')"':'')+'>';   // CARDSDOOR
           h+='<div class="mast-jcard-img">'+vis+'</div><div class="mast-jcard-name">'+i.prompt+'</div>';
           h+='<div class="mast-jcard-tally">'+dots+'</div>';
           h+='<div style="font-size:6px;color:var(--muted);margin-top:2px">'+dotCount+'/'+dotMax+'</div>';
           h+='</div>';
-          if(mastEditId===i.id){
+          if(mastEditId===i.id&&mastCardEditOk()){
             const JTIERS=mastDrillSettings().ladder;
             h+='<div class="mast-edit-card" style="grid-column:1/-1">';
             h+='<div class="mast-edit-hdr"><span class="mast-edit-title">'+vis+' '+i.prompt+'</span>';
@@ -115916,7 +115939,7 @@ function _renderMasteryInner(el){
   }
 
   // ── EDIT LIST (PIN-protected) ──
-  if(mastListEditMode){
+  if(mastListEditMode&&mastCardEditOk()){
     const TIERS=["daily"].concat(mastDrillSettings().ladder);
     h+='<div style="margin:14px 0;border:2px solid #6366f1;border-radius:14px;overflow:hidden">';
     h+='<div style="background:#6366f1;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between">';
@@ -116006,16 +116029,9 @@ function _renderMasteryInner(el){
       h+='</div>';
     });
     h+='</div>';
-  } else {
+  } else if(mastCardEditOk()){   // CARDSDOOR
     h+='<div style="text-align:center;padding:4px 14px 0">';
-    if(momHere()){ h+='<button onclick="mastListEditMode=true;_mastRe()" style="font-size:11px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u270F\uFE0F Edit List</button></div>'; }   // MASTSET: the switch is on — no PIN
-    else {
-    h+='<button onclick="document.getElementById(\'mast-list-pin-wrap\').style.display=\'block\'" style="font-size:11px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u{1F512} Edit List</button>';
-    h+='<div id="mast-list-pin-wrap" style="display:none;margin-top:8px">';
-    h+='<input type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" oninput="mastListEditCheck(this.value)" style="width:80px;text-align:center;padding:6px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;letter-spacing:4px;font-family:monospace">';
-    h+='<div id="mast-list-pin-err" style="font-size:10px;color:#dc2626;margin-top:4px;min-height:14px"></div>';
-    h+='</div></div>';
-    }
+    h+='<button onclick="mastListEditMode=true;_mastRe()" style="font-size:11px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u270F\uFE0F Edit List</button></div>';
   }
 
   h+='</div>';
