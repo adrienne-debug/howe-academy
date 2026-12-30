@@ -15924,6 +15924,59 @@
     lfnLbPage = wr[0]; lfnLbGuide = wr[1];
   })();
   // MATHLEAD_END
+  // LEAD56_START — 🧩 the Before algebra page shows in a 5th or 6th grader's first week of a stage (Adrienne 2026-12-28, told
+  // that "5th and 6th have a small gap too. A new child's Before algebra page doesn't show up in week one, the same thing we
+  // fixed for 8th grade": "Yes, fix 5th and 6th"; her rule 2026-12-18: everything in the notebook comes from a unit that is
+  // on and feeds the drill, and the notebook does not run ahead of the drill). The page makes a box only from a worked card
+  // ("2 + 3 × 5"). Three stages of the Before Algebra Path open with five or six cards that ask about the idea in words
+  // ("What is the order of operations?"): Stage 3, Order of operations (where the start button puts a new 5th grader),
+  // Stage 6, The coordinate grid, and Stage 9, Equations and inequalities. A child who STARTS at one of them held no card
+  // the page could read, so no Before algebra page printed until about the sixth card.
+  //  • Only when the page would not print at all: the stage's opening cards then count as that stage's own first kind of box
+  //    (LD56_LEAD, read off the card's own words), so the page prints with the kind of question the child's cards are about to
+  //    ask. It is the same stage of the same unit the child is on, never a later one. A page that prints today is built
+  //    exactly as before: the opening cards are read only on a second try, after the first try found nothing.
+  //  • A 5th or 6th grader whom the placement check starts further along (the 7th–8th stages) gets the same from the rows
+  //    the 7th–8th block already holds for those stages.
+  // 📚 library notebooks of the 5th–6th grade band only (LD56_BANDS): every other band and her own four children's notebooks
+  // print byte for byte as before. No new page, box, tag, unit or card; reads ctx only; writes nothing. Every hook-up is
+  // typeof-guarded. Test: test_lead56.js. Fixture: test_fixtures/lead56_out.js. More: NOTES_notebook_hub_blocks.md § LEAD56.
+  //  • The page is a full sheet (Adrienne 2026-12-28, told the new week-one page "looks bare, though, with only two boxes on
+  //    it. I suggest filling it out the way we did for 7th and 8th": "Yes, fill it out"). While the 5th–6th Before algebra
+  //    page has one or two boxes it gets the 7th–8th block's fill, from that block's own rows for these kinds: 🔁 Once more,
+  //    with new numbers (one box only), ✍️ Now you, 📝 Show how you know. More to do with the same cards, never a new card or
+  //    kind. Only this page: the band's Ratios and percents page and every other band print as before.
+  var LD56_BANDS = { "5-6": 1 };
+  var LD56_LEAD = {
+    "Before Algebra": [
+      ["ord", /^No parentheses: do you add first or multiply first\?$|^What do you do first when a problem has parentheses\?$|^Only (adding and subtracting|multiplying and dividing): which comes first\?$|^What is the order of operations\?$/],
+      ["eq", /^What is an equation\?$|^What does it mean to solve an equation\?$|^What keeps an equation balanced\?$|^Is [a-z] = \d+ a solution of .+ = \d+\?$/]],
+    "Coordinate Grid": [
+      ["grid", /^What is the number line that goes (across|up) a grid called\?$|^What is the point \(0, 0\) called\?$|^What is an ordered pair\?$|^In \(\d+, \d+\), which number tells how far (across|up)\?$/]]
+  };
+  var ld56Lead = false;   // true only inside the second try of a page that would not print
+  function ld56On() { return typeof ffBand === "string" && !!LD56_BANDS[ffBand]; }
+  function ld56Kind(subject, prompt) {
+    var rows = LD56_LEAD[String(subject == null ? "" : subject).trim()] || [], p = String(prompt == null ? "" : prompt), i;
+    for (i = 0; i < rows.length; i++) if (rows[i][1].test(p)) return rows[i][0];
+    return typeof mlKind === "function" ? mlKind(subject, prompt) : "";
+  }
+  if (typeof bfnWeek === "function" && typeof bfnKind === "function") {
+    bfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (ld56Lead ? ld56Kind(subject, prompt) : ""); }; })(bfnKind);
+    bfnWeek = (function (week0) { return function (ctx, wn) {
+      var w = week0(ctx, wn); if (w || !ld56On()) return w;
+      ld56Lead = true; try { return week0(ctx, wn); } finally { ld56Lead = false; }
+    }; })(bfnWeek);
+  }
+  // the fill: the 7th–8th block's own wrapped page and guide line, with this band switched on for the length of the one call
+  if (typeof bfnLbPage === "function" && typeof bfnLbGuide === "function" && typeof MF_BANDS === "object" && MF_BANDS && typeof mfFill === "function") (function () {
+    var during = function (f) { return function () {
+      if (!ld56On() || MF_BANDS[ffBand]) return f.apply(this, arguments);
+      var b = ffBand; MF_BANDS[b] = 1; try { return f.apply(this, arguments); } finally { delete MF_BANDS[b]; }
+    }; };
+    bfnLbPage = during(bfnLbPage); bfnLbGuide = during(bfnLbGuide);
+  })();
+  // LEAD56_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does

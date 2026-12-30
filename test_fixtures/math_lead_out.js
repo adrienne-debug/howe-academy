@@ -8,6 +8,7 @@
 "use strict";
 const S = "  // MATHLEAD_START", E = "  // MATHLEAD_END\n";
 function nb(s) {
+  s = require("./lead56_out.js").nb(s);   // 🧩 LEAD56 (2026-12-28) stands behind this block's kind reader by name (mlKind): taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);
