@@ -7702,6 +7702,380 @@
       w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
   }
   // NB_LINEFUNC_END
+  // NB_ALGEBRA1_START — 🧮 the weekly "Algebra 1" page of the first high school class (Adrienne 2026-12-28: "go on highschool";
+  // her rule the same night, passed on by the project's main chat: the drills hold what is memorized and concepts and problems
+  // are practiced in the notebook, with room left for a missed notebook problem to come back as a new one of the same concept;
+  // her rule 2026-12-18: everything on a notebook page comes from a unit that is on for the child, and the notebook does not
+  // run ahead of the drill). The class is index.html ALGEBRA1: its cards are facts, definitions and formulas only. This page is
+  // where they are used: problems made new each week, with room for the work, only from the stages the teen holds a card of
+  // (a1nStage reads a card's stage off the class's own card list, the same text as in index.html). Up to three boxes: two
+  // kinds of problem from the newest stage, then one that looks back at an earlier stage, each in its turn. The parent guide
+  // has every answer, worked out here from the same numbers. No card of the class → null and no page: every notebook prints
+  // exactly as before, and none of the Howe children's own notebooks has it. It hangs where the 📚 library notebooks add their
+  // weekly unit pages, so a teen's page prints today; in the high school notebook a class's page has its place every week (that notebook sees to it).
+  // A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once). The door is ready: each
+  // box carries its concept (data-a1n="algebra1.s7.a") and a1nBox(stage, kind, seed) makes a fresh box of that same concept.
+  // Writes nothing. More: NOTES_app_blocks.md § ALGEBRA1.
+  // A1CDATA_START — the class's cards by stage (the same text in index.html ALGEBRA1 and notebooks.js NB_ALGEBRA1; test_algebra1.js holds the two together).
+  // A card is [front, back], or [front, back, "XX"] when an earlier unit already teaches it, word for word (XX = which deck: index.html A1C_FROM).
+  var A1C_DECK = "Algebra 1";
+  var A1C_STAGES = [
+    { n: 1, label: "Catch-up: like terms and multiplying out", fams: [
+      ["Words for expressions", [["What is a variable?", "A letter that stands for a number", "BA"], ["In 3x + 5, what is the 3 called?", "The coefficient: the number in front of the letter", "BA"], ["In 3x + 5, what are 3x and 5 called?", "Terms: the parts that are added", "BA"], ["In 3x + 5, which term is the constant?", "5: it has no letter, so it never changes", "BA"], ["What is an expression?", "Numbers, letters and operation signs with no equals sign, like 3x + 5"], ["What does it mean to simplify an expression?", "To write it in its shortest form: multiply out the parentheses, then put the like terms together"]]],
+      ["Like terms", [["What are like terms?", "Terms with the same letter part: 3x and −8x are like terms, 3x and 3y are not", "AS"], ["What is the coefficient of x in 7 − x?", "−1: −x means −1 times x", "AS"]]],
+      ["Multiplying out", [["Which property says a(b + c) = ab + ac?", "The distributive property", "BA"], ["What is a(b − c) multiplied out?", "ab − ac"]]]
+    ] },
+    { n: 2, label: "Lines and slope", fams: [
+      ["Slope", [["What is a rate of change?", "How much one amount changes each time the other goes up by 1", "SL"], ["What is the slope of a line?", "How steep it is: the rise over the run", "SL"], ["What is the rise of a line?", "How far it goes up or down", "SL"], ["What is the run of a line?", "How far it goes across, left to right", "SL"], ["In a slope, which change goes on top: x or y?", "y: the rise is on top, the run is on the bottom", "SL"], ["What is the slope of a flat line?", "0: it has no rise", "SL"], ["What is the slope of a line that goes straight up and down?", "Undefined: it has no run, and you cannot divide by 0", "SL"], ["What is the slope formula?", "m = (y₂ − y₁) ÷ (x₂ − x₁): the change in y over the change in x"]]],
+      ["The forms of a line", [["What is y = mx + b called?", "Slope-intercept form", "SL"], ["In y = mx + b, what does m stand for?", "The slope", "SL"], ["In y = mx + b, what does b stand for?", "The y-intercept: where the line crosses the y-axis", "SL"], ["What is point-slope form?", "y − y₁ = m(x − x₁): the line with slope m through the point (x₁, y₁)"], ["What is standard form of a line?", "Ax + By = C, where A, B and C are whole numbers"], ["What kind of equation does a flat line have?", "y = a number, like y = 3"], ["What kind of equation does a line straight up and down have?", "x = a number, like x = 2"], ["What is direct variation?", "y = kx: y is always the same number k times x, and the line goes through the origin"]]],
+      ["Intercepts", [["What is x at the y-intercept?", "0", "SL"], ["What is the x-intercept of a line?", "The point where the line crosses the x-axis: there y is 0"]]],
+      ["Parallel and perpendicular", [["What is true of the slopes of parallel lines?", "They are equal"], ["What is true of the slopes of perpendicular lines?", "They are negative reciprocals, like 2 and −¹⁄₂: multiplied together they make −1"], ["What are perpendicular lines?", "Lines that cross at a right angle"]]]
+    ] },
+    { n: 3, label: "Functions", fams: [
+      ["What a function is", [["What is a function?", "A rule that gives exactly one output for each input", "FN"], ["What is the input of a function?", "The number you put in: x", "FN"], ["What is the output of a function?", "The number that comes out: y", "FN"], ["In a function, can one input have two different outputs?", "No, never", "FN"], ["In a function, can two different inputs have the same output?", "Yes: that is fine", "FN"]]],
+      ["Function notation", [["How do you read f(x)?", "f of x: the output when the input is x", "FN"], ["What does f(3) = 7 tell you?", "When the input is 3 the output is 7: the point (3, 7) is on the graph"], ["What is the independent variable of a function?", "The input, x: the one you choose"], ["What is the dependent variable of a function?", "The output, y: it depends on the input"]]],
+      ["Domain and range", [["What is the domain of a function?", "All the inputs it can take: the x values"], ["What is the range of a function?", "All the outputs it can give: the y values"], ["What is a zero of a function?", "An input that makes the output 0: where the graph touches the x-axis"]]],
+      ["Kinds of function", [["What is a linear function?", "One with a steady rate of change: its graph is a straight line", "FN"], ["What is the average rate of change between two points of a graph?", "The change in the outputs divided by the change in the inputs: the slope between the two points"], ["What is the absolute value function?", "f(x) = |x|: the output is how far the input is from zero"], ["What shape is the graph of y = |x|?", "A V with its point at the origin"]]]
+    ] },
+    { n: 4, label: "Equations and inequalities", fams: [
+      ["Solving equations", [["What is an equation?", "A number sentence with an equals sign: both sides are the same amount", "BA"], ["What does it mean to solve an equation?", "To find the number that makes it true", "BA"], ["What keeps an equation balanced?", "Doing the same thing to both sides", "BA"], ["What are inverse operations?", "Operations that undo each other: adding and subtracting, multiplying and dividing"], ["What does it mean to isolate the variable?", "To get the letter alone on one side of the equals sign"]]],
+      ["None, one or every number", [["What does infinitely many solutions mean?", "Every number you try makes the equation true", "SE"], ["What is an identity?", "An equation that every number makes true, like 2(x + 1) = 2x + 2"]]],
+      ["Formulas", [["What is a literal equation?", "An equation with more than one letter, like d = rt: you solve it for one of the letters"]]],
+      ["Inequalities", [["On a number line, what does an open circle mean?", "That number does not count: the sign is greater than or less than, with no equals part", "AS"], ["On a number line, what does a filled circle mean?", "That number counts: the sign is ≥ or ≤", "AS"], ["What happens to the sign when you multiply or divide both sides by a negative number?", "It flips: greater than turns into less than, and ≥ turns into ≤", "AS"], ["What is an inequality?", "A number sentence that says one side is greater than, or less than, the other"], ["What is a compound inequality?", "Two inequalities joined by the word and or the word or"], ["In a compound inequality, what does the word and mean?", "Both parts must be true: the numbers where the two overlap"], ["In a compound inequality, what does the word or mean?", "At least one part must be true"]]],
+      ["Absolute value", [["What is absolute value?", "How far a number is from zero", "NN"], ["Can an absolute value be negative?", "No: a distance is never negative", "NN"], ["What does |x| = 5 mean?", "x is 5 away from zero: x = 5 or x = −5"]]]
+    ] },
+    { n: 5, label: "Two equations at once", fams: [
+      ["Systems", [["What is a system of equations?", "Two equations with the same letters, solved together", "SE"], ["What is the solution of a system of two equations?", "The pair of numbers (x, y) that makes both equations true", "SE"], ["On a graph, where is the solution of a system?", "Where the two lines cross", "SE"]]],
+      ["Substitution and elimination", [["What is the substitution method?", "Solve one equation for a letter, then put that in for the letter in the other equation"], ["What is the elimination method?", "Add or subtract the two equations so that one letter drops out"]]],
+      ["Words for systems", [["What is a consistent system?", "A system with at least one solution"], ["What is an inconsistent system?", "A system with no solution"]]],
+      ["Systems of inequalities", [["What is a system of inequalities?", "Two or more inequalities with the same letters, graphed together"], ["On a graph, where is the solution of a system of inequalities?", "Where the shaded parts overlap"], ["When is the boundary line of an inequality drawn dashed?", "When the sign has no equals part: the points on the line do not count"]]]
+    ] },
+    { n: 6, label: "Polynomials", fams: [
+      ["Words for polynomials", [["What is a monomial?", "One term: a number, a letter, or numbers and letters multiplied, like 5x²"], ["What is a polynomial?", "One term, or several terms added or subtracted, like 3x² + 2x − 5"], ["What is a binomial?", "A polynomial with two terms, like x + 3"], ["What is a trinomial?", "A polynomial with three terms, like x² + 5x + 6"], ["What is the degree of a polynomial?", "Its highest exponent: 3x² + 2x − 5 has degree 2"], ["What is the leading coefficient of a polynomial?", "The number in front of the term with the highest exponent"], ["What is standard form of a polynomial?", "Its terms in order from the highest exponent down to the lowest"], ["What is a polynomial of degree 2 called?", "A quadratic"], ["What is a polynomial of degree 3 called?", "A cubic"]]],
+      ["The exponent rules", [["What do you do with the exponents when you multiply powers of the same base?", "Add them: 2³ × 2⁴ = 2⁷", "AS"], ["What do you do with the exponents when you divide powers of the same base?", "Subtract them: 2⁹ ÷ 2⁴ = 2⁵", "AS"], ["What do you do with the exponents when a power is raised to a power?", "Multiply them: (3²)⁴ = 3⁸", "AS"], ["What is any number to the power of 0, when the number is not 0?", "1: 7⁰ = 1", "AS"], ["What does a negative exponent mean?", "One over the power: 2⁻³ is 1 over 2³", "AS"]]],
+      ["Multiplying polynomials", [["What does FOIL stand for?", "First, Outer, Inner, Last: the four products when you multiply two binomials"], ["What is (a + b)² multiplied out?", "a² + 2ab + b²"], ["What is (a − b)² multiplied out?", "a² − 2ab + b²"], ["What is (a + b)(a − b) multiplied out?", "a² − b²: the two middle terms cancel"]]]
+    ] },
+    { n: 7, label: "Factoring", fams: [
+      ["What factoring is", [["What does it mean to factor an expression?", "To write it as things multiplied together: the opposite of multiplying out"], ["What is the greatest common factor of two terms?", "The biggest number and letters that divide both: for 6x² and 9x it is 3x"], ["What is a prime polynomial?", "One that cannot be factored with whole numbers"]]],
+      ["Factoring a trinomial", [["To factor x² + bx + c, which two numbers do you look for?", "Two numbers that multiply to c and add to b"]]],
+      ["Special patterns", [["What is a difference of two squares?", "a² − b², which factors as (a + b)(a − b)"], ["Can a² + b² be factored with whole numbers?", "No: a sum of two squares does not factor"], ["What is a perfect square trinomial?", "a² + 2ab + b², which factors as (a + b)²"], ["How does a² − 2ab + b² factor?", "(a − b)²"], ["What is factoring by grouping?", "Group the terms in pairs, take a common factor out of each pair, then take out the parentheses the pairs share"]]]
+    ] },
+    { n: 8, label: "Quadratics", fams: [
+      ["Words for quadratics", [["What is a quadratic equation?", "An equation whose highest power is x², written ax² + bx + c = 0"], ["What is standard form of a quadratic function?", "y = ax² + bx + c"], ["What is the graph of a quadratic function called?", "A parabola"], ["What are the roots of a quadratic equation?", "Its solutions: where the parabola crosses the x-axis"], ["What does the sign ± mean?", "Plus or minus: two answers, one with each sign"]]],
+      ["The parabola", [["What is the vertex of a parabola?", "Its turning point: the lowest or the highest point"], ["What is the axis of symmetry of a parabola?", "The line straight up and down through the vertex: x = −b ÷ (2a)"], ["In y = ax² + bx + c, a is positive: which way does the parabola open?", "Up: the vertex is the lowest point"], ["In y = ax² + bx + c, a is negative: which way does the parabola open?", "Down: the vertex is the highest point"], ["Where does y = ax² + bx + c cross the y-axis?", "At (0, c)"], ["What is vertex form of a quadratic function?", "y = a(x − h)² + k, with the vertex at (h, k)"]]],
+      ["Solving a quadratic", [["What is the zero product property?", "When two things multiply to 0, at least one of them is 0"], ["What are four ways to solve a quadratic equation?", "Factoring, taking square roots, completing the square, and the quadratic formula"], ["What is the quadratic formula?", "x = (−b ± √(b² − 4ac)) ÷ (2a)"], ["What is completing the square?", "Adding the square of half of b, so that x² + bx turns into a perfect square"]]],
+      ["The discriminant", [["What is the discriminant?", "b² − 4ac: the part under the square root in the quadratic formula"], ["The discriminant is positive: how many real solutions?", "Two"], ["The discriminant is zero: how many real solutions?", "One"], ["The discriminant is negative: how many real solutions?", "None"]]]
+    ] },
+    { n: 9, label: "Square roots in answers", fams: [
+      ["Words for roots", [["What does the sign √ mean?", "The square root: the number that times itself makes the number under the sign", "AS"], ["What is a square number?", "A whole number times itself: 5 × 5 = 25", "AS"], ["What is a rational number?", "A number you can write as a fraction of two whole numbers", "AS"], ["What is an irrational number?", "A number you cannot write as a fraction: its decimal never ends and never repeats", "AS"], ["What is a radical?", "A root sign with a number under it, like √7"], ["What is the radicand?", "The number under the root sign"], ["How many square roots does a positive number have?", "Two: one positive and one negative"], ["Is there a real square root of a negative number?", "No: no real number times itself is negative"]]],
+      ["The rules for roots", [["What is the product rule for square roots?", "√(ab) = √a × √b"], ["What is the quotient rule for square roots?", "√(a ÷ b) = √a ÷ √b"]]],
+      ["Simplest form", [["When is a square root in simplest form?", "When no square number bigger than 1 divides the number under the sign"], ["What are like radicals?", "Roots with the same number under the sign: 3√2 + 5√2 = 8√2"], ["What does it mean to rationalize a denominator?", "To rewrite a fraction so that no root is left on the bottom"], ["What is an exact answer?", "One left with its root sign, like 2√3, and not rounded to a decimal"]]]
+    ] },
+    { n: 10, label: "Growth that multiplies", fams: [
+      ["Growth and decay", [["What is exponential growth?", "Growing by the same multiplier at each step, like doubling"], ["What is exponential decay?", "Shrinking by the same multiplier at each step, like halving"]]],
+      ["The exponential function", [["What is the form of an exponential function?", "y = a × bˣ"], ["In y = a × bˣ, what does a stand for?", "The starting amount: the y when x is 0"], ["In y = a × bˣ, what does b stand for?", "The multiplier for each step of 1 in x"], ["In y = a × bˣ, b is greater than 1: is it growth or decay?", "Growth"], ["In y = a × bˣ, b is between 0 and 1: is it growth or decay?", "Decay"]]],
+      ["Rates and factors", [["What is the growth factor for a growth rate r?", "1 + r, with r written as a decimal: 5 percent growth has the factor 1.05"], ["What is the decay factor for a decay rate r?", "1 − r, with r written as a decimal: 20 percent decay has the factor 0.8"], ["What is the formula for compound interest added once a year?", "A = P(1 + r)ⁿ: P is the starting money, r the yearly rate as a decimal, n the number of years"]]]
+    ] },
+    { n: 11, label: "Sequences", fams: [
+      ["Words for sequences", [["What is a sequence?", "A list of numbers in order that follows a rule"], ["What is a term of a sequence?", "One of the numbers in the list"], ["In a sequence, what does a₁ stand for?", "The first term"], ["In a sequence, what does aₙ stand for?", "The term in place n: the nth term"], ["What is a recursive rule?", "A rule that gives each term from the term before it"], ["What is an explicit rule?", "A rule that gives any term straight from its place, n"]]],
+      ["Arithmetic sequences", [["What is an arithmetic sequence?", "A sequence where the same number is added each time, like 3, 7, 11, 15"], ["What is the common difference of a sequence?", "The number added each time in an arithmetic sequence"], ["What is the formula for the nth term of an arithmetic sequence?", "aₙ = a₁ + (n − 1)d"], ["Which kind of function goes with an arithmetic sequence?", "A linear function: the common difference is its slope"]]],
+      ["Geometric sequences", [["What is a geometric sequence?", "A sequence where each term is multiplied by the same number, like 2, 6, 18, 54"], ["What is the common ratio of a sequence?", "The number each term is multiplied by in a geometric sequence"], ["What is the formula for the nth term of a geometric sequence?", "aₙ = a₁ × rⁿ⁻¹"], ["Which kind of function goes with a geometric sequence?", "An exponential function: the common ratio is its multiplier"]]]
+    ] }
+  ];
+  // A1CDATA_END
+  // which stage of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same words on an earlier unit's deck belong to that unit, not to this class.
+  var A1N_AT = null;
+  function a1nStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== A1C_DECK) return 0;
+    if (!A1N_AT) { A1N_AT = {}; A1C_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { A1N_AT[c[0]] = st.n; }); }); }); }
+    return A1N_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a stage's kinds of box (its "pages"), in the order they take turns
+  var A1N_VARS = { 1: ["a", "b"], 2: ["a", "b", "c"], 3: ["a", "b"], 4: ["a", "b", "c"], 5: ["a", "b"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b", "c"], 9: ["a", "b"], 10: ["a", "b"], 11: ["a", "b"] };
+  // the week's numbers: the same week always prints the same page
+  function a1nRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function a1nShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(a1nRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var A1N_M = "\u2212", A1N_INK = "#1e293b", A1N_SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", A1N_SUB = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+  function a1nBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid ' + A1N_INK + ';vertical-align:bottom;"></span>'; }
+  function a1nCell(inner, w) { return '      <div class="a1n-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:' + A1N_INK + ';">' + inner + '</div>'; }
+  function a1nBig(s) { return '<span style="font-size:19px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }
+  function a1nWork(n, w) { var s = "", i; for (i = 0; i < n; i++) s += '<div>' + a1nBlank(w || 200) + '</div>'; return s; }
+  function a1nN(v) { return (v < 0 ? A1N_M : "") + Math.abs(v).toLocaleString("en-US"); }
+  function a1nPair(x, y) { return "(" + a1nN(x) + ", " + a1nN(y) + ")"; }
+  function a1nGcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  // n over d in lowest terms, written small as the drill cards write it (6, 4 → "³⁄₂" · 6, 3 → "2")
+  function a1nQ(n, d) {
+    if (d < 0) { n = -n; d = -d; } var g = a1nGcd(n, d); n /= g; d /= g; if (d === 1) return a1nN(n);
+    return (n < 0 ? A1N_M : "") + String(Math.abs(n)).split("").map(function (c) { return A1N_SUP.charAt(c); }).join("") + "\u2044" + String(d).split("").map(function (c) { return A1N_SUB.charAt(c); }).join("");
+  }
+  // a polynomial from its coefficients, highest power first: [1, −5, 6] → "x² − 5x + 6" · [0, 3, −2] → "3x − 2" · [2, 0, −8] → "2x² − 8"
+  function a1nPoly(cs, L) {
+    L = L || "x"; var s = "", deg = cs.length - 1;
+    cs.forEach(function (c, i) { if (!c) return; var p = deg - i, m = Math.abs(c), body = ((m === 1 && p > 0) ? "" : m.toLocaleString("en-US")) + (p > 0 ? L : "") + (p > 1 ? A1N_SUP.charAt(p) : "");
+      s += s ? (c < 0 ? " " + A1N_M + " " : " + ") + body : (c < 0 ? A1N_M : "") + body; });
+    return s || "0";
+  }
+  // (x + 3) · (x − 2) · (2x + 1)
+  function a1nFac(a, k, L) { return "(" + a1nPoly([a, k], L) + ")"; }
+  // √n in simplest form: 50 → "5√2" · 36 → "6" · 7 → "√7"
+  function a1nRoot(n) { var s = 1, i; for (i = Math.floor(Math.sqrt(n)); i > 1; i--) if (n % (i * i) === 0) { s = i; break; } var m = n / (s * s); return m === 1 ? String(s) : (s === 1 ? "" : s) + "\u221a" + m; }
+  // a blank coordinate grid from −5 to 5 both ways, with only the numbers on its two axes
+  function a1nGrid(w) {
+    var c = 24, m = 22, S = 10 * c + m * 2, s = "", v, X = function (x) { return m + (x + 5) * c; }, Y = function (y) { return m + (5 - y) * c; }, F = ' font-family="\'DM Sans\',sans-serif"';
+    for (v = -5; v <= 5; v++) {
+      s += '<line x1="' + X(v) + '" y1="' + Y(-5) + '" x2="' + X(v) + '" y2="' + Y(5) + '" stroke="' + (v ? "#cbd5e1" : A1N_INK) + '" stroke-width="' + (v ? 1 : 2.4) + '"/><line x1="' + X(-5) + '" y1="' + Y(v) + '" x2="' + X(5) + '" y2="' + Y(v) + '" stroke="' + (v ? "#cbd5e1" : A1N_INK) + '" stroke-width="' + (v ? 1 : 2.4) + '"/>';
+      if (v) s += '<text x="' + X(v) + '" y="' + (Y(0) + 13) + '" text-anchor="middle"' + F + ' font-size="10" font-weight="700" fill="#475569">' + a1nN(v) + '</text><text x="' + (X(0) - 5) + '" y="' + (Y(v) + 4) + '" text-anchor="end"' + F + ' font-size="10" font-weight="700" fill="#475569">' + a1nN(v) + '</text>'; }
+    s += '<text x="' + (X(5) + 12) + '" y="' + (Y(0) + 5) + '" text-anchor="middle"' + F + ' font-size="13" font-weight="800" font-style="italic" fill="' + A1N_INK + '">x</text><text x="' + X(0) + '" y="' + (Y(5) - 8) + '" text-anchor="middle"' + F + ' font-size="13" font-weight="800" font-style="italic" fill="' + A1N_INK + '">y</text>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + w + '" height="' + w + '" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // a blank number line from lo to hi, for the child to draw a solution on
+  function a1nLine(lo, hi) {
+    var n = hi - lo, c = 22, m = 16, W = n * c + m * 2, s = '<line x1="4" y1="14" x2="' + (W - 4) + '" y2="14" stroke="' + A1N_INK + '" stroke-width="2"/>', v;
+    for (v = lo; v <= hi; v++) s += '<line x1="' + (m + (v - lo) * c) + '" y1="8" x2="' + (m + (v - lo) * c) + '" y2="20" stroke="' + A1N_INK + '" stroke-width="1.6"/><text x="' + (m + (v - lo) * c) + '" y="33" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="10" font-weight="700" fill="#475569">' + a1nN(v) + '</text>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' 38" width="' + W + '" height="38" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  function a1nTable(heads, a, b) {
+    var cell = function (v, head) { return '<td style="border:2px solid ' + A1N_INK + ';padding:4px 8px;min-width:30px;height:26px;text-align:center;font-weight:800;' + (head ? 'background:#e2e8f0;font-style:italic;' : 'background:#fff;') + '">' + v + '</td>'; };
+    var row = function (h, vs) { return '<tr>' + cell(h, true) + vs.map(function (v) { return cell(v, false); }).join("") + '</tr>'; };
+    return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:16px;color:' + A1N_INK + ';">' + row(heads[0], a) + row(heads[1], b) + '</table>';
+  }
+  // ONE BOX of the page: the class's stage + which of its kinds + the week's seed → { stage, v, concept, label, cells (html),
+  // ans (the grown-up's line) }. Every number is made here and every answer is worked out here from those numbers. THE DOOR for
+  // a missed problem coming back as a new one of the same concept: a1nBox(stage, v, any new seed) is a fresh box of the very
+  // same concept (its name is in .concept and on the box as data-a1n). Nothing here keeps what was missed: that system is
+  // being designed for every grade at once and is not built in this block.
+  // HOW-TO LINES — her yes 2026-12-29 ("Yes, move those 38"): 38 how-to and thinking questions left the drill deck, because a
+  // how-to is practiced, not said by heart. Each is taught here instead, as one short line under the title of the box whose
+  // problems use it; a box with more than one line takes them in turn, week by week. After her look the same day (her main
+  // chat's two small fixes, with her "Yes, build all 17"): the two quadratics boxes got a line each, and the parallel line
+  // also says how perpendicular slopes go. By box kind (stage.kind):
+  var A1N_HOW = {
+    "1.a": ["How to: add or subtract the coefficients of like terms and keep the letter part: 3x + 5x = 8x.", "Remember: 3x + 4 stays as it is. A letter term and a plain number are not like terms."],
+    "1.b": ["How to: multiply the number in front by every term inside: 3(x + 2) = 3x + 6.", "Remember: a negative number in front flips every sign inside: −2(x − 3) = −2x + 6.", "Remember: a minus sign in front of parentheses changes the sign of every term inside: −(x − 4) = −x + 4."],
+    "2.a": ["How to: subtract the y’s, subtract the x’s in the same order, then divide: the change in y over the change in x."],
+    "2.b": ["How to: for the x-intercept put 0 in for y and solve for x. For the y-intercept put 0 in for x and solve for y."],
+    "2.c": ["Remember: two lines with the same m and a different b are parallel. Perpendicular slopes multiply to −1: flip the fraction and change the sign."],
+    "3.a": ["Remember: a graph shows a function when no line straight up and down touches it twice (the vertical line test)."],
+    "4.a": ["Check each solution: put it back in for the letter. Both sides must come out the same.", "Tip: when an equation has fractions in it, first multiply both sides by a common denominator, so the fractions are gone.", "Remember: ending with 3 = 3 means every number works. Ending with 0 = 5 means no number works.", "Remember: |x| = −3 has no solution, because a distance is never negative."],
+    "4.b": ["Remember: the sign flips only when you multiply or divide both sides by a negative number, not when you add or subtract one."],
+    "4.c": ["How to: treat the other letters like numbers and undo what is done to the letter you want."],
+    "5.a": ["Substitution is the easier way when one equation already has a letter alone, like y = 2x + 1.", "Elimination is the easier way when one letter has the same or opposite coefficients in the two equations.", "When no letter drops out, first multiply one or both equations by a number, so that one letter’s coefficients match."],
+    "5.b": ["Remember: lines with different slopes cross once (one solution). Parallel lines never cross (none). The very same line twice: every point of it.", "For inequalities, try a point such as (0, 0): shade its side of the boundary line when it makes the inequality true."],
+    "6.a": ["How to: to add, put the like terms together. To subtract, change the sign of every term you are taking away, then put the like terms together."],
+    "6.b": ["Careful: (a + b)² is not a² + b². The middle term, 2ab, would be missing."],
+    "7.a": ["First look for a common factor in every term, and take it out.", "Check a factoring by multiplying it back out: you must get what you started with."],
+    "7.b": ["In x² + bx + c: when c is positive, the two numbers have the same sign, the sign of b. When c is negative, they have different signs."],
+    "8.a": ["How to: get 0 on one side and factor. Then set each factor equal to 0 and solve: that gives the two solutions."],
+    "8.b": ["Remember: a positive discriminant means two real solutions, zero means one, and a negative one means none."],
+    "9.a": ["How to: take out the biggest square factor: √50 = √25 × √2 = 5√2.", "Careful: √(a + b) is not √a + √b. √(9 + 16) is 5, and √9 + √16 is 7."],
+    "10.a": ["In a table, growth is exponential when each y is the one before it times the same number.", "Linear growth adds the same amount at each step. Exponential growth multiplies by the same number at each step."],
+    "10.b": ["Remember: in the long run, exponential growth always overtakes growth along a straight line."],
+    "11.a": ["Common difference: subtract any term from the term after it. Common ratio: divide any term by the term before it."]
+  };
+  function a1nHow(stage, v, seed) { var h = A1N_HOW[stage + "." + v]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  function a1nBox(stage, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, d, e, f, g, k, m, x, y, r, s, t, n, L, pool, q, xs, ys, p1, p2;
+    var R = function (j, lo, hi) { return lo + Math.floor(a1nRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var nz = function (j, lo, hi) { var z = R(j, lo, hi - 1); return z >= 0 ? z + 1 : z; };   // lo to hi, never 0
+    var LET = ["x", "n", "y", "a", "k", "m"];
+    var two = function (inner) { cells.push(a1nCell(inner, "47%")); }, three = function (inner) { cells.push(a1nCell(inner, "31%")); };
+    if (stage === 1) {
+      if (v === "a") { label = "put the like terms together.";
+        for (i = 0; i < 6; i++) { L = LET[i]; a = nz(i, -9, 9); c = nz(i + 7, -9, 9); b = nz(i + 13, -9, 9); d = i % 2 ? nz(i + 19, -9, 9) : 0;
+          t = a1nPoly([a, 0], L) + (b < 0 ? " " + A1N_M + " " : " + ") + Math.abs(b) + (c < 0 ? " " + A1N_M + " " : " + ") + a1nPoly([Math.abs(c), 0], L) + (d ? (d < 0 ? " " + A1N_M + " " : " + ") + Math.abs(d) : "");
+          three('<div>' + a1nBig(t) + '</div><div>= ' + a1nBlank(120) + '</div>'); ans.push(t + " = " + a1nPoly([a + c, b + d], L)); } }
+      else { label = "multiply out the parentheses. Then put the like terms together.";
+        for (i = 0; i < 4; i++) { L = LET[i]; k = i === 1 || i === 3 ? -R(i, 2, 6) : R(i, 2, 7); a = i > 1 ? R(i + 5, 2, 4) : 1; b = nz(i + 9, -8, 8); c = nz(i + 13, -9, 9); d = i % 2 ? 0 : nz(i + 17, -9, 9);
+          if (i === 3) { m = R(i + 21, 2, 5); e = nz(i + 23, -6, 6);   // two sets of parentheses, the second one taken away
+            t = Math.abs(k) + a1nFac(a, b, L) + " " + A1N_M + " " + m + a1nFac(1, e, L); k = Math.abs(k); ans.push(t + " = " + a1nPoly([k * a - m, k * b - m * e], L)); }
+          else { t = a1nN(k) + a1nFac(a, b, L) + (c < 0 ? " " + A1N_M + " " : " + ") + a1nPoly([Math.abs(c), 0], L) + (d ? (d < 0 ? " " + A1N_M + " " : " + ") + Math.abs(d) : ""); ans.push(t + " = " + a1nPoly([k * a + c, k * b + d], L)); }
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(2, 220) + '<div>= ' + a1nBlank(150) + '</div>'); } }
+    } else if (stage === 2) {
+      if (v === "a") { label = "find the slope through the two points. Then write the equation of the line as y = mx + b.";
+        for (i = 0; i < 3; i++) { d = i === 2 ? 2 : 1; n = nz(i, -3, 4); if (i === 2 && n % 2 === 0) n += 1;   // the last line's slope is a fraction over 2
+          b = R(i + 5, -6, 6); x = R(i + 9, -2, 1) * d; a = x + d * R(i + 13, 1, 3); p1 = [x, n * x / d + b]; p2 = [a, n * a / d + b];
+          t = a1nPair(p1[0], p1[1]) + " and " + a1nPair(p2[0], p2[1]); e = "y = " + (d === 1 ? a1nPoly([n, b]) : a1nQ(n, d) + "x" + (b > 0 ? " + " + b : b < 0 ? " " + A1N_M + " " + (-b) : ""));
+          three('<div>' + a1nBig(t) + '</div><div>slope = ' + a1nBlank(60) + '</div>' + a1nWork(2, 170) + '<div>' + a1nBig("y =") + ' ' + a1nBlank(120) + '</div>'); ans.push(t + ": slope " + a1nQ(n, d) + ", " + e); } }
+      else if (v === "b") { label = "find the x-intercept and the y-intercept of each line. Put the two points on the grid and draw the line.";
+        for (i = 0; i < 2; i++) { x = nz(i, -4, 4); y = nz(i + 5, -4, 4); if (Math.abs(x) === Math.abs(y)) y = y > 0 ? (y % 4) + 1 : -((-y % 4) + 1); g = a1nGcd(x, y); a = y / g; b = x / g; c = x * y / g; if (a < 0) { a = -a; b = -b; c = -c; }
+          t = a1nPoly([a, 0]) + (b < 0 ? " " + A1N_M + " " : " + ") + a1nPoly([Math.abs(b), 0], "y") + " = " + a1nN(c);
+          two('<div>' + a1nBig(t) + '</div><div>x-intercept ' + a1nBig("( ") + a1nBlank(30) + a1nBig(" , 0 )") + '</div><div>y-intercept ' + a1nBig("( 0 , ") + a1nBlank(30) + a1nBig(" )") + '</div>' + a1nGrid(180));
+          ans.push(t + ": x-intercept " + a1nPair(x, 0) + ", y-intercept " + a1nPair(0, y)); } }
+      else { label = "for each line, write the slope of a line parallel to it and the slope of a line perpendicular to it.";
+        pool = a1nShuf(seed, [[2, 1], [-3, 1], [1, 2], [-2, 3], [4, 1], [-1, 4], [3, 2], [-5, 1], [1, 3], [-4, 3]]);
+        for (i = 0; i < 4; i++) { n = pool[i][0]; d = pool[i][1]; b = nz(i + 5, -7, 7); t = "y = " + (d === 1 ? a1nPoly([n, b]) : a1nQ(n, d) + "x" + (b > 0 ? " + " + b : " " + A1N_M + " " + (-b)));
+          two('<div>' + a1nBig(t) + '</div><div>parallel ' + a1nBlank(50) + ' perpendicular ' + a1nBlank(50) + '</div>'); ans.push(t + ": parallel " + a1nQ(n, d) + ", perpendicular " + a1nQ(-d, n)); } }
+    } else if (stage === 3) {
+      if (v === "a") { label = "find each value: put the input in for x.";
+        for (i = 0; i < 2; i++) { a = i ? 1 : R(1, 1, 2); b = nz(i + 3, -4, 4); c = R(i + 7, -5, 6); xs = [R(i + 11, 2, 4), -R(i + 13, 1, 3), 0];
+          if (i) { t = "|x " + (b < 0 ? A1N_M + " " + (-b) : "+ " + b) + "|" + (c ? (c < 0 ? " " + A1N_M + " " + (-c) : " + " + c) : ""); f = function (z) { return Math.abs(z + b) + c; }; }
+          else { t = a1nPoly([a, b, c]); f = function (z) { return a * z * z + b * z + c; }; }
+          two('<div>' + a1nBig((i ? "g" : "f") + "(x) = " + t) + '</div>' + xs.map(function (z) { return '<div>' + a1nBig((i ? "g" : "f") + "(" + a1nN(z) + ") =") + ' ' + a1nBlank(60) + '</div>'; }).join(""));
+          ans.push((i ? "g" : "f") + "(x) = " + t + ": " + xs.map(function (z) { return a1nN(f(z)); }).join(", ")); } }
+      else { label = "write the domain and the range of the function in the table. Then find the average rate of change of the function beside it.";
+        xs = a1nShuf(seed, [-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 4).sort(function (p, z) { return p - z; }); k = R(3, 1, 3); ys = xs.map(function (z) { return z * z - k; });
+        two(a1nTable(["x", "y"], xs.map(a1nN), ys.map(a1nN)) + '<div>Domain: { ' + a1nBlank(150) + ' }</div><div>Range: { ' + a1nBlank(150) + ' }</div>');
+        q = ys.slice().sort(function (p, z) { return p - z; }).filter(function (z, j, arr) { return !j || z !== arr[j - 1]; });
+        ans.push("domain {" + xs.map(a1nN).join(", ") + "}, range {" + q.map(a1nN).join(", ") + "}");
+        c = R(5, -3, 5); a = R(7, 0, 2); b = a + R(9, 2, 3); t = "f(x) = " + a1nPoly([1, 0, c]);
+        two('<div>' + a1nBig(t) + '</div><div>from x = ' + a + ' to x = ' + b + '</div>' + a1nWork(2, 200) + '<div>average rate of change = ' + a1nBlank(50) + '</div>');
+        ans.push(t + " from x = " + a + " to x = " + b + ": " + a1nN(a + b)); }
+    } else if (stage === 4) {
+      if (v === "a") { label = "solve each equation. Show your steps: do the same thing to both sides.";
+        pool = a1nShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < 4; i++) { L = LET[i]; x = nz(i, -6, 8); k = pool[i];
+          if (k === 0) { a = R(i + 3, 2, 5); b = nz(i + 5, -5, 5); c = R(i + 7, 1, 9); d = R(i + 9, 1, a - 1); t = a + a1nFac(1, b, L) + " + " + c + " = " + a1nPoly([d, (a - d) * x + a * b + c], L); }
+          else if (k === 1) { a = R(i + 3, 2, 5); b = R(i + 5, 1, 9); x = x * a; t = L + " \u00f7 " + a + " " + A1N_M + " " + b + " = " + a1nN(x / a - b); }
+          else if (k === 2) { a = R(i + 3, 2, 5); c = nz(i + 5, -5, 6); b = nz(i + 7, -8, 8); x = a * c - b; t = a1nFac(1, b, L) + " \u00f7 " + a + " = " + a1nN(c); }
+          else { a = R(i + 3, 2, 6); b = nz(i + 5, -6, 6); c = -R(i + 7, 2, 5); t = a1nPoly([c, b], L) + " = " + a1nPoly([a, (c - a) * x + b], L); }
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(3, 200) + '<div>' + a1nBig(L + " =") + ' ' + a1nBlank(60) + '</div>'); ans.push(t + ": " + L + " = " + a1nN(x)); } }
+      else if (v === "b") { label = "solve each inequality. Then draw the solution on the number line: an open or a filled circle, and an arrow.";
+        pool = a1nShuf(seed, [">", "\u2264", "\u2265"]);
+        for (i = 0; i < 3; i++) { x = R(i, -3, 3); a = i === 1 ? -R(i + 3, 2, 4) : R(i + 3, 2, 5); b = nz(i + 5, -8, 8); s = pool[i];
+          t = a1nPoly([a, b]) + " " + s + " " + a1nN(a * x + b);
+          r = a > 0 ? s : (s === ">" ? "less than" : s === "\u2264" ? "\u2265" : "\u2264");   // dividing by a negative number flips the sign
+          three('<div>' + a1nBig(t) + '</div>' + a1nWork(2, 170) + a1nLine(-6, 6));
+          ans.push(t + ": x " + (r === "less than" ? "is less than" : r) + " " + a1nN(x) + " (" + (r === ">" || r === "less than" ? "open" : "filled") + " circle at " + a1nN(x) + ", arrow to the " + (r === ">" || r === "\u2265" ? "right" : "left") + (a < 0 ? "; the sign flips" : "") + ")"); } }
+      else { label = "solve each formula for the letter named: treat the other letters like numbers.";
+        pool = a1nShuf(seed, [["d = rt", "t", "t = d \u00f7 r"], ["A = lw", "w", "w = A \u00f7 l"], ["P = 2l + 2w", "l", "l = (P \u2212 2w) \u00f7 2"], ["y = mx + b", "x", "x = (y \u2212 b) \u00f7 m"], ["C = 2\u03c0r", "r", "r = C \u00f7 (2\u03c0)"], ["I = prt", "r", "r = I \u00f7 (pt)"], ["V = lwh", "h", "h = V \u00f7 (lw)"], ["A = \u00bdbh", "h", "h = 2A \u00f7 b"], ["y = mx + b", "b", "b = y \u2212 mx"], ["Ax + By = C", "y", "y = (C \u2212 Ax) \u00f7 B"]]).slice(0, 4);
+        pool.forEach(function (p) { two('<div>' + a1nBig(p[0]) + ' &nbsp; for ' + a1nBig(p[1]) + '</div>' + a1nWork(2, 200) + '<div>' + a1nBig(p[1] + " =") + ' ' + a1nBlank(120) + '</div>'); ans.push(p[0] + " for " + p[1] + ": " + p[2]); }); }
+    } else if (stage === 5) {
+      if (v === "a") { label = "solve each pair of equations by elimination: add or subtract the equations so that one letter drops out.";
+        for (i = 0; i < 2; i++) { x = nz(i, -3, 6); y = nz(i + 3, -4, 5); a = R(i + 5, 1, 4); b = R(i + 7, 1, 4); c = R(i + 9, 1, 4) + (i ? 0 : a); d = i ? 2 * b : -b; if (a * d === b * c) c += 1;   // the second pair needs one equation doubled first
+          t = [a1nPoly([a, 0]) + " + " + a1nPoly([b, 0], "y") + " = " + a1nN(a * x + b * y), a1nPoly([c, 0]) + (d < 0 ? " " + A1N_M + " " : " + ") + a1nPoly([Math.abs(d), 0], "y") + " = " + a1nN(c * x + d * y)];
+          two('<div>' + a1nBig(t[0]) + '</div><div>' + a1nBig(t[1]) + '</div>' + a1nWork(4, 210) + '<div>' + a1nBig("x =") + ' ' + a1nBlank(46) + ' ' + a1nBig("y =") + ' ' + a1nBlank(46) + '</div>');
+          ans.push(t[0] + " and " + t[1] + ": x = " + a1nN(x) + ", y = " + a1nN(y)); } }
+      else { label = "write two equations for each story. Then solve them.";
+        pool = a1nShuf(seed, [0, 1, 2]).slice(0, 2);
+        pool.forEach(function (k2, j) { var A, B, C, D2, st, an;
+          if (k2 === 0) { A = R(j + 3, 6, 9); B = R(j + 5, 3, 5); C = R(j + 7, 3, 8); D2 = R(j + 9, 2, 7); st = "Adult tickets cost " + A + " dollars and child tickets cost " + B + " dollars. A family buys " + (C + D2) + " tickets for " + (A * C + B * D2) + " dollars. How many of each?"; an = "a + c = " + (C + D2) + " and " + A + "a + " + B + "c = " + (A * C + B * D2) + ": " + C + " adult, " + D2 + " child"; }
+          else if (k2 === 1) { A = R(j + 3, 12, 30); B = R(j + 5, 2, 9); st = "Two numbers add to " + (A + A + B) + ". One is " + B + " more than the other. What are the two numbers?"; an = "x + y = " + (A + A + B) + " and x " + A1N_M + " y = " + B + ": " + (A + B) + " and " + A; }
+          else { A = R(j + 3, 2, 4); B = A + R(j + 5, 1, 3); C = R(j + 7, 3, 8); D2 = R(j + 9, 10, 30); st = "One bike shop charges " + (D2 + (B - A) * C) + " dollars plus " + A + " dollars an hour. Another charges " + D2 + " dollars plus " + B + " dollars an hour. After how many hours do they cost the same, and what is the cost?"; an = "y = " + A + "x + " + (D2 + (B - A) * C) + " and y = " + B + "x + " + D2 + ": " + C + " hours, " + (B * C + D2) + " dollars"; }
+          two('<div style="font-weight:600;line-height:1.35;text-align:left;">' + st + '</div>' + a1nWork(4, 240)); ans.push(an); }); }
+    } else if (stage === 6) {
+      if (v === "a") { label = "add or subtract. Write each answer in standard form.";
+        for (i = 0; i < 4; i++) { p1 = [R(i, 1, 5), nz(i + 3, -7, 7), nz(i + 5, -9, 9)]; p2 = [R(i + 7, 1, 4), nz(i + 9, -7, 7), nz(i + 11, -9, 9)]; s = i % 2;
+          t = "(" + a1nPoly(p1) + ")" + (s ? " " + A1N_M + " " : " + ") + "(" + a1nPoly(p2) + ")";
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(1, 230) + '<div>= ' + a1nBlank(180) + '</div>'); ans.push(t + " = " + a1nPoly(p1.map(function (z, j) { return z + (s ? -p2[j] : p2[j]); }))); } }
+      else { label = "multiply. Write each answer in standard form.";
+        for (i = 0; i < 4; i++) { a = nz(i, -7, 7); b = nz(i + 5, -7, 7); c = 1;
+          if (i === 1) b = -a; else if (i === 2) b = a; else if (i === 3) c = R(i + 9, 2, 3);
+          t = i === 2 ? a1nFac(1, a) + "\u00b2" : a1nFac(c, a) + a1nFac(1, b);
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(1, 200) + '<div>= ' + a1nBlank(170) + '</div>'); ans.push(t + " = " + a1nPoly([c, c * b + a, a * b])); } }
+    } else if (stage === 7) {
+      if (v === "a") { label = "factor each expression. Check by multiplying back out.";
+        for (i = 0; i < 4; i++) {
+          if (i < 2) { g = R(i, 2, 6); pool = a1nShuf(seed + i, [[2, 3], [3, 2], [1, 4], [3, 4], [2, 5], [5, 2], [1, 3], [4, 3]])[0]; a = pool[0]; b = pool[1] * (R(i + 5, 0, 1) ? 1 : -1);
+            t = a1nPoly([g * a, g * b, 0]); e = g + "x" + a1nFac(a, b); }
+          else { r = nz(i, -7, 7); s = nz(i + 5, 1, 8); if (i === 2) r = Math.abs(r); if (r > s) { k = r; r = s; s = k; }
+            t = a1nPoly([1, r + s, r * s]); e = r === s ? a1nFac(1, r) + "\u00b2" : a1nFac(1, r) + a1nFac(1, s); }
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(1, 200) + '<div>= ' + a1nBlank(190) + '</div>'); ans.push(t + " = " + e); } }
+      else { label = "factor each expression. Look for a special pattern first.";
+        for (i = 0; i < 4; i++) { k = R(i, 2, 9);
+          if (i === 0) { t = a1nPoly([1, 0, -k * k]); e = a1nFac(1, k) + a1nFac(1, -k); }
+          else if (i === 1) { s = R(i + 3, 0, 1) ? 1 : -1; t = a1nPoly([1, 2 * k * s, k * k]); e = a1nFac(1, k * s) + "\u00b2"; }
+          else if (i === 2) { r = -R(i + 3, 2, 8); s = R(i + 5, 1, 9); if (s === -r) s += 1; t = a1nPoly([1, r + s, r * s]); e = a1nFac(1, r) + a1nFac(1, s); }
+          else { g = R(i + 3, 2, 5); k = R(i + 5, 2, 6); t = a1nPoly([g, 0, -g * k * k]); e = g + a1nFac(1, k) + a1nFac(1, -k); }
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(1, 200) + '<div>= ' + a1nBlank(190) + '</div>'); ans.push(t + " = " + e); } }
+    } else if (stage === 8) {
+      if (v === "a") { label = "solve each equation by factoring. Each one has two solutions.";
+        for (i = 0; i < 3; i++) { r = nz(i, -7, 7); s = nz(i + 5, -8, 8); if (r === s) s = -s; if (r === -s) s += s > 0 ? 1 : -1; if (r > s) { k = r; r = s; s = k; }
+          t = a1nPoly([1, -(r + s), r * s]) + " = 0";
+          three('<div>' + a1nBig(t) + '</div>' + a1nWork(3, 170) + '<div>' + a1nBig("x =") + ' ' + a1nBlank(40) + ' or ' + a1nBlank(40) + '</div>'); ans.push(t + ": x = " + a1nN(r) + " or x = " + a1nN(s)); } }
+      else if (v === "b") { label = "find the discriminant, b\u00b2 \u2212 4ac, and write how many real solutions there are. If there are any, solve with the quadratic formula.";
+        for (i = 0; i < 2; i++) { k = i === 0 ? 1 : [0, 2][seed % 2];
+          if (k === 1) { p1 = [2, nz(i, -5, 5)]; if (p1[1] % 2 === 0) p1[1] += 1; r = nz(i + 3, -5, 5); a = 2; b = p1[1] - 2 * r; c = -p1[1] * r;   // (2x + p)(x − r)
+            e = "two: x = " + a1nN(r) + " or x = " + a1nQ(-p1[1], 2); }
+          else if (k === 0) { r = nz(i + 3, -6, 6); a = 1; b = -2 * r; c = r * r; e = "one: x = " + a1nN(r); }
+          else { a = 1; b = nz(i + 3, -4, 4); c = R(i + 5, 5, 9); e = "none"; }
+          d = b * b - 4 * a * c; t = a1nPoly([a, b, c]) + " = 0";
+          two('<div>' + a1nBig(t) + '</div><div>b\u00b2 \u2212 4ac = ' + a1nBlank(70) + ' &nbsp; How many? ' + a1nBlank(50) + '</div>' + a1nWork(3, 230) + '<div>' + a1nBig("x =") + ' ' + a1nBlank(130) + '</div>'); ans.push(t + ": discriminant " + a1nN(d) + ", " + e); } }
+      else { label = "fill in the table. Put the five points on the grid and join them with a smooth curve. Then write the vertex.";
+        s = R(1, 0, 1) ? 1 : -1; a = R(2, -2, 2); k = s > 0 ? -R(3, 1, 4) : R(3, 1, 4); xs = [a - 2, a - 1, a, a + 1, a + 2]; ys = xs.map(function (z) { return s * (z - a) * (z - a) + k; });
+        t = "y = " + a1nPoly([s, -2 * a * s, s * a * a + k]);
+        two('<div>' + a1nBig(t) + '</div>' + a1nTable(["x", "y"], xs.map(a1nN), ["", "", "", "", ""]) + '<div>vertex ' + a1nBig("( ") + a1nBlank(30) + a1nBig(" , ") + a1nBlank(30) + a1nBig(" )") + '</div><div>It opens ' + a1nBlank(70) + '</div>');
+        cells.push(a1nCell(a1nGrid(230), "44%")); ans.push(t + ": y is " + ys.map(a1nN).join(", ") + "; vertex " + a1nPair(a, k) + "; it opens " + (s > 0 ? "up" : "down")); }
+    } else if (stage === 9) {
+      pool = a1nShuf(seed, [[2, 2], [2, 3], [3, 2], [2, 5], [3, 3], [4, 2], [5, 2], [2, 7], [3, 5], [4, 3], [6, 2], [5, 3], [2, 6], [3, 7], [2, 10], [4, 5]]);
+      if (v === "a") { label = "write each square root in simplest form: take out the biggest square factor.";
+        for (i = 0; i < 6; i++) { n = pool[i][0] * pool[i][0] * pool[i][1]; three('<div>' + a1nBig("\u221a" + n + " =") + ' ' + a1nBlank(80) + '</div>'); ans.push("\u221a" + n + " = " + a1nRoot(n)); } }
+      else { label = "solve each equation. Leave each answer exact, with its square root in simplest form. Remember both answers.";
+        for (i = 0; i < 4; i++) { n = pool[i][0] * pool[i][0] * pool[i][1]; k = R(i + 3, 2, 5); a = nz(i + 5, -6, 6);
+          t = i === 0 ? "x\u00b2 = " + n : i === 1 ? "x\u00b2 " + A1N_M + " " + n + " = 0" : i === 2 ? k + "x\u00b2 = " + k * n : a1nFac(1, -a) + "\u00b2 = " + n;
+          two('<div>' + a1nBig(t) + '</div>' + a1nWork(2, 200) + '<div>' + a1nBig("x =") + ' ' + a1nBlank(130) + '</div>'); ans.push(t + ": x = " + (i === 3 ? a1nN(a) + " \u00b1 " : "\u00b1") + a1nRoot(n)); } }
+    } else if (stage === 10) {
+      if (v === "a") { label = "fill in each table. Then write growth or decay.";
+        pool = a1nShuf(seed, [[3, 2, 1], [2, 3, 1], [5, 2, 1], [1, 4, 1], [4, 3, 1]]).slice(0, 1).concat(a1nShuf(seed + 7, [[80, 1, 2], [64, 1, 2], [81, 1, 3], [48, 1, 2], [32, 1, 2]]).slice(0, 1)); if (seed % 2) pool.reverse();
+        pool.forEach(function (p) { var bs = p[2] === 1 ? String(p[1]) : a1nQ(1, p[2]); xs = [0, 1, 2, 3, 4]; ys = xs.map(function (z) { return p[0] * Math.pow(p[1], z) / Math.pow(p[2], z); });
+          t = "y = " + p[0] + " \u00d7 " + (p[2] === 1 ? bs : "(" + bs + ")") + "\u02e3";
+          two('<div>' + a1nBig(t) + '</div>' + a1nTable(["x", "y"], xs, ["", "", "", "", ""]) + '<div>Growth or decay? ' + a1nBlank(80) + '</div>'); ans.push(t + ": y is " + ys.map(function (z) { return a1nN(Math.round(z)); }).join(", ") + "; " + (p[2] === 1 ? "growth" : "decay")); }); }
+      else { label = "write the function for each story. Then answer the question.";
+        pool = a1nShuf(seed, [0, 1, 2]).slice(0, 2);
+        pool.forEach(function (k2, j) { var P, st, an, rr;
+          if (k2 === 0) { P = [2000, 5000, 10000, 4000][R(j + 3, 0, 3)]; rr = [10, 20, 50][R(j + 5, 0, 2)]; st = "A town has " + a1nN(P) + " people and grows " + rr + " percent each year. Write the number of people y after x years. How many people after 2 years?"; an = "y = " + a1nN(P) + " \u00d7 " + (1 + rr / 100) + "\u02e3; after 2 years " + a1nN(Math.round(P * (100 + rr) * (100 + rr) / 10000)); }
+          else if (k2 === 1) { P = [20000, 10000, 30000, 8000][R(j + 3, 0, 3)]; rr = [10, 20, 50][R(j + 5, 0, 2)]; st = "A car is worth " + a1nN(P) + " dollars and loses " + rr + " percent of its value each year. Write its value y after x years. What is it worth after 2 years?"; an = "y = " + a1nN(P) + " \u00d7 " + (1 - rr / 100) + "\u02e3; after 2 years " + a1nN(Math.round(P * (100 - rr) * (100 - rr) / 10000)) + " dollars"; }
+          else { P = R(j + 3, 2, 9) * 10; rr = R(j + 5, 4, 6); st = "A dish has " + P + " bacteria, and the number doubles every hour. Write the number y after x hours. How many after " + rr + " hours?"; an = "y = " + P + " \u00d7 2\u02e3; after " + rr + " hours " + a1nN(P * Math.pow(2, rr)); }
+          two('<div style="font-weight:600;line-height:1.35;text-align:left;">' + st + '</div><div>' + a1nBig("y =") + ' ' + a1nBlank(150) + '</div>' + a1nWork(2, 220) + '<div>Answer: ' + a1nBlank(120) + '</div>'); ans.push(an); }); }
+    } else {   // 11, sequences
+      var seq = function (j, geo) { var a1, st2, ts;
+        if (geo) { st2 = [2, 3, 2, -2][R(j + 3, 0, 3)]; a1 = R(j + 5, 1, 5); ts = [0, 1, 2, 3].map(function (z) { return a1 * Math.pow(st2, z); }); }
+        else { st2 = nz(j + 3, -6, 9); a1 = R(j + 5, -5, 20); ts = [0, 1, 2, 3].map(function (z) { return a1 + st2 * z; }); }
+        return { a1: a1, st: st2, ts: ts, geo: geo }; };
+      if (v === "a") { label = "arithmetic or geometric? Write which, then the common difference or the common ratio, then the next two terms.";
+        pool = a1nShuf(seed, [0, 1, 0, 1]);
+        for (i = 0; i < 4; i++) { q = seq(i * 11, pool[i]); t = q.ts.map(a1nN).join(", ") + ", \u2026";
+          two('<div>' + a1nBig(t) + '</div><div>' + a1nBlank(110) + ' &nbsp; ' + (pool[i] ? "r" : "d") + ' = ' + a1nBlank(40) + '</div><div>next: ' + a1nBlank(50) + ' , ' + a1nBlank(50) + '</div>');
+          ans.push(t + " " + (q.geo ? "geometric, r = " + a1nN(q.st) + ", next " + a1nN(q.ts[3] * q.st) + " and " + a1nN(q.ts[3] * q.st * q.st) : "arithmetic, d = " + a1nN(q.st) + ", next " + a1nN(q.ts[3] + q.st) + " and " + a1nN(q.ts[3] + 2 * q.st))); } }
+      else { label = "write the rule for the nth term of each sequence. Then find the term named.";
+        for (i = 0; i < 3; i++) { g = i === 2; q = seq(i * 11 + 1, g); if (g) q = { a1: q.a1, st: Math.abs(q.st), ts: [0, 1, 2, 3].map(function (z) { return q.a1 * Math.pow(Math.abs(q.st), z); }), geo: true };
+          n = g ? R(i + 7, 6, 8) : [10, 20, 15][R(i + 7, 0, 2)]; t = q.ts.map(a1nN).join(", ") + ", \u2026"; k = String(n).split("").map(function (ch) { return A1N_SUB.charAt(ch); }).join("");
+          three('<div>' + a1nBig(t) + '</div><div>' + a1nBig("a\u2099 =") + ' ' + a1nBlank(130) + '</div>' + a1nWork(2, 170) + '<div>' + a1nBig("a" + k + " =") + ' ' + a1nBlank(70) + '</div>');
+          ans.push(t + " a\u2099 = " + (g ? a1nN(q.a1) + " \u00d7 " + q.st + "\u207f\u207b\u00b9" : a1nN(q.a1) + " + (n " + A1N_M + " 1)" + (q.st < 0 ? "(" + a1nN(q.st) + ")" : " \u00d7 " + q.st)) + "; a" + k + " = " + a1nN(g ? q.a1 * Math.pow(q.st, n - 1) : q.a1 + (n - 1) * q.st)); } }
+    }
+    var st0 = A1C_STAGES.filter(function (z) { return z.n === stage; })[0];
+    return { stage: stage, v: v, concept: "algebra1.s" + stage + "." + v, label: "\ud83e\uddee " + (st0 ? st0.label.replace(/^Catch-up: l/, "L") : "Algebra 1") + " \u2014 " + label, how: a1nHow(stage, v, seed), cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // this week's boxes — up to three, only from the stages the teen holds a card of: two kinds of box from the stage being
+  // learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn by week. No
+  // card of the class → null, no page.
+  function a1nWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = a1nStage(it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = A1N_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = A1N_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    else if (V.length > 2) picks.push([top, V[(n + 2) % V.length]]);
+    return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return a1nBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function a1nBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="a1n-box" data-a1n="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="a1n-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + A1N_INK + ';margin-bottom:8px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-start;align-content:space-evenly;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function a1nLbPage(o, w) {
+    return lbPage("Algebra 1 — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Algebra 1", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + a1nBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Algebra 1", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own (her look 2026-12-29)
+  function a1nLbGuide(w) {
+    var rows = [["\ud83e\uddee", "Algebra 1 \u2014 problems to work on paper, only from the parts of the class that have cards in the drills (Units \u25b8 Algebra 1), with new numbers each week. The drill cards hold the words, rules and formulas; this page is where they are used, and where the how-to is taught. The answers, box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.split(" \u00b7 ").forEach(function (a, j) { rows.push(["", "<b>Box " + (i + 1) + (j ? "" : "") + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the next line is the same in every class block; the first one to run
+  // makes the list): its weekly page. One line in the 📚 library notebook reads this, marked 🎓 HSCLASS, so a class written
+  // later changes no shared line. Each entry asks for its functions by name when the page is built.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Algebra 1", week: function (c, wn) { return a1nWeek(c, wn); }, page: function (o, w) { return a1nLbPage(o, w); }, guide: function (w) { return a1nLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Algebra 1"] = "🧮";   // its picture on the day menu
+  // NB_ALGEBRA1_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -25494,6 +25868,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var rpnw = rpnWeek(ctx, wn); if (rpnw) { parts.push(nbTag(ctx, rpnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, rpnw), "week", "Ratios and percents")); guide.push(rpnLbGuide(rpnw)); }   // NB_RATIOPATH: before End of week (the path's own cards and the Math Facts cards it shares, else nothing)
     var bfnw = bfnWeek(ctx, wn); if (bfnw) { parts.push(nbTag(ctx, bfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bfnw), "week", "Before algebra")); guide.push(bfnLbGuide(bfnw)); }   // NB_BEFOREALG: after Fractions and decimals, before End of week (Before Algebra Path cards, else nothing)
     var lfnw = lfnWeek(ctx, wn); if (lfnw) { parts.push(nbTag(ctx, lfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lfnw), "week", "Lines and functions")); guide.push(lfnLbGuide(lfnw)); }   // NB_LINEFUNC: after Before algebra, before End of week (Lines and Functions Path cards, else nothing)
+    if (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) HS_CLASS_PAGES.forEach(function (c) { var cw = c.week(ctx, wn); if (cw) { parts.push(nbTag(ctx, c.page({ name: name, grade: grade, wn: wn, weekDates: weekDates }, cw), "week", c.name)); c.guide(cw).forEach(function (g) { guide.push(g); }); } });   // 🎓 HSCLASS: each high school class's weekly page, after Lines and functions (a class's own cards, else nothing; each class block lists its own)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var lauw = lauWeek(ctx, wn); if (lauw) { parts.push(nbTag(ctx, lauLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lauw), "week", "Upper grammar")); guide.push(lauLbGuide(lauw)); }   // NB_LAUPPER: right after the Grammar page, before End of week (Upper Grammar Practice cards, else nothing)

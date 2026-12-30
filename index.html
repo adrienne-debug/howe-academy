@@ -76172,6 +76172,127 @@ if(typeof STARTER_HOWTO!=="undefined"){
   if(!STARTER_HOWTO[CE_ECO]) STARTER_HOWTO[CE_ECO]={main:"Read the word out loud. They say what it means in their own words and give an example from a store, a job or the news, then flip to check. The idea counts, not the exact words.",kid:"Say what it means. Then flip!"};
 }
 // CIVECON_END
+// ALGEBRA1_START — 🧮 Algebra 1, the first high school CLASS, and the pattern the other classes are copied from (Adrienne
+// 2026-12-28: "go on highschool", after the plan she settled that day: for high school the app is practice "Beside their
+// courses", never the whole course; classes "in different orders in any order. So have that freedom"; "Yes to both" to a
+// "usually after" note that never blocks. Her rule the same night, passed on by the project's main chat: the drills hold what
+// is memorized (facts, definitions, formulas) and concepts and problems are practiced in the notebook, with room left for a
+// missed notebook problem to come back as a new one of the same concept. Her rule 2026-12-18: everything on a notebook page
+// comes from a unit that is on for the child. Her standing rule 2026-12-24: a new unit joins every place that builds from
+// the unit list).
+// WHAT A CLASS IS: its own unit, so a mom can tick it in any year and in any order (a long unit's stages would force one
+// order). Its record carries course:{…}, and that alone puts it on the 🎓 class picker (the class list's block reads it); it takes the
+// place of the stand-in row "Algebra 1, the first half". No gradeStart: a teen's classes are picked, never started by a grade.
+// THE CARDS hold only what is learned by heart: 159 fronts with a word, a rule or a formula on the back, and not one
+// work-it-out card, all on the class's own "Algebra 1" deck. Her yes 2026-12-29 ("Yes, move those 38"): 38 how-to and
+// thinking questions that were cards at first are taught on the notebook page instead (NB_ALGEBRA1, A1N_HOW); a how-to is
+// practiced, not said by heart. 46 of the cards are things an earlier unit already teaches (the 5th
+// to 8th grade algebra units and the negative numbers unit). Those are written here with the very same front and back and
+// named as twins on the same-cards table (one line there reads every class's list), so earlier work counts: a teen who already has
+// the card in the earlier deck is not given it twice, and a teen new to the app gets it here. test_algebra1.js holds each
+// twin's back equal to its home unit's.
+// THE ELEVEN STAGES, in teaching order (Common Core high school algebra and functions, the order most Algebra 1 books use):
+//   1 Catch-up: like terms and multiplying out · 2 Lines and slope · 3 Functions · 4 Equations and inequalities
+//   5 Two equations at once · 6 Polynomials · 7 Factoring · 8 Quadratics · 9 Square roots in answers
+//   10 Growth that multiplies · 11 Sequences
+// THE PROBLEMS are on the notebook's weekly "Algebra 1" page (notebooks.js NB_ALGEBRA1), made new each week from the stages
+// the teen holds a card of, with the answers on the parent guide. The card list below is the same text in both files (the
+// page reads a card's stage off it); test_algebra1.js holds the two together.
+// The drill's answer-card line has one clause for every class deck (a learning card flips to its answer). Nothing in this block
+// writes anything: the class picker's Save and the Units tab's own steps do. The Howe children are in 6th grade and below and
+// none has this unit, so nothing of theirs changes. More: NOTES_app_blocks.md § ALGEBRA1.
+const A1C_ID="algebra1_class";
+// A1CDATA_START — the class's cards by stage (the same text in index.html ALGEBRA1 and notebooks.js NB_ALGEBRA1; test_algebra1.js holds the two together).
+// A card is [front, back], or [front, back, "XX"] when an earlier unit already teaches it, word for word (XX = which deck: index.html A1C_FROM).
+var A1C_DECK = "Algebra 1";
+var A1C_STAGES = [
+  { n: 1, label: "Catch-up: like terms and multiplying out", fams: [
+    ["Words for expressions", [["What is a variable?", "A letter that stands for a number", "BA"], ["In 3x + 5, what is the 3 called?", "The coefficient: the number in front of the letter", "BA"], ["In 3x + 5, what are 3x and 5 called?", "Terms: the parts that are added", "BA"], ["In 3x + 5, which term is the constant?", "5: it has no letter, so it never changes", "BA"], ["What is an expression?", "Numbers, letters and operation signs with no equals sign, like 3x + 5"], ["What does it mean to simplify an expression?", "To write it in its shortest form: multiply out the parentheses, then put the like terms together"]]],
+    ["Like terms", [["What are like terms?", "Terms with the same letter part: 3x and −8x are like terms, 3x and 3y are not", "AS"], ["What is the coefficient of x in 7 − x?", "−1: −x means −1 times x", "AS"]]],
+    ["Multiplying out", [["Which property says a(b + c) = ab + ac?", "The distributive property", "BA"], ["What is a(b − c) multiplied out?", "ab − ac"]]]
+  ] },
+  { n: 2, label: "Lines and slope", fams: [
+    ["Slope", [["What is a rate of change?", "How much one amount changes each time the other goes up by 1", "SL"], ["What is the slope of a line?", "How steep it is: the rise over the run", "SL"], ["What is the rise of a line?", "How far it goes up or down", "SL"], ["What is the run of a line?", "How far it goes across, left to right", "SL"], ["In a slope, which change goes on top: x or y?", "y: the rise is on top, the run is on the bottom", "SL"], ["What is the slope of a flat line?", "0: it has no rise", "SL"], ["What is the slope of a line that goes straight up and down?", "Undefined: it has no run, and you cannot divide by 0", "SL"], ["What is the slope formula?", "m = (y₂ − y₁) ÷ (x₂ − x₁): the change in y over the change in x"]]],
+    ["The forms of a line", [["What is y = mx + b called?", "Slope-intercept form", "SL"], ["In y = mx + b, what does m stand for?", "The slope", "SL"], ["In y = mx + b, what does b stand for?", "The y-intercept: where the line crosses the y-axis", "SL"], ["What is point-slope form?", "y − y₁ = m(x − x₁): the line with slope m through the point (x₁, y₁)"], ["What is standard form of a line?", "Ax + By = C, where A, B and C are whole numbers"], ["What kind of equation does a flat line have?", "y = a number, like y = 3"], ["What kind of equation does a line straight up and down have?", "x = a number, like x = 2"], ["What is direct variation?", "y = kx: y is always the same number k times x, and the line goes through the origin"]]],
+    ["Intercepts", [["What is x at the y-intercept?", "0", "SL"], ["What is the x-intercept of a line?", "The point where the line crosses the x-axis: there y is 0"]]],
+    ["Parallel and perpendicular", [["What is true of the slopes of parallel lines?", "They are equal"], ["What is true of the slopes of perpendicular lines?", "They are negative reciprocals, like 2 and −¹⁄₂: multiplied together they make −1"], ["What are perpendicular lines?", "Lines that cross at a right angle"]]]
+  ] },
+  { n: 3, label: "Functions", fams: [
+    ["What a function is", [["What is a function?", "A rule that gives exactly one output for each input", "FN"], ["What is the input of a function?", "The number you put in: x", "FN"], ["What is the output of a function?", "The number that comes out: y", "FN"], ["In a function, can one input have two different outputs?", "No, never", "FN"], ["In a function, can two different inputs have the same output?", "Yes: that is fine", "FN"]]],
+    ["Function notation", [["How do you read f(x)?", "f of x: the output when the input is x", "FN"], ["What does f(3) = 7 tell you?", "When the input is 3 the output is 7: the point (3, 7) is on the graph"], ["What is the independent variable of a function?", "The input, x: the one you choose"], ["What is the dependent variable of a function?", "The output, y: it depends on the input"]]],
+    ["Domain and range", [["What is the domain of a function?", "All the inputs it can take: the x values"], ["What is the range of a function?", "All the outputs it can give: the y values"], ["What is a zero of a function?", "An input that makes the output 0: where the graph touches the x-axis"]]],
+    ["Kinds of function", [["What is a linear function?", "One with a steady rate of change: its graph is a straight line", "FN"], ["What is the average rate of change between two points of a graph?", "The change in the outputs divided by the change in the inputs: the slope between the two points"], ["What is the absolute value function?", "f(x) = |x|: the output is how far the input is from zero"], ["What shape is the graph of y = |x|?", "A V with its point at the origin"]]]
+  ] },
+  { n: 4, label: "Equations and inequalities", fams: [
+    ["Solving equations", [["What is an equation?", "A number sentence with an equals sign: both sides are the same amount", "BA"], ["What does it mean to solve an equation?", "To find the number that makes it true", "BA"], ["What keeps an equation balanced?", "Doing the same thing to both sides", "BA"], ["What are inverse operations?", "Operations that undo each other: adding and subtracting, multiplying and dividing"], ["What does it mean to isolate the variable?", "To get the letter alone on one side of the equals sign"]]],
+    ["None, one or every number", [["What does infinitely many solutions mean?", "Every number you try makes the equation true", "SE"], ["What is an identity?", "An equation that every number makes true, like 2(x + 1) = 2x + 2"]]],
+    ["Formulas", [["What is a literal equation?", "An equation with more than one letter, like d = rt: you solve it for one of the letters"]]],
+    ["Inequalities", [["On a number line, what does an open circle mean?", "That number does not count: the sign is greater than or less than, with no equals part", "AS"], ["On a number line, what does a filled circle mean?", "That number counts: the sign is ≥ or ≤", "AS"], ["What happens to the sign when you multiply or divide both sides by a negative number?", "It flips: greater than turns into less than, and ≥ turns into ≤", "AS"], ["What is an inequality?", "A number sentence that says one side is greater than, or less than, the other"], ["What is a compound inequality?", "Two inequalities joined by the word and or the word or"], ["In a compound inequality, what does the word and mean?", "Both parts must be true: the numbers where the two overlap"], ["In a compound inequality, what does the word or mean?", "At least one part must be true"]]],
+    ["Absolute value", [["What is absolute value?", "How far a number is from zero", "NN"], ["Can an absolute value be negative?", "No: a distance is never negative", "NN"], ["What does |x| = 5 mean?", "x is 5 away from zero: x = 5 or x = −5"]]]
+  ] },
+  { n: 5, label: "Two equations at once", fams: [
+    ["Systems", [["What is a system of equations?", "Two equations with the same letters, solved together", "SE"], ["What is the solution of a system of two equations?", "The pair of numbers (x, y) that makes both equations true", "SE"], ["On a graph, where is the solution of a system?", "Where the two lines cross", "SE"]]],
+    ["Substitution and elimination", [["What is the substitution method?", "Solve one equation for a letter, then put that in for the letter in the other equation"], ["What is the elimination method?", "Add or subtract the two equations so that one letter drops out"]]],
+    ["Words for systems", [["What is a consistent system?", "A system with at least one solution"], ["What is an inconsistent system?", "A system with no solution"]]],
+    ["Systems of inequalities", [["What is a system of inequalities?", "Two or more inequalities with the same letters, graphed together"], ["On a graph, where is the solution of a system of inequalities?", "Where the shaded parts overlap"], ["When is the boundary line of an inequality drawn dashed?", "When the sign has no equals part: the points on the line do not count"]]]
+  ] },
+  { n: 6, label: "Polynomials", fams: [
+    ["Words for polynomials", [["What is a monomial?", "One term: a number, a letter, or numbers and letters multiplied, like 5x²"], ["What is a polynomial?", "One term, or several terms added or subtracted, like 3x² + 2x − 5"], ["What is a binomial?", "A polynomial with two terms, like x + 3"], ["What is a trinomial?", "A polynomial with three terms, like x² + 5x + 6"], ["What is the degree of a polynomial?", "Its highest exponent: 3x² + 2x − 5 has degree 2"], ["What is the leading coefficient of a polynomial?", "The number in front of the term with the highest exponent"], ["What is standard form of a polynomial?", "Its terms in order from the highest exponent down to the lowest"], ["What is a polynomial of degree 2 called?", "A quadratic"], ["What is a polynomial of degree 3 called?", "A cubic"]]],
+    ["The exponent rules", [["What do you do with the exponents when you multiply powers of the same base?", "Add them: 2³ × 2⁴ = 2⁷", "AS"], ["What do you do with the exponents when you divide powers of the same base?", "Subtract them: 2⁹ ÷ 2⁴ = 2⁵", "AS"], ["What do you do with the exponents when a power is raised to a power?", "Multiply them: (3²)⁴ = 3⁸", "AS"], ["What is any number to the power of 0, when the number is not 0?", "1: 7⁰ = 1", "AS"], ["What does a negative exponent mean?", "One over the power: 2⁻³ is 1 over 2³", "AS"]]],
+    ["Multiplying polynomials", [["What does FOIL stand for?", "First, Outer, Inner, Last: the four products when you multiply two binomials"], ["What is (a + b)² multiplied out?", "a² + 2ab + b²"], ["What is (a − b)² multiplied out?", "a² − 2ab + b²"], ["What is (a + b)(a − b) multiplied out?", "a² − b²: the two middle terms cancel"]]]
+  ] },
+  { n: 7, label: "Factoring", fams: [
+    ["What factoring is", [["What does it mean to factor an expression?", "To write it as things multiplied together: the opposite of multiplying out"], ["What is the greatest common factor of two terms?", "The biggest number and letters that divide both: for 6x² and 9x it is 3x"], ["What is a prime polynomial?", "One that cannot be factored with whole numbers"]]],
+    ["Factoring a trinomial", [["To factor x² + bx + c, which two numbers do you look for?", "Two numbers that multiply to c and add to b"]]],
+    ["Special patterns", [["What is a difference of two squares?", "a² − b², which factors as (a + b)(a − b)"], ["Can a² + b² be factored with whole numbers?", "No: a sum of two squares does not factor"], ["What is a perfect square trinomial?", "a² + 2ab + b², which factors as (a + b)²"], ["How does a² − 2ab + b² factor?", "(a − b)²"], ["What is factoring by grouping?", "Group the terms in pairs, take a common factor out of each pair, then take out the parentheses the pairs share"]]]
+  ] },
+  { n: 8, label: "Quadratics", fams: [
+    ["Words for quadratics", [["What is a quadratic equation?", "An equation whose highest power is x², written ax² + bx + c = 0"], ["What is standard form of a quadratic function?", "y = ax² + bx + c"], ["What is the graph of a quadratic function called?", "A parabola"], ["What are the roots of a quadratic equation?", "Its solutions: where the parabola crosses the x-axis"], ["What does the sign ± mean?", "Plus or minus: two answers, one with each sign"]]],
+    ["The parabola", [["What is the vertex of a parabola?", "Its turning point: the lowest or the highest point"], ["What is the axis of symmetry of a parabola?", "The line straight up and down through the vertex: x = −b ÷ (2a)"], ["In y = ax² + bx + c, a is positive: which way does the parabola open?", "Up: the vertex is the lowest point"], ["In y = ax² + bx + c, a is negative: which way does the parabola open?", "Down: the vertex is the highest point"], ["Where does y = ax² + bx + c cross the y-axis?", "At (0, c)"], ["What is vertex form of a quadratic function?", "y = a(x − h)² + k, with the vertex at (h, k)"]]],
+    ["Solving a quadratic", [["What is the zero product property?", "When two things multiply to 0, at least one of them is 0"], ["What are four ways to solve a quadratic equation?", "Factoring, taking square roots, completing the square, and the quadratic formula"], ["What is the quadratic formula?", "x = (−b ± √(b² − 4ac)) ÷ (2a)"], ["What is completing the square?", "Adding the square of half of b, so that x² + bx turns into a perfect square"]]],
+    ["The discriminant", [["What is the discriminant?", "b² − 4ac: the part under the square root in the quadratic formula"], ["The discriminant is positive: how many real solutions?", "Two"], ["The discriminant is zero: how many real solutions?", "One"], ["The discriminant is negative: how many real solutions?", "None"]]]
+  ] },
+  { n: 9, label: "Square roots in answers", fams: [
+    ["Words for roots", [["What does the sign √ mean?", "The square root: the number that times itself makes the number under the sign", "AS"], ["What is a square number?", "A whole number times itself: 5 × 5 = 25", "AS"], ["What is a rational number?", "A number you can write as a fraction of two whole numbers", "AS"], ["What is an irrational number?", "A number you cannot write as a fraction: its decimal never ends and never repeats", "AS"], ["What is a radical?", "A root sign with a number under it, like √7"], ["What is the radicand?", "The number under the root sign"], ["How many square roots does a positive number have?", "Two: one positive and one negative"], ["Is there a real square root of a negative number?", "No: no real number times itself is negative"]]],
+    ["The rules for roots", [["What is the product rule for square roots?", "√(ab) = √a × √b"], ["What is the quotient rule for square roots?", "√(a ÷ b) = √a ÷ √b"]]],
+    ["Simplest form", [["When is a square root in simplest form?", "When no square number bigger than 1 divides the number under the sign"], ["What are like radicals?", "Roots with the same number under the sign: 3√2 + 5√2 = 8√2"], ["What does it mean to rationalize a denominator?", "To rewrite a fraction so that no root is left on the bottom"], ["What is an exact answer?", "One left with its root sign, like 2√3, and not rounded to a decimal"]]]
+  ] },
+  { n: 10, label: "Growth that multiplies", fams: [
+    ["Growth and decay", [["What is exponential growth?", "Growing by the same multiplier at each step, like doubling"], ["What is exponential decay?", "Shrinking by the same multiplier at each step, like halving"]]],
+    ["The exponential function", [["What is the form of an exponential function?", "y = a × bˣ"], ["In y = a × bˣ, what does a stand for?", "The starting amount: the y when x is 0"], ["In y = a × bˣ, what does b stand for?", "The multiplier for each step of 1 in x"], ["In y = a × bˣ, b is greater than 1: is it growth or decay?", "Growth"], ["In y = a × bˣ, b is between 0 and 1: is it growth or decay?", "Decay"]]],
+    ["Rates and factors", [["What is the growth factor for a growth rate r?", "1 + r, with r written as a decimal: 5 percent growth has the factor 1.05"], ["What is the decay factor for a decay rate r?", "1 − r, with r written as a decimal: 20 percent decay has the factor 0.8"], ["What is the formula for compound interest added once a year?", "A = P(1 + r)ⁿ: P is the starting money, r the yearly rate as a decimal, n the number of years"]]]
+  ] },
+  { n: 11, label: "Sequences", fams: [
+    ["Words for sequences", [["What is a sequence?", "A list of numbers in order that follows a rule"], ["What is a term of a sequence?", "One of the numbers in the list"], ["In a sequence, what does a₁ stand for?", "The first term"], ["In a sequence, what does aₙ stand for?", "The term in place n: the nth term"], ["What is a recursive rule?", "A rule that gives each term from the term before it"], ["What is an explicit rule?", "A rule that gives any term straight from its place, n"]]],
+    ["Arithmetic sequences", [["What is an arithmetic sequence?", "A sequence where the same number is added each time, like 3, 7, 11, 15"], ["What is the common difference of a sequence?", "The number added each time in an arithmetic sequence"], ["What is the formula for the nth term of an arithmetic sequence?", "aₙ = a₁ + (n − 1)d"], ["Which kind of function goes with an arithmetic sequence?", "A linear function: the common difference is its slope"]]],
+    ["Geometric sequences", [["What is a geometric sequence?", "A sequence where each term is multiplied by the same number, like 2, 6, 18, 54"], ["What is the common ratio of a sequence?", "The number each term is multiplied by in a geometric sequence"], ["What is the formula for the nth term of a geometric sequence?", "aₙ = a₁ × rⁿ⁻¹"], ["Which kind of function goes with a geometric sequence?", "An exponential function: the common ratio is its multiplier"]]]
+  ] }
+];
+// A1CDATA_END
+const A1C_FROM={"SL":"Slope and Lines","FN":"Functions","SE":"Solving Equations","BA":"Before Algebra","AS":"Algebra Steps","NN":"Negative Numbers"};   // the earlier units' decks behind the two-letter marks in the list above
+function _a1cDecks(){ const deck={ key:A1C_DECK, mode:"flip", introCap:2, groupBy:"family", cards:[] }; let o=0;
+  A1C_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ deck.cards.push({name:c[0],def:c[1],family:f[0],stage:st.n,order:++o}); })));
+  return [deck]; }
+// The class's twins for the same-cards table: [[the earlier unit's deck, front], [the class's deck, the same front]].
+function a1cTwins(){ const out=[]; A1C_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) out.push([[A1C_FROM[c[2]],c[0]],[A1C_DECK,c[0]]]); }))); return out; }
+function a1cRecord(){ return { id:A1C_ID, starter:A1C_ID, starterVer:1,
+  title:"Algebra 1", emoji:"\u{1F9EE}", nbInsert:false, family:"numbers", familyOrder:10,   // drills; the notebook's Algebra 1 page prints problems from the stages this class has reached
+  course:{ key:"algebra1", name:"Algebra 1", subject:"math", usual:["9"], after:["algebra_ready"], stage:1,   // the 🎓 class picker's row; "usually after" is a note and never blocks
+    what:"lines, functions, equations, polynomials, factoring, quadratics, growth, sequences",
+    needs:["math/algebra/equation","math/algebra/twoStep","math/ratio/negOps","math/ratio/rate","math/algebra/grid"] },   // what the short catch-up check asks before this class (steps of the placement checks, by their keys)
+  desc:"A first year of high school algebra, as practice that goes beside your own book or class. The drill cards hold only what is learned by heart: the words, the rules and the formulas, such as the slope formula, the quadratic formula and what a function is. Two new cards at a time; the teen says the answer, then flips to check. The problems are in the notebook: the weekly Algebra 1 page has new problems each week from the parts of the class reached so far, with room for the work, and the answers are on the parent guide. Eleven parts in the order most books teach them: a catch-up on like terms and multiplying out, lines and slope, functions, equations and inequalities, two equations at once, polynomials, factoring, quadratics, square roots in answers, growth that multiplies, and sequences. Cards a child already learned in the 5th to 8th grade algebra units count here too.",
+  stages:A1C_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_a1cDecks() }; }
+STARTER_UNITS[A1C_ID]=a1cRecord;
+// What every high school class tells the shared lists (the next line is the same in every class block; the first one to run
+// makes the list): its unit (no grade starts it, and its check is the class list's own), its own deck (a learning card flips
+// to its answer in the drill) and its twins (the same-cards table). Four lines elsewhere read this, marked 🎓 HSCLASS, so a
+// class written later changes none of them.
+var HS_CLASS_REG=(typeof HS_CLASS_REG==="object"&&HS_CLASS_REG)||{ids:[],decks:{},twins:[]};
+HS_CLASS_REG.ids.push(A1C_ID); HS_CLASS_REG.decks[A1C_DECK]=1; a1cTwins().forEach(function(row){ HS_CLASS_REG.twins.push(row); });
+if(typeof STARTER_HOWTO!=="undefined")
+  STARTER_HOWTO[A1C_DECK]={main:"These are the facts, words and formulas of the class, to know by heart. Read the card out loud; they say the answer, then flip to check. A formula should come out whole, every sign in place. The problems that use them are on the notebook\u2019s Algebra 1 page.",kid:"Say it by heart, then flip to check!"};
+// ALGEBRA1_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -76936,6 +77057,7 @@ const SAME_CARDS=[
   [["Algebra Steps","Solve 2x + 3x = 35"],["Solving Equations","Solve 2x + 3x = 35"]],[["Algebra Steps","Solve 3(x + 2) = 21"],["Solving Equations","Solve 3(x + 2) = 21"]],
   [["Algebra Steps","How do you check a solution?"],["Solving Equations","How do you check a solution?"]]
 ];
+if(typeof HS_CLASS_REG==="object"&&HS_CLASS_REG) HS_CLASS_REG.twins.forEach(function(row){ SAME_CARDS.push(row); });   // 🎓 HSCLASS: the cards of a high school class that an earlier unit already teaches, word for word (each class block lists its own)
 function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
 const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
 // What the child holds, by deck + name: "on" (on the ladder), "learn" (still learning), "parked", "bank" (waiting in their word bank).
@@ -82746,6 +82868,7 @@ const SVM_NOSTART={   // ready-made units WITH STAGES that no grade starts by it
   "language arts":"the older grammar cards, started by Mom",
   "nc envirothon":"a team competition, started by its teacher"
 };
+if(typeof HS_CLASS_REG==="object"&&HS_CLASS_REG) HS_CLASS_REG.ids.forEach(function(id){ SVM_NOSTART[String(id).replace(/_path$/,"").replace(/_/g," ")]="a high school class: Mom ticks it on the \u{1F393} class list, in any year"; });   // 🎓 HSCLASS: no grade starts a class
 function svmPlain(id){ return String(id||"").replace(/_path$/,"").replace(/_/g," "); }
 function svmRowKeyOfFamily(fam){ const r=SVM_ROWS.find(function(x){ return x[3].indexOf(fam)>=0; }); return r?r[0]:null; }
 // The subject row a unit belongs to: a unit record, or just a ready-made unit's id → row key, else null.
@@ -85030,6 +85153,7 @@ const PLC_NOCHECK={
   "cats house and wild":"an interest unit",
   "rocks gems minerals":"an interest unit"
 };
+if(typeof HS_CLASS_REG==="object"&&HS_CLASS_REG) HS_CLASS_REG.ids.forEach(function(id){ PLC_NOCHECK[String(id).replace(/_path$/,"").replace(/_/g," ")]="a high school class: its short catch-up check is on the \u{1F393} class list"; });   // 🎓 HSCLASS: a class's check is the class list's own
 // The two notebook-only paths a check can place (no unit, no cards). Each path is read and set through its OWN functions, found
 // by name when needed (the paths' tests allow their names in their own blocks only, the way a unit goes by its plain name here).
 const PLC_PATHS={ writing:{name:"Writing path",max:16,pre:["nb","Wr","Path"]}, cursive:{name:"Cursive path",max:13,pre:["nb","Cursive"]} };
@@ -85552,13 +85676,13 @@ if(typeof PLC_CHECKS!=="undefined"){
 //  • one row in HSC_LIST, naming each of its units by the unit's title (without the word Path) with a stage. A row whose unit
 //    is not in this tree yet is not offered. No unit id is written here: many unit tests allow their id nowhere else.
 // The rows below are the classes that can run today from units that already exist; each is replaced by its full class when that
-// one is written.
+// one is written. Algebra 1 is written (its own unit, block ALGEBRA1): its stand-in row "Algebra 1, the first half" is gone, and
+// Geometry's "usually after" note names the class.
 const HSC_GRADES={ "9":"9th grade", "10":"10th grade", "11":"11th grade", "12":"12th grade" };
 const HSC_SUBJECTS=[["math","\u{1F522}","Math"],["english","\u{1F4D6}","English"],["science","\u{1F52C}","Science"],["social","\u{1F30D}","History and government"],["life","\u{1F4B5}","Life skills"],["arts","\u{1F3A8}","Arts"]];
 const HSC_LIST=[
   {key:"algebra_ready",name:"Getting ready for algebra",subject:"math",usual:[],after:[],what:"square roots, two-step equations, inequalities, exponent rules",parts:[["Before Algebra",11]]},
-  {key:"algebra1_a",name:"Algebra 1, the first half",subject:"math",usual:["9"],after:["algebra_ready"],what:"slope, lines, functions, two equations at once",parts:[["Lines and Functions",1]]},
-  {key:"geometry_start",name:"Geometry, the first steps",subject:"math",usual:["10"],after:["algebra1_a"],what:"circles, angle pairs, similar shapes, the Pythagorean theorem, volume",parts:[["Shapes",11]]},
+  {key:"geometry_start",name:"Geometry, the first steps",subject:"math",usual:["10"],after:["algebra1"],what:"circles, angle pairs, similar shapes, the Pythagorean theorem, volume",parts:[["Shapes",11]]},
   {key:"vocabulary",name:"Vocabulary",subject:"english",usual:["9","10"],after:[],what:"study words that turn up in high school reading",parts:[["First Vocabulary",33]]},
   {key:"civics_econ",name:"Civics and economics",subject:"social",usual:["9"],after:[],what:"how our government works and how an economy works",parts:[["Civics & Economics",1]]},
   {key:"world_history",name:"World history",subject:"social",usual:["10"],after:[],what:"the story of the world in time order, first cities to today",parts:[["World History",1]]},
@@ -115816,7 +115940,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Slope and Lines"||cat==="Functions"||cat==="Solving Equations")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Algebra Steps"&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too · 🧩 ALGSTEPS: an Algebra Steps card's too · 📈 LINEFUNC: a Slope and Lines, Functions or Solving Equations card's too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Slope and Lines"||cat==="Functions"||cat==="Solving Equations")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Algebra Steps"&&_catMode==="flip"&&!!_vocabDef)||((typeof HS_CLASS_REG==="object"&&HS_CLASS_REG&&HS_CLASS_REG.decks[cat]===1)&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too · 🧩 ALGSTEPS: an Algebra Steps card's too · 📈 LINEFUNC: a Slope and Lines, Functions or Solving Equations card's too · 🎓 HSCLASS: a card of a high school class's own deck too (Algebra 1 first)
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

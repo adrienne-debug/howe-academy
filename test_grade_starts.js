@@ -60,6 +60,7 @@ const code = blk.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   console.log("\n2. every unit has its grade starts");
   { const w = boot(HTML), GR = ["PreK", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], none = [], bad = [];
     Object.keys(w.STARTER_UNITS).forEach((id) => { let u; try { u = w.STARTER_UNITS[id](); } catch (e) { return; } if (!u || u._shell || !w._ustStagesWithCards(u).length) return;
+      if (u.course && !u.gradeStart) return;   // 🧮 ALGEBRA1 2026-12-29: a high school class is ticked on the class list, never started by a grade
       const gs = u.gradeStart; if (!gs || !Object.keys(gs).length) { none.push(id); return; }
       Object.keys(gs).forEach((g) => { const a = gs[g]; if (GR.indexOf(g) < 0 || !a || !(w._ustCards(u, a.stage).length > 0) || typeof a.what !== "string" || !a.what || (a.later !== undefined && a.later !== true)) bad.push(id + ":" + g); }); });
     ok(J(none) === J(["all_about_spelling"]), "every ready-made unit with stages carries gradeStart; only All About Spelling (it needs the book) has none", none);
