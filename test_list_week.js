@@ -57,7 +57,8 @@ console.log("1 · the change is where it should be");
 ok("every LISTWK hunk is in index.html exactly once ("+HUNKS.length+")",HUNKS.every(h=>count(SRC,h[1])===1));
 const BASE=strip(SRC);
 { const BNB=BASE.replace(/\/\/ 📅 BWBACK_START[\s\S]*?\/\/ 📅 BWBACK_END/,"");   // slice 4's block (BWBACK) asks schoolWk() too — guarded by typeof lwGap
-  ok("stripped: no LISTWK, no listWk / schoolWk left (outside slice 4's BWBACK block), the file shorter",BNB.indexOf("LISTWK")<0&&BNB.indexOf("listWk(")<0&&BNB.indexOf("schoolWk(")<0&&BASE.length<SRC.length); }
+  const CODE=BNB.replace(/^[ \t]*\/\/[^\n]*$/gm,"");   // a line that is only a comment may name LISTWK (the kids' laundry break fix's does, since Dec 27 2026): it runs nothing
+  ok("stripped: no LISTWK, no listWk / schoolWk left (outside slice 4's BWBACK block and comment lines), the file shorter",CODE.indexOf("LISTWK")<0&&CODE.indexOf("listWk(")<0&&CODE.indexOf("schoolWk(")<0&&BASE.length<SRC.length); }
 ok("activeWk() — the list code's week — asks listWk(); listWk(w) is w unless the board's week is not this week",
   count(SRC,"function activeWk(){ const w=weekData.week||WK; return (typeof listWk===\"function\")?listWk(w):w; }")===1&&count(SRC,"function listWk(w){ if(w===undefined) w=schoolWk(); const g=lwGap(); return g||w; }")===1&&count(SRC,"function schoolWk(){ return weekData.week||WK; }")===1);
 ok("ONE question: lwGap() asks boardWeekIsThisWeek() and nothing else decides",/function lwGap\(\)\{\n  try\{\n    if\(typeof boardWeekIsThisWeek!=="function"\|\|boardWeekIsThisWeek\(\)\) return null;/.test(SRC));
