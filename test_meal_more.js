@@ -53,5 +53,9 @@ console.log("6. when it starts");
   { const w = open(); w.c.mplDo("from", ""); w.c.mplDo("make"); await wait(); ok("Today still works, and every planned night stays", w.T.S.P.nights[0].iso === t0 && w.T.S.P.nights.every(n => n.st !== "meal")); }
   { const w = open(["b"]); w.c.mplDo("make"); await wait(); ok("with breakfast too, it starts today: those weeks have none yet", w.T.S.P.nights[0].iso === t0 && Object.values(w.T.S.P.m.b).some(x => x.id)); }
   { const w = await plan({}, []); ok("nothing planned: it starts today and never asks", w.T.S.P.nights[0].iso === t0); w.c.mplDo("again"); ok("…no such question", !/Start when/.test(w.T.html())); } }
+console.log("7. plain sentences (seen in the live app, 2026-12-28)");
+{ const M = {}; for (let i = 0; i < 40; i++) M["r" + i] = { name: "Dinner " + String.fromCharCode(65 + i % 26) + (i > 25 ? "x" : ""), ing: "1 lb " + ["ground beef", "chicken", "pork chops", "black beans"][i % 4], steps: "x", ratings: i < 12 ? { kid_a: "love" } : {} };
+  const w = await plan({ meals: M }, [], { weeks: 6, fresh: "own" }), h = w.T.html(), n = new Set(w.T.S.P.nights.map(x => x.id)).size; ok("plenty of her own, some twice: it says favorites come back, not that she only has " + n, n < 38 && h.includes("Some favorites come back, so it’s " + n + " different dinners over 42 nights") && !/repeat to fill/.test(h), [n, (h.match(/nothing new.{0,140}/) || [])[0]]); }
+{ const p = {}; for (let i = 0; i < 14; i++) p[new Date(Date.UTC(2027, 0, 4 + i)).toISOString().slice(0, 10)] = { mid: "a" }; const w = await plan({ plan: p }, ["b"]); ok("every dinner already planned: it says that, never 0 dinners", /Your dinners are already planned\. Nothing is saved yet/.test(w.T.html()) && !/>0 dinners/.test(w.T.html())); }
 console.log("\n" + P_ + " passed, " + F_ + " failed"); process.exit(F_ ? 1 : 0);
 })();
