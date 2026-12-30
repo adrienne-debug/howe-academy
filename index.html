@@ -53732,7 +53732,7 @@ function utsItemUnit(it){
   if(tr.mode==="seq"){ const l=famList(tr.list).find(x=>x&&x.u&&x.u.id&&us[x.u.id]); if(l) return us[l.u.id]; }
   return null;
 }
-function utsFamilyHTML(isMom){
+function utsFamilyHTML(isMom,noShared){   // UNITLOOK: noShared = without the by-kid list under it (Everyone shows each child's stage on every unit)
   const defs=(typeof famDefs==="function")?famDefs():{}; const ids=Object.keys(defs).filter(id=>defs[id]); const today=utsToday();
   const card=(inner,extra)=>'<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px'+(extra||"")+'">'+inner+'</div>';
   let h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">';
@@ -53752,7 +53752,7 @@ function utsFamilyHTML(isMom){
       inner+='<div data-uts-item="'+utsEsc(it.key)+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #f3f1ee;font-size:12px"><span style="font-weight:700;color:#1f2937">'+(u?(u.emoji||"\u{1F4D8}")+' ':'')+utsEsc(it.name||"")+'</span><span style="color:#5b21b6;font-weight:700">'+utsEsc(st)+'</span>'+(u?'<span onclick="openUnit(\''+utsJ(u.id)+'\')" style="margin-left:auto;font-size:11px;color:#5b21b6;font-weight:800;cursor:pointer;text-decoration:underline">'+utsEsc(u.title||u.id)+' \u2192</span>':'')+'</div>'; });
     h+=card(inner); });
   // the shared units' progress across the kids
-  const shared=utsUnits().filter(u=>utsPointers(u.id).some(p=>p.kind==="fam")||utsRoster().filter(k=>(u.enrolled||{})[k]).length>=2);
+  const shared=noShared?[]:utsUnits().filter(u=>utsPointers(u.id).some(p=>p.kind==="fam")||utsRoster().filter(k=>(u.enrolled||{})[k]).length>=2);
   if(shared.length){
     h+='<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 6px">Shared units \u00B7 by kid</div>';
     shared.forEach(u=>{ let inner='<div onclick="openUnit(\''+utsJ(u.id)+'\')" style="font-size:13px;font-weight:800;color:#1f2937;cursor:pointer">'+(u.emoji||"\u{1F4D8}")+' '+utsEsc(u.title||u.id)+'</div>';
@@ -53769,7 +53769,8 @@ function utsFamilyHTML(isMom){
 //     open a unit with every kid, as before; "Show all kids" on the page goes back to that view of the same unit.
 //   · Picking a kid on 📓 Notebooks picks that kid's tab on 📚 Units, and the other way round (📚 All units leaves Notebooks alone).
 //   Display + navigation only: no Firebase writes. No kid's name in code.
-function nukFocus(){ try{ const r=utsRoster(); return (typeof utsTab==="string"&&r.indexOf(utsTab)>=0)?utsTab:null; }catch(e){ return null; } }
+function nukFocus(){ if(typeof ulkFocus==="function"){ const f=ulkFocus(); if(f!==undefined) return f; }   // UNITLOOK: the child picked on the unit's own page
+  try{ const r=utsRoster(); return (typeof utsTab==="string"&&r.indexOf(utsTab)>=0)?utsTab:null; }catch(e){ return null; } }
 function nukShows(k){ const f=nukFocus(); return !f||k===f; }
 function nukRoster(all){ const f=nukFocus(); return f?(all||[]).filter(k=>k===f):(all||[]); }
 function nukBarHtml(esc){
@@ -72422,7 +72423,7 @@ function starterUnitAdd(id){
   const _lz=(typeof STARTER_LAZY!=="undefined")&&STARTER_LAZY[id];   // 🇺🇸 USPATH: this unit's cards are in a lazy file — fetch it first, then Add
   if(_lz&&typeof haLazyReady==="function"&&!haLazyReady(_lz)){ if(typeof starterLazyWait==="function") starterLazyWait(id,_lz); return; }
   const u=mk(); if(!u||u._shell) return; u.addedTs=Date.now();
-  const done=()=>{ unitStudies[id]=u; if(typeof envHydrateAll==="function") envHydrateAll(); const el=document.getElementById("content"); if(el) renderUnits(el); };   // 🌿 ENVUNIT
+  const done=()=>{ unitStudies[id]=u; if(typeof envHydrateAll==="function") envHydrateAll(); const el=document.getElementById("content"); if(el) renderUnits(el); if(typeof ulkAdded==="function") ulkAdded(id); };   // 🌿 ENVUNIT · UNITLOOK: ＋ Add goes on to that child's start
   if(db&&!_dryRun()){
     // Only ever creates the node — if this family already has it (another device), leave theirs alone.
     db.ref("unitStudies/"+id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ if(r&&r.committed) done(); }).catch(()=>{});
@@ -77598,6 +77599,7 @@ function renderUnits(el){
   const _fr=(typeof mpSchoolFrame==="function")?mpSchoolFrame("units"):'';   // SCHOOLTAB: Mom's Day ▸ School ▸ Units — her banner + menu on top of every Units page, else ''
   if(unitOpenId && unitStudies[unitOpenId]){ con.innerHTML=_fr+renderUnitDetail(unitStudies[unitOpenId]); return; }
   if(typeof ubOpenHTML==="function"){ const _ub=ubOpenHTML(); if(_ub){ con.innerHTML=_fr+_ub; return; } }   // UNITBUILD: ✚ Build a unit while the Builder is open
+  if(typeof ulkPageHTML==="function"){ con.innerHTML=_fr+ulkPageHTML(); return; }   // UNITLOOK: one child at a time (without it, the page below)
   if(typeof utsPageHTML==="function"){ con.innerHTML=_fr+utsPageHTML(); return; }   // UNITSTAB: 📚 All units · 🧒 one tab per kid · 🏡 Family
   const units=Object.keys(unitStudies||{}).map(k=>unitStudies[k]).filter(u=>u&&u.id);
   let h='<div style="max-width:560px;margin:0 auto;padding:20px 18px;font-family:\'DM Sans\',sans-serif">';
@@ -78362,10 +78364,323 @@ function ufamStarterHead(ids,i){
   return _ufamHead(s.label,ids.filter(function(x){ return ufamSection(null,x).id===s.id; }).length,true);
 }
 // UNITFAM_END
+// UNITLOOK_START — 📚 Units, one child at a time (Adrienne 2026-12-28: "I also am still bothered by how units have all children
+// jumbled together and it doesn't make clear what is theirs and what is the other kids in the family … make that really clean and
+// appealing"; "when there's a ton of information, it's really, really, really, really long and overwhelming"). A new way to DRAW the
+// Units page and a unit's page, over the same data and the same buttons:
+//   · The page opens on ONE child: only that child's units, one short row each in the child's color (stage, how far along, "with Sam"
+//     when two share it). What needs Mom sits on top. A tap opens the row: move up, the two switches, the card counts.
+//   · ＋ Add a unit: every unit the child is not on (the family's own list and the ready-made ones) behind one button, with a search
+//     box, the subjects folded, and the ones the set-up already gives that grade on top, their usual starting stage picked.
+//   · Everyone (the last name on the row): the family time, and every unit by subject with each child's stage. Only when Mom asks.
+//   · Inside a unit: one child, their stage on top, everything else in folds that say what they hold. Everyone is a tap away.
+// Nothing here writes: every tap goes through the function that did it before (unitStageMoveUp, saToggle, unitToggleNbInsert,
+// unitEnroll, unitStageFormOpen, starterUnitAdd …). Without this block the page draws as it did (each hook is one guarded line).
+// The picks and the open folds live in this page's memory; only the last child picked is kept on the device. No child's name here.
+// More: NOTES_app_blocks.md § UNITLOOK.
+let ulkSeen=false, ulkRow=null, ulkAdd=null, ulkFolds={}, ulkUnitKid=null, ulkUnitId=null, ulkPend=null, ulkY=0;
+const ULK_LS="ha_units_kid";
+function ulkIsKid(k){ return utsRoster().indexOf(k)>=0; }
+function ulkName(u){ return String((u&&(u.title||u.id))||"").replace(/ Path$/,""); }
+function ulkNb(u){ return !!(u&&u.nbInsert!==false); }
+function ulkList(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
+function ulkTint(hex,a){ const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||"")); if(!m) return "rgba(43,122,120,"+a+")"; const n=parseInt(m[1],16); return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+a+")"; }
+function ulkVars(k){ const c=k?utsColor(k):"#2B7A78"; return "--uc:"+c+";--ut:"+ulkTint(c,.09)+";--ub:"+ulkTint(c,.28); }
+// The child the page opens on: a child's own device → that child; else the last one picked here; else the one Notebooks is on.
+function ulkFirst(){
+  const R=utsRoster(); if(!R.length) return "all";
+  try{ if(!utsMom()&&typeof kcKid!=="undefined"&&ulkIsKid(kcKid)) return kcKid; }catch(e){}
+  try{ const s=HA_LS.getItem(ULK_LS); if(ulkIsKid(s)) return s; }catch(e){}
+  try{ if(ulkIsKid(nbSelectedKid)) return nbSelectedKid; }catch(e){}
+  return R[0];
+}
+function ulkRe(){ const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
+// A new view starts under the pinned bars, never halfway down the page the last one left behind.
+function ulkTop(){ try{ const e=document.getElementById("ulk-top"); if(!e) return; const y=Math.max(0,Math.round(e.getBoundingClientRect().top+(window.pageYOffset||0)-((typeof ssStackH==="function")?ssStackH():0)-8)); if((window.pageYOffset||0)>y) window.scrollTo(0,y); }catch(e){} }
+function ulkSet(k){
+  ulkSeen=true; ulkRow=null; ulkPend=null; if(ulkAdd) ulkAdd.kid=ulkIsKid(k)?k:ulkAdd.kid;
+  try{ if(ulkIsKid(k)&&utsMom()) HA_LS.setItem(ULK_LS,k); }catch(e){}
+  utsSet(k); ulkTop();
+}
+function ulkOpenRow(id){ ulkRow=ulkRow===id?null:id; ulkRe(); }
+// Which child a unit's page is on: the open form's child, else the one picked on the page, else the page's child.
+// undefined = not this block's to say · null = everyone.
+function ulkFocus(){
+  const id=(typeof unitOpenId!=="undefined")?unitOpenId:null; if(!id) return undefined;
+  try{ if(typeof unitStageForm!=="undefined"&&unitStageForm&&unitStageForm.unitId===id) return ulkIsKid(unitStageForm.kid)?unitStageForm.kid:null; }catch(e){}
+  if(ulkUnitId!==id){ ulkUnitId=id; ulkUnitKid=null; }
+  if(ulkUnitKid==="all") return null;
+  if(ulkUnitKid&&ulkIsKid(ulkUnitKid)) return ulkUnitKid;
+  if(ulkIsKid(utsTab)) return utsTab;
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||{}, on=utsRoster().filter(k=>(u.enrolled||{})[k]), f=ulkFirst();
+  return on.length?(on.indexOf(f)>=0?f:on[0]):null;
+}
+function ulkUnit(id,kid){ if(!unitOpenId) try{ ulkY=window.pageYOffset||0; }catch(e){} ulkUnitId=id; ulkUnitKid=kid||null; openUnit(id); ulkTop(); }
+function ulkUnitPick(k){ ulkUnitKid=k; if(ulkIsKid(k)&&ulkIsKid(utsTab)){ utsTab=k; if(typeof nukFromUnits==="function") nukFromUnits(k); } ulkRe(); }
+function ulkBack(){ const y=ulkY; ulkUnitId=ulkUnitKid=null; closeUnit(); try{ window.scrollTo(0,y); }catch(e){} }
+// ➡ from a row. A unit tied to a book asks "Which book?" on its own page, so that page opens for it.
+function ulkMoveUp(id,kid){ unitStageMoveUp(id,kid); try{ if(typeof unitMoveForm!=="undefined"&&unitMoveForm&&unitMoveForm.unitId===id&&unitOpenId!==id) ulkUnit(id,kid); }catch(e){} }
+// ── how far along a child is: {n, t, learn, stage, label, last, ready, next, done} — null when there is nothing to count ──
+function ulkProg(u,kid){
+  const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
+  if(ss&&ss.total>0){ const sd=(u.stages||[]).find(s=>s&&s.n===ss.stage)||{}; return {n:ss.on,t:ss.need||ss.total,learn:ss.learn||0,stage:ss.stage,label:sd.label||"",ready:!!ss.ready,next:ss.next||null,done:!!(ss.ready&&!ss.next)}; }
+  const r=utsRungs(kid,u), off=(typeof udpOff==="function")?udpOff(u,kid):new Set(), t=utsDecks(u).filter(d=>!off.has(d.key)).reduce((s,d)=>s+utsCards(d).length,0), n=r.few+r.weekly+r.biweekly+r.monthly+r.kept;
+  if(!t) return null;
+  return {n:Math.min(n,t),t:t,learn:r.learning,stage:ss?ss.stage:null,label:"",ready:false,next:null,done:n>=t};
+}
+function ulkMine(kid){ const L=(typeof ufamOrder==="function")?ufamOrder(utsUnits()):utsUnits(); return L.filter(u=>(u.enrolled||{})[kid]); }
+// "with Theo", "with Nora, Theo", "with everyone": the few words that say a unit is shared.
+function ulkWithTxt(u,kid){ const w=ulkWith(u,kid), n=utsRoster().length-1; return !w.length?"":w.length===n&&n>1?"with everyone":"with "+w.join(", "); }
+function ulkWith(u,kid){ return utsRoster().filter(k=>k!==kid&&(u.enrolled||{})[k]).map(utsCap); }
+function ulkGroups(units){ return (typeof ufamGroups==="function")?ufamGroups(units):[{id:"all",label:"Units",units:units}]; }
+// ── pieces ──
+const ULK_CSS=`<style>
+.ulk{max-width:980px;margin:0 auto;padding:16px 14px 90px;font-family:'DM Sans',sans-serif;color:#1f2937;box-sizing:border-box}
+.ulk *{box-sizing:border-box}.ulk select{min-width:0;width:100%}.ulk button{font-family:'DM Sans',sans-serif;cursor:pointer}
+.ulk-one{max-width:680px}
+.ulk-pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.ulk-pick button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:24px;border:1.5px solid #e5dccf;background:#fff;color:#1f2937;font-size:14px;font-weight:800;white-space:nowrap}
+@media(max-width:430px){.ulk-pick{gap:5px}.ulk-pick button{gap:5px;padding:0 9px;font-size:13px}}
+.ulk-pick button i{width:9px;height:9px;border-radius:50%;background:var(--uc)}
+.ulk-pick button.on{background:var(--uc);border-color:var(--uc);color:#fff}.ulk-pick button.on i{background:#fff}
+.ulk-band{display:flex;align-items:center;gap:12px;background:var(--ut);border:1.5px solid var(--ub);border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.ulk-av{flex:0 0 44px;height:44px;border-radius:50%;background:var(--uc);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:21px;font-weight:700}
+.ulk-h{font-family:'Fraunces',serif;font-size:21px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.ulk-s{font-size:12.5px;color:#57534e;line-height:1.35;margin-top:2px}
+.ulk-btn{min-height:40px;padding:0 15px;border-radius:12px;border:1.5px solid var(--uc);background:#fff;color:var(--uc);font-size:13px;font-weight:800;line-height:1.2}
+.ulk-btn.go{background:var(--uc);color:#fff}.ulk-btn.ok{background:#15803d;border-color:#15803d;color:#fff}.ulk-btn.q{border-color:var(--border);color:#374151}
+.ulk-cols{display:block}@media(min-width:820px){.ulk-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}}
+.ulk-card{background:#fff;border:1px solid #e8e4de;border-radius:18px;margin-bottom:14px;overflow:hidden}
+.ulk-ch{font-size:11.5px;font-weight:800;color:#6b6358;padding:9px 14px 5px;letter-spacing:.2px}
+.ulk-r{border-top:1px solid #f1ede6}.ulk-ch+.ulk-r{border-top:none}
+.ulk-m{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:5px 12px 5px 14px;border:none;background:none;text-align:left;color:inherit}
+.ulk-e{flex:0 0 26px;font-size:20px;text-align:center}
+.ulk-t{flex:1;min-width:0}.ulk-t b{display:block;font-size:14px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.ulk-t span{display:block;font-size:12px;color:#6b6358;line-height:1.3;margin-top:1px}
+.ulk-t span.ulk-l{display:flex}.ulk-l>u{text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ulk-w{font-style:normal;white-space:nowrap;flex:0 0 auto}.on>.ulk-m .ulk-t span.ulk-l{flex-wrap:wrap}.on>.ulk-m .ulk-l>u{white-space:normal;flex:1 1 100%}.ulk-w s{text-decoration:none}.on>.ulk-m .ulk-w s{display:none}
+.ulk-p{flex:0 0 66px;text-align:right;font-size:11.5px;font-weight:700;color:#57534e}
+.ulk-p div{height:6px;border-radius:4px;background:#ece8e1;overflow:hidden;margin-bottom:3px}.ulk-p div i{display:block;height:100%;border-radius:4px;background:var(--uc)}
+.ulk-c{flex:0 0 12px;color:#a8a29e;font-size:16px;font-weight:700;transition:transform .15s}.on>.ulk-m .ulk-c,details[open]>summary .ulk-c{transform:rotate(90deg)}
+.ulk-r.on{background:var(--ut)}
+.ulk-x{padding:2px 14px 14px;font-size:12.5px;line-height:1.45;color:#374151}
+.ulk-bs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ulk-sw{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin-top:6px;padding:4px 0;border:none;background:none;text-align:left;color:#1f2937;font-size:13px;font-weight:700;line-height:1.3}
+.ulk-sw span{flex:1}.ulk-sw small{display:block;font-size:11.5px;font-weight:500;color:#6b6358}
+.ulk-sw i{flex:0 0 42px;height:25px;border-radius:14px;background:#cfc9bf;position:relative}.ulk-sw i:after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff}
+.ulk-sw.on i{background:#15803d}.ulk-sw.on i:after{left:20px}
+.ulk-g{display:inline-block;padding:3px 9px;border-radius:9px;background:#e7f6ec;color:#15803d;font-size:11.5px;font-weight:800;white-space:nowrap}
+.ulk-need{border-color:#fcd34d;background:#fffdf5}.ulk-need .ulk-ch{color:#92400e}
+.ulk details>summary{list-style:none;cursor:pointer}.ulk details>summary::-webkit-details-marker{display:none}
+.ulk-f>summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 14px;font-size:14px;font-weight:700}
+.ulk-f>summary em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:#6b6358;text-align:right}
+.ulk-f>summary>.ulk-e{font-size:18px}
+.ulk-fb{border-top:1px solid #f1ede6;padding:4px 14px 12px}.ulk-fb.bare{padding:0}
+.ulk-fb>div{border:none!important;border-radius:0!important;margin:0!important;padding-left:0!important;padding-right:0!important;background:none!important}
+.ulk-fb.bare>div.ulk-r+div.ulk-r{border-top:1px solid #f1ede6!important}
+.ulk-k{display:inline-block;margin:3px 5px 0 0;padding:2px 8px;border-radius:9px;background:var(--ut);color:var(--uc);font-size:11.5px;font-weight:700}
+.ulk-q{width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border);border-radius:13px;background:#fff;font-size:16px;font-family:'DM Sans',sans-serif;margin-bottom:12px}
+.ulk-st{display:flex;gap:9px;padding:5px 0;font-size:13px;line-height:1.35}.ulk-st b{flex:0 0 24px;height:24px;border-radius:50%;background:#f1ede6;color:#6b6358;font-size:11.5px;display:flex;align-items:center;justify-content:center}
+.ulk-st.on{font-weight:800}.ulk-st.on b{background:var(--uc);color:#fff}
+.ulk-big{height:10px;border-radius:6px;background:#ece8e1;overflow:hidden;margin:9px 0 6px}.ulk-big i{display:block;height:100%;border-radius:6px;background:var(--uc)}
+.ulk-fb div[style*="width:72px"]>div:first-child{margin:0 auto}
+.ulk-lk{border:none;background:none;padding:0;color:var(--uc);font-size:14px;font-weight:800;min-height:44px}
+.ulk-fs{background:#fff;border:1.5px solid var(--border);border-radius:16px;margin-bottom:12px;overflow:hidden}.ulk-fs>.ulk-f{border:none;border-radius:0;margin:0}.ulk-fs>.ulk-f+.ulk-f{border-top:1px solid #f1ede6}
+@media(max-width:600px){body:has(.ulk) #admin-btn{position:absolute;top:calc(var(--hdr-h,64px) + var(--nav-h,36px) + 14px);bottom:auto;z-index:1}}
+</style>`;
+function ulkPickHTML(cur,fn,all,only){
+  const b=(k,lbl)=>'<button class="'+(cur===k?'on':'')+'" aria-pressed="'+(cur===k)+'" onclick="'+fn+'(\''+utsJ(k)+'\')" style="'+ulkVars(k==="all"?null:k)+'">'+(k==="all"?'':'<i></i>')+utsEsc(lbl)+'</button>';
+  return '<div class="ulk-pick" data-ulk-pick="1">'+(only||utsRoster()).map(k=>b(k,utsCap(k))).join("")+(all?b("all",utsRoster().length>1?"Everyone":"All units"):"")+'</div>';
+}
+function ulkSw(on,txt,small,fn){ return '<button class="ulk-sw'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'" onclick="'+fn+'"><span>'+txt+(small?'<small>'+small+'</small>':'')+'</span><i></i></button>'; }
+function ulkBarHTML(p){ return '<div><i style="width:'+Math.round(100*p.n/Math.max(1,p.t))+'%"></i></div>'+p.n+' of '+p.t; }
+function ulkFoldTog(k,el){ if(ulkAdd&&ulkAdd.q&&k.indexOf("add:")===0) return; ulkFolds[k]=!!el.open; }   // the search opens folds by itself; those are not hers
+function ulkFold(key,emoji,title,state,body,open,bare){
+  if(!body) return "";
+  const o=Object.prototype.hasOwnProperty.call(ulkFolds,key)?ulkFolds[key]:!!open;
+  return '<details class="ulk-card ulk-f" data-ulk-fold="'+utsEsc(key)+'"'+(o?' open':'')+' ontoggle="ulkFoldTog(\''+utsJ(key)+'\',this)"><summary><span class="ulk-e">'+emoji+'</span><span>'+title+'</span><em>'+(state||"")+'</em><span class="ulk-c">›</span></summary><div class="ulk-fb'+(bare?' bare':'')+'">'+body+'</div></details>';
+}
+// The notebook switch belongs to the whole unit, so it says who else it changes.
+function ulkNbSwitch(u,kid){
+  const own=(typeof unblOwn==="function")&&unblOwn(u), w=ulkWith(u,kid);
+  return ulkSw(ulkNb(u),own?'Add this unit’s extra page to the notebook':'Pages in the notebook',(own?'The notebook already has pages for these cards. ':'')+(w.length?'Also changes '+utsEsc(ulkList(w))+'’s notebook'+(w.length>1?'s':'')+'.':''),"unitToggleNbInsert('"+utsJ(u.id)+"')");
+}
+function ulkAutoSwitch(u,kid){ if(typeof saRowHtml!=="function"||!saRowHtml(u,kid,true)) return ""; return ulkSw(saOn(u,kid),'Next stage starts by itself',saOn(u,kid)?'':'It waits for your tap.',"saToggle('"+utsJ(u.id)+"','"+utsJ(kid)+"')"); }
+function ulkMoveBtn(u,kid,p){ if(!p||!p.next||typeof unitStageMoveUp!=="function") return ""; return '<button class="ulk-btn '+(p.ready?'ok':'q')+'" onclick="ulkMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')">'+(p.ready?'Start stage '+p.next.n:'Move up early')+'</button>'; }
+function ulkLine(p){ return !p?'':p.done?'All '+p.t+' learned.':p.n+' of '+p.t+' learned'+(p.learn?', '+p.learn+' being learned now':'')+'.'; }
+function ulkFs(h){ return h?'<div class="ulk-fs">'+h+'</div>':''; }   // folds that belong together, one card
+// ── one child's unit, one row ──
+function ulkRowHTML(u,kid,isMom){
+  const p=ulkProg(u,kid), w=ulkWith(u,kid), on=ulkRow===u.id, sch=utsSchedState(u), id=utsJ(u.id), cw=utsClaimsWaiting(kid,u);
+  const sub=[]; if(p&&p.stage) sub.push('Stage '+p.stage+(p.label?': '+utsEsc(p.label):'')); if(sch&&!/^(not on|no days)/.test(sch)) sub.push(utsEsc(sch)); 
+  let h='<div class="ulk-r'+(on?' on':'')+'" data-ulk-row="'+utsEsc(u.id)+'"><button class="ulk-m" aria-expanded="'+on+'" onclick="'+(isMom?'ulkOpenRow(\''+id+'\')':'ulkUnit(\''+id+'\',\''+utsJ(kid)+'\')')+'"><span class="ulk-e">'+(u.emoji||"📘")+'</span><span class="ulk-t"><b>'+utsEsc(ulkName(u))+'</b>'+(sub.length||w.length?'<span class="ulk-l">'+(sub.length?'<u>'+sub.join(" · ")+'</u>':'')+(w.length?'<i class="ulk-w">'+(sub.length?'<s>&nbsp;· </s>':'')+utsEsc(ulkWithTxt(u,kid))+'</i>':'')+'</span>':'')+'</span>';
+  h+='<span class="ulk-p">'+(!p?'':p.ready&&p.next?'<span class="ulk-g">Ready ✓</span>':ulkBarHTML(p))+'</span><span class="ulk-c">›</span></button>';
+  if(on&&isMom){
+    h+='<div class="ulk-x">'+ulkLine(p)+(p&&p.next?' Next: stage '+p.next.n+(p.next.label?', '+utsEsc(p.next.label):'')+(p.ready&&typeof saOn==="function"&&saOn(u,kid)&&saCan(u,kid)?', which starts by itself after the next drill':'')+'.':'');
+    h+='<div class="ulk-bs">'+ulkMoveBtn(u,kid,p)+'<button class="ulk-btn" onclick="ulkUnit(\''+id+'\',\''+utsJ(kid)+'\')">Open the unit'+(cw?' ('+cw+' waiting for you)':'')+'</button></div>';
+    h+=ulkAutoSwitch(u,kid)+ulkNbSwitch(u,kid);
+    const nd=utsNbDays(kid,u); if(nd.length) h+='<div>Prints on '+utsEsc(nd.join(", "))+'.</div>';
+    const r=utsRungs(kid,u); if(r.total) h+='<div style="margin-top:6px;font-size:11.5px;color:#6b6358">How often each card comes back'+utsRungChips(r)+'</div>';
+    const ow=utsOwCount(kid,u), dk=utsDecks(u)[0]; if(ow) h+='<div style="margin-top:6px">'+((dk&&typeof mhqSetKid==="function"&&typeof mhqOpenDeck==="function")?'<button class="ulk-lk" onclick="mhqSetKid(\''+utsJ(kid)+'\');mhqOpenDeck(\''+utsJ(dk.key)+'\');if(typeof showTab===\'function\')showTab(\'mastery\')">'+ow+' extra word'+(ow>1?'s':'')+' of your own</button>':ow+' extra words of your own')+'</div>';
+    if(typeof envtKidCardsHtml==="function") h+=envtKidCardsHtml(u,kid,isMom);
+    h+='</div>'; }
+  return h+'</div>';
+}
+// ── what waits for Mom ──
+function ulkNeedsHTML(kid,mine){
+  const L=[];
+  mine.forEach(u=>{ const cw=utsClaimsWaiting(kid,u), id=utsJ(u.id), k=utsJ(kid);
+    if(cw) L.push([u.emoji,utsEsc(ulkName(u)),cw+' finished project'+(cw>1?'s':'')+' to check','<button class="ulk-btn go" onclick="ulkUnit(\''+id+'\',\''+k+'\')">Look</button>']);
+    const p=ulkProg(u,kid); if(p&&p.ready&&p.next&&!(typeof saOn==="function"&&saOn(u,kid)&&saCan(u,kid))&&!(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) L.push([u.emoji,utsEsc(ulkName(u)),'Ready for stage '+p.next.n+(p.next.label?': '+utsEsc(p.next.label):''),ulkMoveBtn(u,kid,p)]); });
+  const nw=(typeof suPending==="function")?mine.filter(u=>{ try{ return suPending(u); }catch(e){ return 0; } }):[];
+  if(nw.length===1) L.push([nw[0].emoji,utsEsc(ulkName(nw[0])),'New stages you can add','<button class="ulk-btn q" onclick="ulkUnit(\''+utsJ(nw[0].id)+'\',\''+utsJ(kid)+'\');suOpen(\''+utsJ(nw[0].id)+'\')">See</button>']);
+  let h=L.map(x=>'<div class="ulk-r"><div class="ulk-m"><span class="ulk-e">'+(x[0]||"📘")+'</span><span class="ulk-t"><b>'+x[1]+'</b><span>'+x[2]+'</span></span>'+x[3]+'</div></div>').join("");
+  if(nw.length>1) h+='<details class="ulk-r"><summary class="ulk-m"><span class="ulk-e">🆕</span><span class="ulk-t"><b>'+nw.length+' units have new stages you can add</b><span>Nothing changes until you say yes</span></span><span class="ulk-c">›</span></summary>'+nw.map(u=>'<div class="ulk-m"><span class="ulk-e">'+(u.emoji||"📘")+'</span><span class="ulk-t"><b>'+utsEsc(ulkName(u))+'</b></span><button class="ulk-btn q" onclick="ulkUnit(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\');suOpen(\''+utsJ(u.id)+'\')">See</button></div>').join("")+'</details>';
+  return h?'<div class="ulk-card ulk-need" data-ulk-need="1"><div class="ulk-ch">Needs you</div>'+h+'</div>':"";
+}
+function ulkTodayHTML(kid){
+  const td=utsTodayDays(kid); if(!td.length) return "";
+  return '<div class="ulk-card"><div class="ulk-ch">Today</div>'+td.map(x=>{ const d=x.day, l=(d.n?"Day "+d.n:(d.wk?"Week "+d.wk+(d.role?" · "+d.role:""):""))+(d.t?(d.n||d.wk?": ":"")+d.t:""), s=x.state==="done"?" · done":x.state==="claimed"?" · waiting for Mom":"";
+    return '<div class="ulk-r"><div class="ulk-m"><span class="ulk-e">'+(x.u.emoji||"📘")+'</span><span class="ulk-t"><b>'+utsEsc(ulkName(x.u))+'</b><span>'+utsEsc(l+s)+'</span></span><button class="ulk-btn" onclick="'+utsOpenCardJs(x.u.id,x.t.id)+'">Open the card</button></div></div>'; }).join("")+'</div>';
+}
+// Two even columns on a wide screen, one on a phone, always in the same order.
+function ulkCols(blocks,one){
+  const T=blocks.reduce((s,b)=>s+b[0],0); let a=0, i=0, best=1/0; blocks.forEach((b,n)=>{ a+=b[0]; const d=Math.abs(T-2*a); if(d<best){ best=d; i=n+1; } });
+  const col=L=>one?ulkFs(L.map(b=>b[1]).join("")):L.map(b=>b[1]).join("");
+  return '<div class="ulk-cols"><div>'+col(blocks.slice(0,i))+'</div><div>'+col(blocks.slice(i))+'</div></div>';
+}
+function ulkKidHTML(kid,isMom){
+  const mine=ulkMine(kid), done=mine.filter(u=>{ const p=ulkProg(u,kid); return p&&p.done&&!utsClaimsWaiting(kid,u); }), now=mine.filter(u=>done.indexOf(u)<0);
+  let h='<div class="ulk-band"><div class="ulk-av">'+utsEsc(utsCap(kid).charAt(0))+'</div><div style="flex:1;min-width:0"><div class="ulk-h">'+utsEsc(utsCap(kid))+'</div><div class="ulk-s">'+(now.length?now.length+' unit'+(now.length>1?'s':''):'No units yet')+'</div></div>'+(isMom?'<button class="ulk-btn go" onclick="ulkAddOpen(\''+utsJ(kid)+'\')">＋ Add a unit</button>':'')+'</div>';
+  if(isMom) h+=ulkNeedsHTML(kid,mine);
+  h+=ulkTodayHTML(kid);
+  h+=ulkCols(ulkGroups(now).map(g=>[g.units.length+.7,'<div class="ulk-card"><div class="ulk-ch">'+utsEsc(g.label)+'</div>'+g.units.map(u=>ulkRowHTML(u,kid,isMom)).join("")+'</div>']));
+  if(done.length) h+=ulkFold("done:"+kid,"🏁","Finished",String(done.length),done.map(u=>ulkRowHTML(u,kid,isMom)).join(""),false,true);
+  if(typeof owList==="function"){ let recs=[]; try{ recs=owList(kid,{})||[]; }catch(e){}
+    if(recs.length){ const by={}; recs.forEach(r=>{ (by[r.deck]=by[r.deck]||[]).push(r); });
+      h+=ulkFold("ow:"+kid,"📝","Extra words you added",String(recs.length),Object.keys(by).map(dk=>'<div style="font-size:12.5px;line-height:1.6;padding-top:8px"><b>'+utsEsc(dk)+'</b><br>'+by[dk].map(r=>utsEsc(r.name)+(r.state?' <span style="color:#6b6358">'+utsEsc(r.state)+'</span>':'')).join(" · ")+'</div>').join("")); } }
+  return h;
+}
+// ── Everyone: the family time, then every unit by subject with each child's stage ──
+function ulkAllHTML(isMom){
+  const units=utsUnits(), defs=(typeof famDefs==="function")?famDefs():{}, fam=Object.keys(defs).filter(id=>defs[id]&&!defs[id].off);
+  let h='<div class="ulk-band"><div class="ulk-av" style="font-size:20px">🏡</div><div style="flex:1;min-width:0"><div class="ulk-h">'+(utsRoster().length>1?"Everyone":"All units")+'</div><div class="ulk-s">'+units.length+' unit'+(units.length===1?'':'s')+' in the family</div></div>'+(isMom?'<button class="ulk-btn go" onclick="ulkAddOpen()">＋ Add a unit</button>':'')+'</div>';
+  if(!units.length) h+='<div class="ulk-card" style="padding:22px;text-align:center;color:#6b6358;font-size:13px">No units yet.</div>';
+  if(fam.length||isMom) h+=ulkFs(ulkFold("fam","🏡","Family time",fam.length?utsEsc(fam.map(id=>defs[id].name||"Family time").join(", ")):"none yet",'<div style="padding-top:10px!important">'+utsFamilyHTML(isMom,true)+'</div>'));
+  h+=ulkCols(ulkGroups(units).map(g=>[1,ulkFold("sub:"+g.id,utsEsc(g.label).split(" ")[0].match(/[A-Za-z]/)?"📘":utsEsc(g.label).split(" ")[0],utsEsc(g.label).replace(/^[^A-Za-z]+/,""),String(g.units.length),g.units.map(u=>{
+    const on=utsRoster().filter(k=>(u.enrolled||{})[k]), sch=utsSchedState(u);
+    return '<div class="ulk-r" data-ulk-row="'+utsEsc(u.id)+'"><button class="ulk-m" onclick="ulkUnit(\''+utsJ(u.id)+'\')"><span class="ulk-e">'+(u.emoji||"📘")+'</span><span class="ulk-t"><b>'+utsEsc(ulkName(u))+'</b><span>'+(on.length?on.map(k=>{ const s=((u.kidStage||{})[k]||{}).stage; return '<i class="ulk-k" style="font-style:normal;'+ulkVars(k)+'">'+utsEsc(utsCap(k))+(s?' · stage '+s:'')+'</i>'; }).join(""):'nobody yet')+(sch&&!/^(not on|no days)/.test(sch)?'<br>'+utsEsc(sch):'')+'</span></span><span class="ulk-c">›</span></button></div>'; }).join(""),false,true)]),true);
+  return h;
+}
+// ── ＋ Add a unit ──
+let _ulkCode={};
+function ulkCode(id){ if(_ulkCode[id]) return _ulkCode[id]; let c=(typeof svmCode==="function")?svmCode(id):null; try{ if(!c) c=STARTER_UNITS[id](); }catch(e){} if(c&&!c._shell) _ulkCode[id]=c; return c; }
+function ulkAddOpen(kid){ if(!utsMom()) return; ulkAdd={kid:ulkIsKid(kid)?kid:ulkFirst(),q:""}; ulkRow=null; ulkRe(); ulkTop(); }
+function ulkAddClose(){ ulkAdd=null; ulkRow=null; ulkRe(); ulkTop(); }
+function ulkAddKid(k){ if(!ulkAdd) return; ulkAdd.kid=k; ulkRow=null; if(ulkIsKid(utsTab)) utsTab=k; ulkRe(); }
+// The search hides rows on the page itself, so typing never redraws it.
+function ulkFind(v){
+  if(ulkAdd) ulkAdd.q=v; const box=document.getElementById("ulk-add"); if(!box) return; const q=String(v||"").trim().toLowerCase().split(/\s+/).filter(Boolean); let n=0;
+  const g=box.querySelector("[data-ulk-good]"); if(g) g.style.display=q.length?"none":"";
+  box.querySelectorAll("details[data-ulk-fold]").forEach(d=>{ let m=0; d.querySelectorAll("[data-s]").forEach(r=>{ const t=" "+r.getAttribute("data-s"), hit=q.every(w=>t.indexOf(" "+w)>=0); r.style.display=hit?"":"none"; if(hit) m++; }); n+=m; d.style.display=(q.length&&!m)?"none":""; if(q.length) d.open=m>0; else d.open=!!ulkFolds[d.getAttribute("data-ulk-fold")]; });
+  const e=document.getElementById("ulk-none"); if(e) e.style.display=(q.length&&!n)?"":"none";
+}
+// Start a child on a unit: a ready-made one joins the family's list first, then the same start form (or deck ticks) opens as before.
+function ulkStart(id,kid){
+  if(!utsMom()) return; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id];
+  if(!u){ ulkPend={id:id,kid:kid}; starterUnitAdd(id); return; }
+  ulkPend=null; ulkAdd=null; ulkRow=null; utsTab=kid; ulkUnit(id,kid);
+  if((u.enrolled||{})[kid]) return;
+  if(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u)){ unitStageFormOpen(id,kid);
+    const a=ulkUsual(u.starter||id,kid); if(a&&typeof unitStageForm!=="undefined"&&unitStageForm&&_ustStagesWithCards(u).some(s=>s.n===a.stage)){ unitStageForm.stage=a.stage; ulkRe(); } }
+  else unitEnroll(id,kid,1);
+  ulkTop();
+}
+function ulkAdded(id){ const P=ulkPend; if(P&&P.id===id) ulkStart(id,P.kid); }
+function ulkSaveForLater(id){ ulkPend=null; starterUnitAdd(id); }
+// The stage a child of this grade usually starts at — the set-up's own table (svmStart), never a second list.
+function ulkUsual(id,kid){ try{ const g=nbLevelGrade(kid); const a=g&&svmStart(id,g.key); return a?{stage:a.stage,what:a.what,later:a.later,grade:g.label}:null; }catch(e){ return null; } }
+function ulkAddRow(x,kid,good){
+  const u=x.u, id=utsJ(x.id), on=ulkRow===(good?"g:":"")+x.id, who=x.mine?utsRoster().filter(k=>(u.enrolled||{})[k]).map(utsCap):[];
+  const s=(ulkName(u)+" "+(u.desc||"")+" "+(u.stages||[]).map(t=>t&&t.label).join(" ")+" "+x.sec).toLowerCase().replace(/[^a-z0-9]+/g," ");
+  const line=good&&good.what?'Starts with '+utsEsc(good.what):who.length?utsEsc(ulkList(who))+(who.length>1?' are':' is')+' on this':x.mine?'On your list, nobody started':(u.stages&&u.stages.length?u.stages.length+' stages':'');
+  let h='<div class="ulk-r'+(on?' on':'')+'"'+(good?'':' data-s="'+utsEsc(s)+'"')+' data-ulk-row="'+utsEsc(x.id)+'"><div class="ulk-m"><span class="ulk-e">'+(u.emoji||"📘")+'</span><span class="ulk-t" role="button" tabindex="0" style="cursor:pointer" onclick="ulkOpenRow(\''+(good?"g:":"")+id+'\')"><b>'+utsEsc(ulkName(u))+'</b><span>'+line+'</span></span><button class="ulk-btn" aria-label="Add '+utsEsc(ulkName(u))+'" onclick="ulkStart(\''+id+'\',\''+utsJ(kid)+'\')">Add</button></div>';
+  if(typeof starterLazyNote==="function"&&!x.mine){ const n=starterLazyNote(x.id,utsEsc); if(n) h+='<div class="ulk-x">'+n+'</div>'; }
+  if(on){ h+='<div class="ulk-x">'+utsEsc(u.desc||"")+(u.stages&&u.stages.length?'<div style="margin-top:8px"><b>'+u.stages.length+' stages:</b> '+u.stages.map(t=>utsEsc(t.label)).join(", ")+'.</div>':'')+(!x.mine&&x.id==="geography_path"&&typeof geoAddHomeHtml==="function"?'<div style="margin-top:8px">'+geoAddHomeHtml(utsEsc)+'</div>':'')+(!x.mine?'<div style="margin-top:6px"><button class="ulk-lk" onclick="ulkSaveForLater(\''+id+'\')">Save it to our list for later</button></div>':'')+'</div>'; }
+  return h+'</div>';
+}
+function ulkAddHTML(){
+  const kid=ulkAdd.kid, us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, nm=utsEsc(utsCap(kid)), L=[];
+  utsUnits().forEach(u=>{ if(!(u.enrolled||{})[kid]) L.push({id:u.id,u:u,mine:true}); });
+  if(typeof STARTER_UNITS!=="undefined") Object.keys(STARTER_UNITS).forEach(id=>{ if(!us[id]){ const c=ulkCode(id); if(c) L.push({id:id,u:c,mine:false}); } });
+  const secOf=x=>(typeof ufamSection==="function")?ufamSection(x.mine?x.u:null,x.id):{id:"all",label:"Units",rank:0,ord:0};
+  L.forEach(x=>{ const s=secOf(x); x.sec=s.label; x.sid=s.id; x.r=s.rank; x.o=s.ord; }); L.sort((a,b)=>a.r-b.r||a.o-b.o);
+  let h='<button class="ulk-lk" onclick="ulkAddClose()">‹ Back</button><div class="ulk-h" style="margin:4px 0 10px">Add a unit for '+nm+'</div>'+(utsRoster().length>1?ulkPickHTML(kid,"ulkAddKid",false):"");
+  h+='<input id="ulk-q" class="ulk-q" type="search" placeholder="Search, like fractions or horses" value="'+utsEsc(ulkAdd.q||"")+'" oninput="ulkFind(this.value)" aria-label="Search the units">';
+  h+='<div id="ulk-add">';
+  const good=L.map(x=>{ const a=ulkUsual(x.mine?(x.u.starter||x.id):x.id,kid); let ours=true; try{ ours=svySubject(kid,svmRowOf(x.mine?x.u:null,x.id))==="ours"; }catch(e){} return a&&ours?{x:x,a:a}:null; }).filter(Boolean).sort((p,q)=>(p.a.later?1:0)-(q.a.later?1:0));
+  if(good.length){ const all=ulkFolds["good:"+kid], S=all?good:good.slice(0,5);
+    h+='<div class="ulk-card" data-ulk-good="1" style="'+ulkVars(kid)+'"><div class="ulk-ch">Good for '+utsEsc(good[0].a.grade)+'</div>'+S.map(g=>ulkAddRow(g.x,kid,g.a)).join("")+(good.length>S.length?'<div class="ulk-r" style="text-align:center"><button class="ulk-lk" style="min-height:44px" onclick="ulkFolds[\'good:'+utsJ(kid)+'\']=true;ulkRe()">Show '+(good.length-S.length)+' more</button></div>':'')+'</div>'; }
+  const G=[]; L.forEach(x=>{ let g=G.find(y=>y.id===x.sid); if(!g) G.push(g={id:x.sid,label:x.sec,L:[]}); g.L.push(x); });
+  h+='<div class="ulk-ch" style="padding-left:2px">Every unit, by subject</div>'+ulkCols(G.map(g=>{ const m=/^([^A-Za-z]+)\s*(.*)$/.exec(g.label); return [1,ulkFold("add:"+g.id,m?utsEsc(m[1].trim()):"📘",utsEsc(m?m[2]:g.label),String(g.L.length),g.L.map(x=>ulkAddRow(x,kid)).join(""),false,true)]; }),true);
+  h+='<div id="ulk-none" style="display:none;padding:14px;text-align:center;color:#6b6358;font-size:13px">Nothing by that name yet.</div></div>';
+  if(typeof ubOpen==="function") h+='<button class="ulk-btn q" style="width:100%;min-height:48px" onclick="ulkAdd=null;ubOpen()">✚ Make our own unit</button>';
+  return h;
+}
+// ── the page ──
+function ulkPageHTML(){
+  const isMom=utsMom(), R=utsRoster();
+  if(utsTab==="fam") utsTab="all";
+  if((!ulkSeen&&utsTab==="all")||(utsTab!=="all"&&!ulkIsKid(utsTab))) utsTab=ulkFirst();
+  ulkSeen=true; if(!isMom) ulkAdd=null;
+  const kid=ulkIsKid(utsTab)?utsTab:null;
+  let h=ULK_CSS+'<div class="ulk'+(ulkAdd?' ulk-one':'')+'" id="ulk-top" style="'+ulkVars(ulkAdd?ulkAdd.kid:kid)+'">'+((typeof _unitMomLockHtml==="function")?_unitMomLockHtml():"");
+  if(ulkAdd) return h+ulkAddHTML()+'</div>';
+  if(R.length) h+=ulkPickHTML(kid||"all","ulkSet",true);
+  return h+(kid?ulkKidHTML(kid,isMom):ulkAllHTML(isMom))+'</div>';
+}
+// ── a unit's page. P = renderUnitDetail's own pieces, by name (each still drawn by its own code there). ──
+function ulkUnitHTML(u,P,isMom){
+  const kid=(typeof nukFocus==="function")?nukFocus():null, on=utsRoster().filter(k=>(u.enrolled||{})[k]), g=n=>P[n]||"", F=n=>"u:"+u.id+":"+n, nm=kid?utsEsc(utsCap(kid)):"";
+  const from=ulkIsKid(utsTab)?utsEsc(utsCap(utsTab))+'’s units':'All units', p=kid&&(u.enrolled||{})[kid]?ulkProg(u,kid):null;
+  const only=utsRoster().filter(k=>on.indexOf(k)>=0||k===kid);
+  let h=ULK_CSS+'<div class="ulk ulk-one" id="ulk-top" style="'+ulkVars(kid)+'"><button class="ulk-lk" onclick="ulkBack()">‹ '+from+'</button>';
+  h+='<div class="ulk-band" style="margin-top:4px"><div class="ulk-av" style="background:#fff;font-size:24px">'+(u.emoji||"📘")+'</div><div style="flex:1;min-width:0"><div class="ulk-h">'+utsEsc(ulkName(u))+'</div><div class="ulk-s">'+(kid?((u.enrolled||{})[kid]?nm+(p&&p.stage?' · stage '+p.stage+(p.label?', '+utsEsc(p.label):''):''):nm+' is not on this unit yet'):on.length?'Everyone on it: '+utsEsc(ulkList(on.map(utsCap))):'Nobody on it yet')+'</div></div></div>';
+  if(only.length>1||(!kid&&on.length)) h+=ulkPickHTML(kid||"all","ulkUnitPick",on.length>1||!kid,only);
+  h+=g("new")?'<div class="ulk-card ulk-need"><div class="ulk-fb" style="border:none">'+g("new")+'</div></div>':"";
+  let more=""; const form=(typeof unitStageForm!=="undefined"&&unitStageForm&&unitStageForm.unitId===u.id)||(typeof unitMoveForm!=="undefined"&&unitMoveForm&&unitMoveForm.unitId===u.id)||(typeof udpForm!=="undefined"&&udpForm&&udpForm.unitId===u.id);
+  if(kid&&(u.enrolled||{})[kid]){
+    h+='<div class="ulk-card" style="padding:12px 14px" data-ulk-now="1">';
+    if(p){ h+='<div style="font-size:14px;font-weight:800">'+(p.done?'Finished 🏁':ulkLine(p))+'</div><div class="ulk-big"><i style="width:'+Math.round(100*p.n/Math.max(1,p.t))+'%"></i></div>'+(p.next?'<div class="ulk-s">'+(p.ready?'Ready for':'Next:')+' stage '+p.next.n+(p.next.label?', '+utsEsc(p.next.label):'')+'</div>':''); }
+    else h+='<div style="font-size:14px;font-weight:800">'+nm+' is on this unit</div>';
+    if(isMom) h+=(p&&p.next?'<div class="ulk-bs">'+ulkMoveBtn(u,kid,p)+'</div>':'')+ulkAutoSwitch(u,kid);
+    h+='</div>';
+    if(isMom&&g("kids")){ const ks=(u.kidStage||{})[kid]||{}; if(form) ulkFolds[F("kids")]=true; more=ulkFold(F("kids"),"🧭","More for "+nm,"check-ups, other stages",g("kids"),!!(u.cardLessons||ks.checkup||ks.route)); }
+  } else if(kid&&isMom){
+    const a=ulkUsual(u.starter||u.id,kid);
+    h+='<div class="ulk-card" data-ulk-now="1"><div class="ulk-fb" style="border:none">'+(form?(a?'<div class="ulk-s" style="padding:8px 0!important">Stage '+a.stage+' is the usual start for '+utsEsc(a.grade)+'. You can pick another.</div>':'')+g("kids"):'<div style="padding:10px 0!important"><button class="ulk-btn go" style="width:100%" onclick="ulkStart(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')">Start '+nm+' on this unit</button></div>'+(typeof uaLocked==="function"&&uaLocked(u,kid)?g("kids"):''))+'</div></div>';
+  } else if(isMom&&g("kids")) h+='<div class="ulk-card"><div class="ulk-ch">Each child</div><div class="ulk-fb" style="border:none">'+g("kids")+'</div></div>';
+  h+=g("tests")+g("next");
+  const cards=utsDecks(u).reduce((s,d)=>s+utsCards(d).length,0), acts=(typeof _unitActs==="function")?_unitActs(u).length:0, wait=(kid?[kid]:on).reduce((s,k)=>s+utsClaimsWaiting(k,u),0), sch=utsSchedState(u), own=(typeof unblOwn==="function")&&unblOwn(u);
+  let fs=more; fs+=ulkFold(F("acts"),"🎨","Activities",wait?wait+' waiting':String(acts),g("acts"),wait>0||!isMom);
+  fs+=ulkFold(F("nb"),"📓","Notebook and printing",own?'has its own pages':ulkNb(u)?'on':'off',g("nb")+g("print"));
+  if((typeof psForm!=="undefined"&&psForm&&psForm.uid===u.id)) ulkFolds[F("days")]=true;
+  const days=(typeof utDaysOn==="function")?utDaysOn(u).length:0;
+  if(isMom||days) fs+=ulkFold(F("days"),"📅","Days and schedule",sch&&!/no days/.test(sch)?utsEsc(sch):'no days yet',g("prep")+g("days")+g("week")+g("plan"));
+  const D=P.decks||[];
+  fs+=ulkFold(F("cards"),"🃏","Cards and pictures",cards?cards+' cards':'',g("pics")+(D.length>1?D.map((d,i)=>'<details'+(ulkFolds[F("d"+i)]?' open':'')+' ontoggle="ulkFoldTog(\''+utsJ(F("d"+i))+'\',this)" style="border-top:1px solid #f1ede6"><summary class="ulk-m" style="padding-left:0;padding-right:0"><span class="ulk-t"><b>'+utsEsc(d.key)+'</b></span><span class="ulk-s">'+d.n+' cards</span><span class="ulk-c">›</span></summary>'+d.h.replace(/border:1\.5px solid var\(--border\);border-radius:12px;padding:12px 14px/,'padding:0 0 10px')+'</details>').join(""):D.map(d=>d.h).join("")),!isMom);
+  fs+=ulkFold(F("speed"),"🏃","Speed rounds","just for fun",g("speed").replace(/^<details [^>]*><summary[\s\S]*?<\/summary>([\s\S]*)<\/details>$/,"$1"));
+  h+=g("sing");
+  fs+=ulkFold(F("about"),"📖","About this unit",(u.stages&&u.stages.length)?u.stages.length+' stages':'','<div style="padding-top:8px!important;font-size:13px;line-height:1.5">'+utsEsc(u.desc||"")+((u.stages||[]).length?'<div style="margin-top:8px">'+u.stages.map(s=>'<div class="ulk-st'+(p&&p.stage===s.n?' on':'')+'"><b>'+s.n+'</b><span>'+utsEsc(s.label)+'</span></div>').join("")+'</div>':'')+'</div>');
+  fs+=ulkFold(F("set"),"⚙️","Unit settings","",g("set"));
+  h+=ulkFs(fs);
+  return h+'</div>';
+}
+// UNITLOOK_END
 function renderUnitDetail(u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const _rosterAll=(typeof ROSTER!=="undefined")?ROSTER:["lincoln","ellis","lucy","julian"];
   const _nukR=(typeof nukRoster==="function")?nukRoster(_rosterAll):null, roster=Array.isArray(_nukR)?_nukR:_rosterAll;   // NBUNITKID: a kid's tab → that kid only
+  const P=(typeof ulkUnitHTML==="function")?{decks:[]}:null, cut=n=>{ if(P){ if(n) P[n]=(P[n]||"")+h; h=''; } };   // UNITLOOK: the page's pieces by name (cut() drops what the new page draws itself)
   let h='<div style="max-width:560px;margin:0 auto;padding:20px 18px;font-family:\'DM Sans\',sans-serif">';
   h+='<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding-bottom:10px"><button onclick="closeUnit()" style="border:none;background:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:0">← All units</button>'+_unitMomLockHtml()+'</div>';
   h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:26px">'+(u.emoji||"📘")+'</span><span style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700">'+esc(u.title)+'</span></div>';
@@ -78378,6 +78693,7 @@ function renderUnitDetail(u){
   if(isMom){
     h+='<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">';
     h+='<div style="font-size:12px;font-weight:800;color:#1f2937;margin-bottom:8px">Add to a kid’s drills &amp; notebook</div>';
+    cut();
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
     if(_unitStagedEnrollPending(u)) h+=_unitStageRowsHtml(u,roster);
     else roster.forEach(k=>{ const on=!!((u.enrolled||{})[k]);
@@ -78385,6 +78701,7 @@ function renderUnitDetail(u){
     h+='</div><div id="unit-enroll-msg" style="font-size:11px;color:#15803d;font-weight:700;margin-top:8px"></div>';
     if(!_unitStagedEnrollPending(u)&&typeof ckwRowsHtml==="function") h+=ckwRowsHtml(u,roster,esc);   // 🩺 CKWHOLE: 🩺 Check-up first (every card once) · each kid's results
     if(!_unitStagedEnrollPending(u)&&typeof udpRowsHtml==="function") h+=udpRowsHtml(u,roster,esc);   // 🗂 UNITDECKPICK: + Kid's deck ticks · ＋ a deck left out earlier
+    cut("kids");
     // Notebook-insert switch: whether this unit's pages ride along in enrolled kids' printed
     // notebooks. Default ON; flip OFF to shelve a unit (e.g. work-in-progress) without unenrolling.
     { const nbOn=(u.nbInsert!==false);
@@ -78393,25 +78710,35 @@ function renderUnitDetail(u){
       h+='<button onclick="unitToggleNbInsert(\''+u.id+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(nbOn?'#86efac':'var(--border)')+';background:'+(nbOn?'#f0fdf4':'#fff')+';color:'+(nbOn?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(nbOn?'✓ On':'○ Off')+'</button>';
       h+='</div>';
     }
+    cut("nb");
     if(typeof uwSwHtml==="function") h+=uwSwHtml(u);   // UNITWEEKSW: 📅 This week list switch, under 📓 Include in notebooks
     if(typeof ubrSwHtml==="function") h+=ubrSwHtml(u);   // UNITBREAK: 🏖 Keep going on breaks (an in-order Family Time unit)
+    cut("week");
     if(typeof unitMixPicsHtml==="function") h+=unitMixPicsHtml(u);   // UNITMULTIPIC: 🎲 Multiple pictures switch
     h+=_unitPicsBtnHtml(u);   // UNIT_PICS: 🖼 Find pictures (Wikipedia, in this browser)
+    cut("pics");
     if(typeof laIrrHtml==="function") h+=laIrrHtml(u,esc);   // LAIRR: ＋ Add Irregulars (Language Arts unit only; units step 9, 2026-10-26)
     if(typeof laGrowHtml==="function") h+=laGrowHtml(u,esc);   // LAGROW: ＋ Grow Language Arts (Language Arts unit only, 2026-11-02)
+    cut("set");
     if(typeof ucCoverBtnHtml==="function") h+=ucCoverBtnHtml(u,esc);   // UNITCOVER: 📕 🖨 Print the cover
     if(typeof ukBookHtml==="function") h+=ukBookHtml(u,esc);   // UNITKEEP: 📗 🖨 Print <kid>'s unit book + 🃏 Words and facts I know
+    cut("print");
     if(typeof suHtml==="function") h+=suHtml(u,esc);   // STARTERUP: ＋ Add the new stages (a starter unit the code has grown)
+    cut("new");
     if(typeof usbRowHtml==="function") h+=usbRowHtml(u,esc);   // USUBJ: 🏷 Subject on a unit the family made
     if(typeof udelHtml==="function") h+=udelHtml(u,esc);   // UNITDEL: 🗑 Delete unit (a Builder unit nothing uses, two taps)
+    cut("set");
     h+='</div>';
   }
+  cut();
   const enrolledKids=roster.filter(k=>(u.enrolled||{})[k]);
   if(typeof envtDetailHtml==="function") h+=envtDetailHtml(u,enrolledKids,isMom);   // 📝 ENVTEST: station check-ins per enrolled kid
   if(typeof cplntUnitHtml==="function") h+=cplntUnitHtml(u,enrolledKids,isMom);   // 👩‍🏫 CPLINCOLNL3: his teacher drills, under his check-ins (Mom only)
+  cut("tests");
   if(typeof singUnitHtml==="function") h+=singUnitHtml(u);   // 🎵 SINGALONG: this unit's song(s)
   // UNITS_CALM (10/4): on a starter path, Up next + Sprints fold into one closed "Speed rounds (optional)" row
-  const _calm=!!(u.starter&&enrolledKids.length);
+  cut("sing");
+  const _calm=!P&&!!(u.starter&&enrolledKids.length);   // UNITLOOK: its Speed rounds fold already holds them
   if(_calm) h+='<details style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#1f2937">\u{1F3C3} Speed rounds (optional) <span style="font-weight:600;color:var(--muted);font-size:11px">\u00B7 just for fun if they want to play \u2014 nothing here is due</span></summary><div style="margin-top:10px">';
   // U6 — live nudges for this unit (fired plan triggers + never-run unlocked sprints).
   if(enrolledKids.length){
@@ -78420,6 +78747,7 @@ function renderUnitDetail(u){
       h+='<div style="font-size:12px;font-weight:800;color:#1f2937">📌 Up next</div>';
       h+='<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin:3px 0 2px">The pacing plan says it’s time for these — queue, print, sprint, or ✕ to skip.</div>'+nh+'</div>'; }
   }
+  cut(u.starter?"speed":"next");
   // U5 — Sprints: rounds derived from the decks (per group + whole deck), unlock per kid as the
   // cards clear the sprint gate. Tap an unlocked chip → Mastery tab Sprint view, round loaded.
   if(enrolledKids.length){
@@ -78442,6 +78770,7 @@ function renderUnitDetail(u){
     h+='</div>';
   }
   if(_calm) h+='</div></details>';   // UNITS_CALM
+  cut("speed");
   // U5 — Activities: the "apply" layer, authored on the registry. Print now, queue into the
   // next weekly notebook, or check off as done (per kid).
   const acts=_unitActs(u);
@@ -78488,6 +78817,7 @@ function renderUnitDetail(u){
     });
     h+='</div>';
   }
+  cut("acts");
   // U6 — the pacing plan: trigger → activity with each kid's status; Mom (PIN) edits it in place.
   const plan=Array.isArray(u.plan)?u.plan:Object.values(u.plan||{});
   if(plan.length||isMom){
@@ -78515,8 +78845,11 @@ function renderUnitDetail(u){
     if(isMom) h+='<button onclick="unitPlanEditOpen(\''+esc(u.id)+'\',-1)" style="margin-top:9px;padding:7px 14px;border-radius:10px;border:1.5px dashed #2d6a4f;background:#f2faf5;color:#2d6a4f;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ Add step</button>';
     h+='</div>';
   }
+  cut("plan");
   if(typeof upSectionHTML==="function") h+=upSectionHTML(u,isMom);   // UNITPREP: 🧾 Get ready (Mom), right above 📅 Days
+  cut("prep");
   if(typeof utDaysSectionHTML==="function") h+=utDaysSectionHTML(u,isMom);   // UNITTRACK: 📅 Days, above the decks
+  cut("days");
   (u.decks||[]).forEach(d=>{
     h+='<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px">';
     h+='<div style="font-size:13px;font-weight:800;color:#1f2937">'+esc(d.key)+' <span style="font-size:11px;color:var(--muted);font-weight:600">· '+((d.cards||[]).length)+' cards · '+(d.mode||"flip")+' · '+(d.introCap||5)+' at a time</span></div>';
@@ -78553,7 +78886,9 @@ function renderUnitDetail(u){
     h+='</div>';
     });
     h+='</div>';
+    if(P){ P.decks.push({key:d.key,n:(d.cards||[]).length,h:h}); h=''; }
   });
+  if(P) return ulkUnitHTML(u,P,isMom);
   h+='</div>';
   return h;
 }
