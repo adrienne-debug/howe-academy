@@ -8,7 +8,7 @@
 //   4. a child with no twin: every starter unit × every stage starts and counts exactly as the tree without the block
 //   5. nothing saved is changed, and the fixture takes the block out
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/mathwork_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // ✏️ MATHWORK (2026-12-28) wraps functions by name from its own block: taken out first (test_mathwork_app.js covers it)
 const FX = require("./test_fixtures/same_card_out.js");
 const OLDHTML = FX.out(HTML);
 let pass = 0, fail = 0;

@@ -128,6 +128,7 @@ const ALLOWED_FN=["dayLiveTry",   // DAYLIVECAL (2026-12-28): the calendar arriv
   "giftDadFlagListen",   // 🎁 GIFTS_DAD (2026-11-20): the no-names flag giftShare arriving (Mom shared / unshared something) — Dad's Day redraws its "🎁 Gifts 🔒" row; a listener, never a tap
   "skJobsN",   // 🧹 SEASONJOBS (2026-11-21): a kid's planner-job count arriving for the ✨ Our plans button (seasonJobs/<kid>, read once) — never a tap
   "csmOnValue",   // 🧭 CURRSIMPLE (slice 6, 2026-11-23): the family's Simple / Everything switch arriving (config/ui/curriculum/view listener) — never a tap
+  "mwBegin","mwWake",   // ✏️ MATHWORK (2026-12-28): mathwork.js landing after the first paint, and its one start-up write coming back, never a tap
   "currOnValue",   // 📚 CURRLIVE (2026-11-08): the curriculum arriving (first load, or another device's edit) — the listener's one helper
   "mcSpotOnValue",   // 🌅 EARNCHECK (2026-12-26): the morning-check settings and records arriving (settings/spotCheck and morningChecks listeners) — never a tap
   "rlWindowAttach",   // 🔁 RLREDRAW (2026-12-05): a check-off arriving from another device (routineLog/<kid>/<wk> listener) — never a tap

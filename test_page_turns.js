@@ -30,8 +30,8 @@ const hooks = REST.split("\n").filter((l) => /PAGETURNS/.test(l));
 ok("two marked lines outside it, both in generate() and both guarded", hooks.length === 2 && /if \(typeof ptPre === "function"\) ctx = ptPre\(kid, ctx\);/.test(hooks[0]) && /if \(typeof ptTrim === "function"\) out = ptTrim\(ctx, out\);/.test(hooks[1]), hooks);
 ok("the block dates the ask and quotes it", /2026-12-24/.test(BLK) && /4 pages a day/.test(BLK) && /this applies to all ages/.test(BLK));
 ok("no DOM, no Firebase, no window, no storage in the block", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
-ok("nothing else in the file names the block's parts", !/\bpt(Pre|Trim|Plan|Pages|On|Plain)\b|PT_(REF|QUICK|EVERY)|_ptPlan|_ptOwn|_ptTags/.test(REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n")));
-const BASE = REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n");
+ok("nothing else in the file names the block's parts", !/\bpt(Pre|Trim|Plan|Pages|On|Plain)\b|PT_(REF|QUICK|EVERY)|_ptPlan|_ptOwn|_ptTags/.test(require("./test_fixtures/mathwork_out.js").nb(REST).split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n")));   // MATHWORK (2026-12-28) wraps ptTrim
+const BASE = require("./test_fixtures/mathwork_out.js").nb(REST).split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n");
 ok("the fixture takes exactly the block and the two lines back out", require("./test_fixtures/page_turns_out.js").nb(SRC) === BASE && require("./test_fixtures/page_turns_out.js").nb(BASE) === BASE);
 
 const TYPES = { ann: "lib12", bea: "lib34", cal: "lib56", dee: "lib78" };

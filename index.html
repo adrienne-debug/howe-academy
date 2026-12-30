@@ -16806,6 +16806,7 @@ function dadGlanceHTML(iso,dn){
   let _md={n:0,html:''}; try{ if(typeof mrDadHTML==="function") _md=mrDadHTML(); }catch(e){} if(_md.html) h+=sub('Medicine due')+_md.html;   // MEDDAD: the kids' doses and his own, never Mom's
   let _ck={n:0,html:''}; try{ if(typeof mcNowHTML==="function") _ck=mcNowHTML(); }catch(e){} if(_ck.html) h+=sub('List checks')+_ck.html;   // 🌅 EARNCHECK: the same boxes as Mom's 🔴 Now
   let _rs={n:0,html:''}; try{ if(typeof rsNowHTML==="function"&&on('school')) _rs=rsNowHTML(); }catch(e){} if(_rs.html) h+=sub('Reading')+_rs.html;   // 🪜 READSTEP: the same lines as Mom's 🔴 Now
+  try{ if(typeof mwNowHTML==="function"&&on('school')){ const _mw=mwNowHTML(); if(_mw.html) h+=sub('Math pages')+_mw.html; _rs.n+=_mw.n; } }catch(e){}   // ✏️ MATHWORK: the same lines as Mom's 🔴 Now
   const late=dadGlLateHTML(iso); h+=late;
   let _fd={n:0,html:''}; try{ if(on('kitchen')) _fd=dadFoodHTML(); }catch(e){} if(_fd.html) h+=sub('Food')+_fd.html; _ck.n+=_md.n+_fd.n;   // DADFOOD · a dose or food waiting = not all caught up, the same as a list check
   const need=dadGlNeeds(iso,dn);
@@ -26457,6 +26458,7 @@ function renderMomsDay(el){
   }catch(e){}
   try{ if(typeof mcNowHTML==="function"){ const _ck=mcNowHTML(); nowN+=_ck.n; h+=_ck.html; } }catch(e){}   // 🌅 EARNCHECK: a child's morning list is ready to look at
   try{ if(typeof rsNowHTML==="function"&&((typeof areaOn!=="function")||areaOn("school"))){ const _rs=rsNowHTML(); nowN+=_rs.n; h+=_rs.html; } }catch(e){}   // 🪜 READSTEP: have a child read one to you · ready to move up · two hard ones
+  try{ if(typeof mwNowHTML==="function"&&((typeof areaOn!=="function")||areaOn("school"))){ const _mw=mwNowHTML(); nowN+=_mw.n; h+=_mw.html; } }catch(e){}   // ✏️ MATHWORK: math pages to check · a stuck skill
   try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
@@ -53694,6 +53696,7 @@ function utsKidHTML(kid,isMom){
     const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
       if(isMom&&ss.ready&&ss.next&&typeof unitStageMoveUp==="function") inner+='<button onclick="unitStageMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="margin-top:6px;padding:5px 11px;border-radius:9px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u27A1 Start stage '+ss.next.n+'</button>'; }
+    if(ss&&typeof mwUnitRowHtml==="function"){ if(ss.mw&&!ss.total) inner=inner.replace(" \u00B7 0 of 0 on the ladder",""); inner+=mwUnitRowHtml(u,kid); }   // ✏️ MATHWORK: the notebook half of the stage
     if(ss&&typeof saRowHtml==="function") inner+=saRowHtml(u,kid,isMom);   // ➡ STAGEAUTO: the "by itself" switch (Mom only)
     inner+=utsRungChips(utsRungs(kid,u));
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
@@ -77167,6 +77170,352 @@ if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
     r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
     return r; }; }
 // SAMECARD_END
+// MATHWORK_START — ✏️ math problems to work out live in the notebook, not in drills (Adrienne 2026-12-28: "drills would have the math
+// facts and definitions that need to be memorized and notebooks would have the problems that practice the concepts"; "if they get wrong
+// in notebooks they keep being practiced and not moved on"; "not the exact problem but a new one thats the same concept"; "the checkups
+// would be spiral review and if its flagged wrong then those problem types would need to be revisited"; paper: "Yes, tap the misses";
+// "Yes, just that skill"; "Yes, build the math"). mathwork.js holds the problems, the list of cards that are worked out on paper, the
+// rules (three days all right = learned; a missed checkup brings back that one skill) and the page; this block is the app's side.
+//   · DRILLS: a card on that list is never asked, never takes a new-card seat, and stays in the child's record with its place kept
+//     (status "parked", its own status beside it in mwWas). mwFold does it to the copy in memory each time the records arrive. A new
+//     stage adds only its drill cards.
+//   · STAGES: a stage is ready when its drill cards are ready AND its notebook skill is learned (or a grown-up moved it on).
+//   · THE PAGE: ctx.mathWork → HoweMathWork.append puts one sheet a week in every notebook. Printed problems are kept so a grown-up can
+//     check them: All right, or tap the missed ones. A day nobody checked counts for nothing. On a tablet the app asks and checks.
+//   · NOTHING IS LOST on the day this starts: mwBegin (one device, once a child) counts what was already passed as learned.
+// Saved, only here: notebookSettings/<kid>/mathWork = { on, base:{<skill>:date}, weeks:{<week>:{on,d:{<date>:[…]}}}, live:{<date>:[…]},
+// marks:{<date>:{at,by,r:[…]}}, moved:{<skill>:date}, wait:{<skill>:n}, how }. No mathwork.js (offline, first visit) → the app as before.
+if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.mathwork="mathwork.js";
+function mwLib(){ return (typeof window!=="undefined"&&window.HoweMathWork)||null; }
+function mwArr(v){ return (Array.isArray(v)?v:Object.values(v||{})).filter(Boolean); }
+function mwItems(kid){ return mwArr((typeof masteryData!=="undefined"&&masteryData&&masteryData[kid])||[]); }
+// Is this card worked out in the notebook? (false until mathwork.js is here)
+function mwOut(deck,name){ const M=mwLib(); return !!(M&&M.skillsOf(String(deck==null?"":deck),String(name==null?"":name))); }
+function mwKeep(deck,list){ return mwLib()?(list||[]).filter(n=>!mwOut(deck,n)):list; }
+function mwWasOf(it){ return it?(it.mwWas||it.status):""; }
+// the copy in memory: every such card steps out of the drills
+function mwFold(md){
+  md=md||(typeof masteryData!=="undefined"&&masteryData); if(!mwLib()||!md) return 0; let n=0;
+  ((typeof ROSTER!=="undefined"&&ROSTER)||[]).forEach(kid=>mwArr(md[kid]).forEach(it=>{ if(!it.mwWas&&!mwOut(it.subject,it.prompt)) return;
+    if(it.status!=="parked"){ if(!it.mwWas) it.mwWas=it.status||"active"; it.status="parked"; n++; } else if(!it.mwWas) it.mwWas="parked"; }));
+  return n;
+}
+function mwRec(kid){ const s=((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid]; return (s&&s.mathWork&&typeof s.mathWork==="object")?s.mathWork:{}; }
+let _mwMemo={};
+function mwState(kid){ const M=mwLib(); if(!M) return {}; const r=mwRec(kid), sig=JSON.stringify([r.base,r.marks,r.moved]), m=_mwMemo[kid]; if(m&&m.sig===sig) return m.st; const st=M.fold(r); _mwMemo[kid]={sig,st}; return st; }
+function mwDry(){ return typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun()); }
+// one multi-path update under the child's math work; null removes
+function mwWrite(kid,upd){
+  if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.mathWork||typeof ns.mathWork!=="object") ns.mathWork={};
+  Object.keys(upd).forEach(p=>{ const ks=p.split("/"), z=ks.pop(); let o=ns.mathWork; ks.forEach(k=>{ if(!o[k]||typeof o[k]!=="object") o[k]={}; o=o[k]; }); if(upd[p]===null) delete o[z]; else o[z]=upd[p]; });
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(!mwDry()) db.ref("notebookSettings/"+kid+"/mathWork").update(upd); }catch(e){ if(typeof dbg==="function") dbg("math work save failed: "+((e&&e.message)||e)); }
+}
+function mwToday(){ return _todayStr(); }
+// ── which skills ──
+function mwUnitOf(id){ const us=((typeof unitStudies!=="undefined"&&unitStudies)||{}); return us[id]||Object.keys(us).map(k=>us[k]).find(u=>u&&(u.id===id||u.starter===id))||null; }
+function mwUid(u){ const M=mwLib(), id=(u&&u.id)||u; return (M&&u&&u.starter&&!M.UNITS[id])?u.starter:id; }
+function mwUnits(kid){ const M=mwLib(), seen={}, out=[]; if(!M) return out; Object.keys(M.SK).forEach(k=>{ const id=M.SK[k].u; if(seen[id]) return; seen[id]=1; const u=mwUnitOf(id), ks=u&&(u.kidStage||{})[kid]; if(u&&(u.enrolled||{})[kid]&&ks&&Number.isFinite(Number(ks.stage))) out.push(u); }); return out; }
+function mwKey(u,n){ return mwUid(u)+":"+Number(n); }
+function mwStagesOn(u,kid){ const ks=(u.kidStage||{})[kid], at=Number(ks.stage), out=[at]; try{ if(typeof rbHas==="function"&&rbHas(u,kid)){ const R=_rbRouteOf(ks); Object.keys((R&&R.started)||{}).forEach(id=>{ const m=/^s(-?\d+)$/.exec(id); if(m&&out.indexOf(+m[1])<0) out.push(+m[1]); }); } }catch(e){} return out; }
+// the skills being learned now: every math unit's own stage, and one started before that is not learned yet
+function mwOpenSkills(kid){
+  const M=mwLib(), out=[], st=mwState(kid), on={}; if(!M) return out;
+  mwUnits(kid).forEach(u=>{ on[mwUid(u)]=1; mwStagesOn(u,kid).forEach(n=>{ const k=mwKey(u,n); if(M.SK[k]&&out.indexOf(k)<0) out.push(k); }); });
+  Object.keys(st).forEach(k=>{ if(st[k].st==="new"&&st[k].days>0&&!M.SK[k].soft&&out.indexOf(k)<0) out.push(k); });
+  mwItems(kid).forEach(it=>{ if(it.mwWas!=="introduction") return; const s=M.skillsOf(it.subject,it.prompt)||[]; if(!s.length||s.some(k=>on[M.SK[k].u])) return; if(out.indexOf(s[0])<0) out.push(s[0]); });   // his own cards, with no unit on
+  return out;
+}
+function mwHolds(kid,u,n){ const M=mwLib(), k=mwKey(u,n); if(!M||!M.SK[k]||!mwRec(kid).on) return false; return M.holds(mwState(kid),k); }
+function mwAllOut(u,n){ if(!mwLib()) return false; const cs=(typeof _ustCards==="function")?_ustCards(u,n):[]; return cs.length>0&&cs.every(c=>mwOut(c._dk,c.name)); }
+// For the lessons (📖 lessons.js): is the notebook skill of this stage still being learned?
+function mwStageOpen(kid,unitId,n){ const M=mwLib(), k=mwKey(unitId,n); if(!M||!M.SK[k]) return null; const s=mwState(kid)[k]; return {open:!s||s.st!=="learned",state:(s&&s.st)||"new",days:(s&&s.tried)||0,first:(s&&s.first)||"",stuck:!!(s&&s.stuck)}; }
+function mwSkillName(k){ const M=mwLib(), s=M&&M.SK[k]; if(!s) return ""; const u=mwUnitOf(s.u), d=u&&(u.stages||[]).find(x=>x&&Number(x.n)===s.s); return (d&&d.label)||(M.NAMES&&M.NAMES[k])||""; }
+function mwUnitName(k){ const M=mwLib(), s=M&&M.SK[k], u=s&&mwUnitOf(s.u); return (u&&u.title)||""; }
+// ── the first day, once a child: what is already passed counts as learned ──
+function mwBase(kid){
+  const M=mwLib(), day=mwToday(), by={}, stage={}, out={}; mwItems(kid).forEach(it=>{ by[it.subject+"\u0001"+it.prompt]=mwWasOf(it); });
+  mwUnits(kid).forEach(u=>{ stage[mwUid(u)]=Number(u.kidStage[kid].stage); });
+  Object.keys(M.SK).forEach(k=>{ const S=M.SK[k], u=mwUnitOf(S.u);
+    const L=M.SKN[k]||(u&&typeof _ustCards==="function"?_ustCards(u,S.s).map(c=>[c._dk,c.name]):[]); if(!L.length) return;
+    const on=L.filter(c=>by[c[0]+"\u0001"+c[1]]==="active").length; if(!on) return;
+    if(on===L.length||(S.u in stage&&S.s<stage[S.u])) out[k]=day; });
+  return out;
+}
+let _mwBegun={};
+function mwCan(){ return !!mwLib()&&typeof _haMastReady!=="undefined"&&_haMastReady===true&&typeof _haUnitsReady!=="undefined"&&_haUnitsReady===true&&typeof notebookSettings!=="undefined"; }
+function mwBegin(kid){
+  if(_mwBegun[kid]||!mwCan()||mwRec(kid).on) return false;
+  const paper=mwItems(kid).some(it=>it.mwWas&&it.mwWas!=="parked"); if(!paper&&!mwOpenSkills(kid).length) return false;
+  _mwBegun[kid]=1; const day=mwToday();
+  const go=()=>{ const upd={on:day}, b=mwBase(kid); Object.keys(b).forEach(k=>{ upd["base/"+k]=b[k]; }); mwWrite(kid,upd); mwRefill(kid); };
+  if(mwDry()){ go(); return true; }
+  db.ref("notebookSettings/"+kid+"/mathWork/on").transaction(cur=>cur?undefined:day).then(r=>{ if(r&&r.committed){ go(); try{ renderAllSoon(); }catch(e){} } }).catch(()=>{ delete _mwBegun[kid]; });
+  return true;
+}
+// a new-card seat a notebook card was holding goes to the deck's next drill card
+function mwRefill(kid){
+  const freed={}; let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
+  items.forEach(i=>{ if(i&&i.mwWas==="introduction") freed[i.subject]=1; }); if(!Object.keys(freed).length) return 0;
+  const own={}; try{ mstSessions(kid).forEach(s=>{ if(s.kind!=="mix"&&s.kind!=="checkup") (s.decks||[]).forEach(d=>{ own[d]=1; }); }); }catch(e){}
+  const was=masteryKid, fresh=[]; masteryKid=kid;
+  try{ Object.keys(freed).forEach(d=>{ if(own[d]) return; const have=new Set(items.filter(i=>i&&i.subject===d).map(i=>i.prompt)); let n=items.filter(i=>i&&i.subject===d&&i.status==="introduction").length; const cap=mastIntroMaxFor(d);
+    for(const name of mastBankEligible(kid,d)){ if(n>=cap) break; if(have.has(name)) continue; const it=mastMintFromBank(d,name,items); items.push(it); fresh.push(it); have.add(name); n++; } }); } finally { masteryKid=was; }
+  if(fresh.length&&!mwDry()) mastPutCards(kid,items,fresh); return fresh.length;
+}
+function mwBeginAll(){ let n=0; if(mwCan()) ((typeof ROSTER!=="undefined"&&ROSTER)||[]).forEach(k=>{ try{ if(mwBegin(k)) n++; }catch(e){ if(typeof dbg==="function") dbg("math work start failed: "+((e&&e.message)||e)); } }); return n; }
+// Fetched right after the first paint; the drills are drawn again once it is here.
+function mwNeed(){ const us=Object.values((typeof unitStudies!=="undefined"&&unitStudies)||{}); return ((typeof ROSTER!=="undefined"&&ROSTER)||[]).some(k=>mwItems(k).length||us.some(u=>u&&u.enrolled&&u.enrolled[k])); }   // a family with no unit and no drill card never fetches the file
+function mwWake(){ if(typeof haLazyLoad!=="function"||!mwNeed()) return; haLazyLoad("mathwork").then(()=>{ mwFold(); mwBeginAll(); try{ renderAllSoon(); }catch(e){} }).catch(()=>{}); }
+// ── the stage rules ──
+if(typeof unitStageStatus==="function"){ const _mwStatus=unitStageStatus;
+  unitStageStatus=function(u,kid){ const r=_mwStatus(u,kid); if(!r||!mwLib()) return r;
+    const cs=_ustCards(u,r.stage).filter(c=>mwOut(c._dk,c.name)&&!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly&&!(typeof ustSide==="function"&&ustSide(u,c._dk)));
+    if(cs.length){ const held=(typeof sameHeld==="function")?sameHeld(kid):{}; r.total=Math.max(0,r.total-cs.length);   // only the drill cards are counted; a card that is the same as one in another deck was counted for it
+      cs.forEach(c=>{ if(typeof sameTwin!=="function"||held[sameKey(c._dk,c.name)]) return; const t=sameTwin(held,c._dk,c.name); if(t==="on") r.on--; else if(t==="learn") r.learn--; }); r.on=Math.max(0,Math.min(r.on,r.total)); r.learn=Math.max(0,r.learn);
+      const sd=_ustStageDef(u,r.stage)||{}; r.need=(sd.readyAt>0&&sd.readyAt<r.total)?sd.readyAt:r.total; r.ready=r.on>=r.need; }   // nothing left to drill here: the notebook decides
+    const k=mwKey(u,r.stage), M=mwLib(); if(M.SK[k]&&!M.SK[k].soft&&mwRec(kid).on){ const s=mwState(kid)[k]; r.mw={key:k,run:(s&&s.run)||0,need:s&&s.st==="again"?M.NEED_AGAIN:M.NEED,learned:!!s&&s.st==="learned"}; if(mwHolds(kid,u,r.stage)) r.ready=false; }
+    return r; }; }
+if(typeof sdoneIs==="function"){ const _mwDone=sdoneIs;
+  sdoneIs=function(u,kid,n,items){ if(!mwLib()) return _mwDone(u,kid,n,items); const cs=_ustCards(u,n), out=cs.filter(c=>mwOut(c._dk,c.name)); if(!out.length) return _mwDone(u,kid,n,items);
+    if(mwHolds(kid,u,n)) return false; if(out.length===cs.length) return !!mwRec(kid).on;
+    return _mwDone(u,kid,n,mwArr(items).concat(out.map(c=>({subject:c._dk,prompt:c.name,status:"active"})))); }; }
+if(typeof _ustApply==="function"){ const _mwApply=_ustApply;
+  _ustApply=function(u,kid,stageN,knows,subject,mapId){
+    if(!mwLib()||!u||!Array.isArray(u.decks)) return _mwApply(u,kid,stageN,knows,subject,mapId);
+    const cs=_ustCards(u,stageN); if(!cs.some(c=>mwOut(c._dk,c.name))) return _mwApply(u,kid,stageN,knows,subject,mapId);
+    if(cs.every(c=>mwOut(c._dk,c.name))){ if((typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))||(typeof uaLocked==="function"&&uaLocked(u,kid))) return null; return {iu:{},bu:{},defs:{},gate:null,gates:[],hold:{},modes:{},intro:{},howto:{main:{},kid:{}}}; }
+    return _mwApply(Object.assign({},u,{decks:u.decks.map(d=>(d&&Array.isArray(d.cards))?Object.assign({},d,{cards:d.cards.filter(c=>!(c&&c.stage===stageN&&mwOut(d.key,c.name)))}):d)}),kid,stageN,knows,subject,mapId); }; }
+if(typeof _rbPiece==="function"){ const _mwPiece=_rbPiece;
+  _rbPiece=function(u,id){ const P=_mwPiece(u,id); if(!P||!mwLib()) return P; const cards=P.cards.filter(c=>!mwOut(c.deck,c.name)); if(cards.length===P.cards.length) return Object.assign({},P,{mwU:u});
+    return Object.assign({},P,{cards,need:P.need>=P.cards.length?cards.length:Math.min(P.need,cards.length),mwAll:!cards.length,mwU:u}); }; }
+if(typeof _rbCount==="function"){ const _mwCount=_rbCount;
+  _rbCount=function(P,C){ const S=_mwCount(P,C); if(!mwLib()||P.kind!=="stage"||!C||!C.mwKid) return S; if(P.mwAll){ S.ready=true; S.has=1; } if(P.mwU&&mwHolds(C.mwKid,P.mwU,P.n)) S.ready=false; return S; }; }
+if(typeof _rbCardsOf==="function"){ const _mwCardsOf=_rbCardsOf; _rbCardsOf=function(kid){ const C=_mwCardsOf(kid); if(C) C.mwKid=kid; return C; }; }
+// ── the drills: every rule in one place ──
+function mwWithBank(fn){ const was=mastFullBank; mastFullBank=function(k){ const b=was(k)||{}, o={}; Object.keys(b).forEach(d=>{ o[d]=mwKeep(d,b[d]); }); return o; }; try{ return fn(); } finally{ mastFullBank=was; } }
+// run fn while a passed notebook card counts as passed again (where a child is on a path, when a grade's units are set up)
+function mwShow(kid,u,fn){ if(!mwLib()) return fn(); const M=mwLib(), st=mwState(kid), done=(d,n)=>{ const k=M.skillsOf(d,n); return !!k&&k.some(x=>st[x]&&st[x].st==="learned"); }, was=masteryData[kid], have={};
+  const list=mwItems(kid).map(it=>{ have[it.subject+"\u0001"+it.prompt]=1; return it.mwWas?Object.assign({},it,{status:it.mwWas==="active"||done(it.subject,it.prompt)?"active":"introduction"}):it; });
+  if(u) (u.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&!have[d.key+"\u0001"+c.name]&&done(d.key,c.name)) list.push({id:"mw",subject:d.key,prompt:c.name,status:"active",tier:"monthly"}); }));
+  masteryData[kid]=list; try{ return fn(); } finally{ masteryData[kid]=was; } }
+(function(){
+  const wrap=(name,get,set,make)=>{ if(typeof get()==="function") set(make(get())); };
+  wrap("p",()=>typeof mastIsParked==="function"&&mastIsParked,f=>{ mastIsParked=f; },o=>function(i){ return o(i)&&!i.mwWas; });   // it is not waiting for a drill …
+  wrap("n",()=>typeof mastIsNeverDrill==="function"&&mastIsNeverDrill,f=>{ mastIsNeverDrill=f; },o=>function(i){ return !!(i&&i.mwWas)||o(i); });   // … and no drill asks it
+  wrap("e",()=>typeof mastBankEligible==="function"&&mastBankEligible,f=>{ mastBankEligible=f; },o=>function(kid,cat){ return mwKeep(cat,o.apply(this,arguments)); });
+  wrap("c",()=>typeof drillsCompletedCats==="function"&&drillsCompletedCats,f=>{ drillsCompletedCats=f; },o=>function(kid){ return mwLib()?mwWithBank(()=>o(kid)):o(kid); });
+  wrap("f",()=>typeof mastCatFinishedLearning==="function"&&mastCatFinishedLearning,f=>{ mastCatFinishedLearning=f; },o=>function(items,cat){ return mwLib()?mwWithBank(()=>o(items,cat)):o(items,cat); });
+  wrap("g",()=>typeof mastGateStart==="function"&&mastGateStart,f=>{ mastGateStart=f; },o=>function(kid,items){ const L=(items||[]).filter(i=>i&&i.mwWas&&i.status==="parked"); L.forEach(i=>{ i.status="active"; }); try{ return o.apply(this,arguments); } finally{ L.forEach(i=>{ i.status="parked"; }); } });
+  wrap("s",()=>typeof unitCardStatus==="function"&&unitCardStatus,f=>{ unitCardStatus=f; },o=>function(kid,deck,name){ if(mwOut(deck,name)){ const it=mwItems(kid).find(i=>i.subject===deck&&i.prompt===name), k=mwLib().skillsOf(deck,name)||[], st=mwState(kid); return (it&&it.mwWas==="active")||k.some(x=>st[x]&&st[x].st==="learned")?{k:"mastered",lbl:"passed",c:"#15803d",bg:"#f0fdf4"}:{k:"notebook",lbl:"in the notebook",c:"#0f766e",bg:"#f0fdfa"}; } return o.apply(this,arguments); });
+  const lean=u=>(!u||!mwLib()||!Array.isArray(u.decks)||!u.decks.some(d=>d&&(d.cards||[]).some(c=>c&&mwOut(d.key,c.name))))?u:Object.assign({},u,{decks:u.decks.map(d=>(d&&Array.isArray(d.cards))?Object.assign({},d,{cards:d.cards.filter(c=>!(c&&mwOut(d.key,c.name)))}):d)});
+  wrap("r",()=>typeof unitSprintRounds==="function"&&unitSprintRounds,f=>{ unitSprintRounds=f; },o=>function(u,kid){ return o(lean(u),kid); });   // a speed round holds the drill cards only
+  wrap("t",()=>typeof unitSprintEtaDays==="function"&&unitSprintEtaDays,f=>{ unitSprintEtaDays=f; },o=>function(u,kid){ return o(lean(u),kid); });
+  wrap("u",()=>typeof utsRungs==="function"&&utsRungs,f=>{ utsRungs=f; },o=>function(kid,u){ const out=o.apply(this,arguments); if(mwLib()&&out){ const ks=new Set(utsDecks(u).map(d=>d.key)); mwItems(kid).forEach(i=>{ if(i.mwWas&&ks.has(i.subject)&&i.dir!=="prod"&&!i.twinOf){ out.parked--; out.total--; } }); } return out; });
+  wrap("l",()=>typeof looseFrontier==="function"&&looseFrontier,f=>{ looseFrontier=f; },o=>function(u,kid){ return mwShow(kid,u,()=>o(u,kid)); });
+  wrap("v",()=>typeof v34Frontier==="function"&&v34Frontier,f=>{ v34Frontier=f; },o=>function(u,kid,from){ return mwShow(kid,u,()=>o(u,kid,from)); });
+  wrap("a",()=>typeof rfTrig==="function"&&rfTrig,f=>{ rfTrig=f; },o=>function(kid,a){ const un=a&&typeof rfUnit==="function"&&rfUnit(a.deck); return mwShow(kid,un&&un.u||null,()=>o(kid,a)); });
+  wrap("h",()=>typeof sameHeld==="function"&&sameHeld,f=>{ sameHeld=f; },o=>function(kid){ return mwLib()?mwShow(kid,null,()=>o(kid)):o(kid); });
+  // Customize (under Look back; the calm Notebooks page, nbpage.js, has a row of its own under More settings) · Kids' Corner (under the day's school) · the button over the math page on a tablet
+  wrap("b",()=>typeof nbPaperRowHtml==="function"&&nbPaperRowHtml,f=>{ nbPaperRowHtml=f; },o=>function(kid){ return o.apply(this,arguments)+(typeof nbcNum==="function"?"":mwRowHtml(kid)); });
+  wrap("k",()=>typeof kcSchoolHTML==="function"&&kcSchoolHTML,f=>{ kcSchoolHTML=f; },o=>function(k){ return o.apply(this,arguments)+mwKcHTML(k); });
+  wrap("m",()=>typeof rsTick==="function"&&rsTick,f=>{ rsTick=f; },o=>function(v){ try{ mwTick(v); }catch(e){} return o.apply(this,arguments); });
+  // the Units page (one child at a time): a stage worked out on paper counts its days all right, and a stage whose drill cards are done says what it waits for
+  wrap("j",()=>typeof ulkProg==="function"&&ulkProg,f=>{ ulkProg=f; },o=>function(u,kid){ const ss=mwLib()&&typeof unitStageStatus==="function"?unitStageStatus(u,kid):null; if(!ss||!ss.mw) return o.apply(this,arguments);
+    const w=ss.mw, n=w.learned?w.need:Math.min(w.run,w.need), m={n,t:w.need,learned:w.learned,all:!ss.total}; if(ss.total>0) return Object.assign({},o.apply(this,arguments),{mw:m});
+    const sd=(u.stages||[]).find(x=>x&&x.n===ss.stage)||{}; return {n,t:w.need,learn:0,stage:ss.stage,label:sd.label||"",ready:!!ss.ready,next:ss.next||null,done:!!(ss.ready&&!ss.next),mw:m}; });
+  wrap("q",()=>typeof ulkLine==="function"&&ulkLine,f=>{ ulkLine=f; },o=>function(p){ const m=p&&p.mw; if(!m||p.done) return o.apply(this,arguments); const say=m.learned?"Notebook half learned.":"Math in the notebook: "+m.n+" of "+m.t+" days all right in a row."; return m.all?say:o.apply(this,arguments)+" "+say; });
+  // the records and the units as they arrive
+  wrap("d",()=>typeof haDecodeMastery==="function"&&haDecodeMastery,f=>{ haDecodeMastery=f; },o=>function(v){ const m=o(v); try{ mwFold(m); mwSoon(); }catch(e){} return m; });
+  wrap("i",()=>typeof haDecodeUnits==="function"&&haDecodeUnits,f=>{ haDecodeUnits=f; },o=>function(v){ const m=o(v); try{ mwSoon(); }catch(e){} return m; });
+})();
+let _mwT=0; function mwSoon(){ if(_mwT||typeof setTimeout!=="function") return; _mwT=1; setTimeout(function(){ _mwT=0; if(mwLib()) mwBeginAll(); else mwWake(); },0); }
+// after a drill, or after a page is checked: a stage that is ready now may start the next one by itself
+function mwAfter(kid){ try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){} try{ if(typeof rbAfterDrill==="function") rbAfterDrill(kid); }catch(e){} }
+// ── the week's problems ──
+function mwGradeN(kid){ let k=""; try{ k=String((nbLevelGrade(kid)||{}).key||""); }catch(e){} if(/^pre/i.test(k)) return -1; if(/^k/i.test(k)) return 0; const n=parseInt(k,10); return n>0?n:3; }
+function mwPerDay(kid){ const g=mwGradeN(kid); return g<0?2:g<1?3:g<3?4:g<5?5:6; }
+function mwHow(kid){ if(typeof nbtMode==="function"&&nbtMode(kid)==="tablet") return "tablet"; const r=mwRec(kid); if(r.how==="screen"||r.how==="paper") return r.how; const s=((notebookSettings||{})[kid])||{}; return (r.weeks||Object.keys(s).some(k=>k!=="mathWork"))?"paper":"screen"; }
+function mwDayName(iso){ const d=new Date(iso+"T12:00:00"), f=o=>d.toLocaleDateString("en-US",o); return [f({weekday:"short"}),f({month:"short",day:"numeric"}),f({weekday:"long"})+", "+f({month:"long",day:"numeric"})]; }
+// printed and not checked yet: planned as if it goes right, so the next week does not ask the same things over
+function mwStateFor(kid,before){ const M=mwLib(), r=mwRec(kid), marks=Object.assign({},r.marks), pend=(_mwPend[kid]&&_mwPend[kid].w)||{};
+  const all=Object.assign({},r.weeks,pend); Object.keys(all).forEach(w=>{ const d=(all[w]||{}).d||{}; Object.keys(d).forEach(iso=>{ if(!marks[iso]&&iso<before&&iso>=M.addD(before,-12)) marks[iso]={r:mwArr(d[iso]).map(x=>{ const p=M.unpack(x); return [p.s,p.k,p.c,1].join("|"); })}; }); });
+  return M.fold(Object.assign({},r,{marks})); }
+function mwReady(kid,st){ const o={}; Object.keys(st).forEach(k=>{ if(st[k].st==="learned") o[k]=1; }); return o; }
+function mwAvoid(kid){ const M=mwLib(), out=[], r=mwRec(kid), add=l=>mwArr(l).forEach(x=>{ const p=M.unpack(x); out.push(p.q+"→"+p.a); }); Object.keys(r.weeks||{}).forEach(w=>{ const d=(r.weeks[w]||{}).d||{}; Object.keys(d).forEach(i=>add(d[i])); }); Object.keys(r.live||{}).forEach(i=>add(r.live[i])); return out; }
+let _mwPend={};   // built in this print, not saved yet: { <kid>: { w: {<week>: record}, m: [what the pages were made from] } }
+function mwWeek(kid,wk,dates){
+  const M=mwLib(); if(!M||!dates) return null; let off=()=>false; try{ off=nbWkFrame(kid,dates).isOff; }catch(e){}
+  const saved=(mwRec(kid).weeks||{})[wk], P=_mwPend[kid]=_mwPend[kid]||{w:{},m:[]}; let days={};
+  if(saved&&saved.d) Object.keys(saved.d).sort().forEach(iso=>{ days[iso]=mwArr(saved.d[iso]).map(x=>M.again(kid,iso,x)); });
+  else{ const isos=["monday","tuesday","wednesday","thursday","friday"].filter(d=>dates[d]).map(d=>nbWkIso(dates[d],0)).filter(i=>i&&!off(i)).sort(); if(!isos.length) return null;
+    const st=mwStateFor(kid,isos[0]), open=mwOpenSkills(kid).filter(k=>!(st[k]&&st[k].st==="learned")), extra=mwNextSkills(kid,st); days=M.plan({kid,days:isos,n:mwPerDay(kid),open:open.concat(extra),st,ready:mwReady(kid,st),avoid:mwAvoid(kid)});
+    if(!Object.keys(days).some(d=>days[d].length)) return null;
+    const rec={on:mwToday(),d:{}}; Object.keys(days).forEach(d=>{ if(days[d].length) rec.d[d]=days[d].map(M.pack); }); P.w[wk]=rec; }
+  let label=""; try{ label=(window.HoweNotebooks&&window.HoweNotebooks.weekDatesRange)?window.HoweNotebooks.weekDatesRange(dates):""; }catch(e){}
+  const m={kid,wk,name:mwNbName(kid),week:parseInt(String(wk).replace(/\D/g,""),10)||1,dates:label,days,young:mwGradeN(kid)<3,label:mwSkillName,dayName:mwDayName}; P.m.push(m); return m;
+}
+// printing ahead: a stage that would be finished by then hands over to the next one
+function mwNextSkills(kid,st){ const M=mwLib(), out=[], now=mwState(kid); mwUnits(kid).forEach(u=>{ const n=Number(u.kidStage[kid].stage), k=mwKey(u,n); if(!(M.SK[k]&&st[k]&&st[k].st==="learned"&&!(now[k]&&now[k].st==="learned"))) return; const s=(typeof _ustStagesWithCards==="function"?_ustStagesWithCards(u):[]).find(x=>x.n>n), z=s&&mwKey(u,s.n); if(z&&M.SK[z]&&out.indexOf(z)<0) out.push(z); }); return out; }
+function mwNbName(kid){ const s=((notebookSettings||{})[kid])||{}; let r={}; try{ r=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){} return (typeof s.notebookName==="string"&&s.notebookName.trim())||r.name||cap(kid); }
+// the weekly pages read the child's cards: hand them the skill's kinds with new numbers, never the old cards word for word
+function mwNbItems(kid,wk,list){
+  const M=mwLib(), st=mwState(kid), out=mwArr(list).filter(it=>!it.mwWas&&!mwOut(it.subject,it.prompt)), open=mwOpenSkills(kid), known=Object.keys(st).filter(k=>st[k].st==="learned"&&open.indexOf(k)<0);
+  const add=(k,status)=>{ const by={}; (M.SKN[k]||[]).forEach(c=>{ (by[c[0]]=by[c[0]]||[]).push(c[1]); });
+    Object.keys(by).forEach(d=>{ const put=(q,a,i)=>out.push({id:"mw_"+k.replace(/[^a-z0-9]/gi,"_")+"_"+d.length+"_"+i,subject:d,type:d.toLowerCase(),prompt:q,answer:a,status,tier:status==="introduction"?"daily":"monthly",review_mode:"flash",drop_count:0,recentMiss:0,consecutive_correct:0,cycle:1,tally_dots:0,mwPaper:true});
+      if(!M.AS_IS[d]){ by[d].forEach((n,i)=>{ let a=""; try{ a=mastGetDef(kid,n,d)||""; }catch(e){} put(n,a,i); }); return; }
+      const story=/Stories|Problems/.test(d), seen={}; for(let i=0,got=0;i<24&&got<6;i++){ const kd=i%M.SK[k].kinds.length, p=M.make([kid,wk,"wk",i].join("|"),k,kd,0); if(p.pic||p.opts||p.t!=="n"||p.u&&!story||/[{▢]/.test(p.q)||(p.q.length>26)!==story||seen[p.q]) continue; seen[p.q]=1; got++; put(p.q,p.a+(p.u?" "+p.u:""),i); } }); };
+  open.forEach(k=>add(k,"introduction")); known.forEach(k=>add(k,"active")); return out;
+}
+(function(){
+  if(typeof haNbContext==="function"){ const ctx0=haNbContext;
+    haNbContext=function(kid){ const c=ctx0.apply(this,arguments); try{ _mwPend[kid]={w:{},m:[]}; if(!mwLib()||!mwRec(kid).on||!c) return c;
+        const wk=nbTargetWk(); c.masteryItems=mwNbItems(kid,wk,c.masteryItems); if(mwHow(kid)!=="screen"){ const m=mwWeek(kid,wk,(c.weekData&&c.weekData.dates)||{}); if(m||mwHow(kid)==="tablet") c.mathWork=Object.assign(m||{kid,wk,name:mwNbName(kid),week:nbTargetWkNum(),days:{}},{live:mwHow(kid)==="tablet"?1:0,weekdays:["monday","tuesday","wednesday","thursday","friday"].filter(d=>((c.weekData&&c.weekData.dates)||{})[d]).join(" ")}); }
+      }catch(e){ if(typeof dbg==="function") dbg("math page skipped: "+((e&&e.message)||e)); } return c; }; }
+  if(typeof nbWkCtx==="function"){ const wk0=nbWkCtx;
+    nbWkCtx=function(base,carried,i,n0,dates){ const c=wk0.apply(this,arguments); try{ const m=base&&base.mathWork; if(m&&i){ const w=mwWeek(m.kid,"week"+(n0+i),dates); c.mathWork=w?Object.assign(w,{live:m.live}):null; } }catch(e){ c.mathWork=null; } return c; }; }
+  if(typeof luWordsPersistCursor==="function"){ const save0=luWordsPersistCursor;   // every print, PDF and tablet send comes through here
+    luWordsPersistCursor=function(kid){ const r=save0.apply(this,arguments); try{ mwKeepPrinted(kid); }catch(e){} return r; }; }
+})();
+// what was printed is kept so it can be checked; five weeks later an unchecked page is let go
+function mwKeepPrinted(kid){
+  const M=mwLib(), P=_mwPend[kid]; if(!M||!P) return 0; const r=mwRec(kid), upd={}; let n=0;
+  P.m.forEach(m=>{ if(!m.used||(r.weeks||{})[m.wk]||!P.w[m.wk]) return; upd["weeks/"+m.wk]=P.w[m.wk]; n++; }); if(!n) return 0;
+  const old=M.addD(mwToday(),-35); Object.keys(r.weeks||{}).forEach(w=>{ const ds=Object.keys((r.weeks[w]||{}).d||{}).sort(); if(!upd["weeks/"+w]&&(!ds.length||ds[ds.length-1]<old)) upd["weeks/"+w]=null; });
+  Object.keys(r.live||{}).forEach(d=>{ if(d<old) upd["live/"+d]=null; });
+  mwWrite(kid,upd); return n;
+}
+// ── checking a paper day ──
+function mwDue(kid,now){   // [{iso, rows}] printed days up to today that nobody checked, oldest first
+  const M=mwLib(), r=mwRec(kid); if(!M||!r.on) return []; const t=mwToday(), from=M.addD(t,-28), h=(now||new Date()).getHours(), out=[];
+  Object.keys(r.weeks||{}).forEach(w=>{ const d=(r.weeks[w]||{}).d||{}; Object.keys(d).forEach(iso=>{ if((r.marks||{})[iso]||iso>t||iso<from||(iso===t&&h<12)) return; out.push({iso,rows:mwArr(d[iso]).map(M.unpack)}); }); });
+  return out.sort((a,b)=>a.iso<b.iso?-1:1);
+}
+function mwMayMark(){ return momHere()||(typeof _kioskD==="function"&&_kioskD()); }
+function mwBy(){ return momHere()?"mom":(typeof _kioskD==="function"&&_kioskD())?"dad":"app"; }
+let _mwUi={key:"",miss:{},more:{},last:null};
+function mwRowsOf(kid,iso){ const r=mwRec(kid), M=mwLib(); let l=null; Object.keys(r.weeks||{}).forEach(w=>{ const d=((r.weeks[w]||{}).d||{})[iso]; if(d) l=d; }); return mwArr(l||(r.live||{})[iso]).map(M.unpack); }
+function mwMark(kid,iso,miss,by){ const rows=mwRowsOf(kid,iso); if(!rows.length) return false; const upd={}; upd["marks/"+iso]={at:Date.now(),by:by||mwBy(),r:rows.map((p,i)=>[p.s,p.k,p.c,miss[i]?0:1].join("|"))}; mwWrite(kid,upd); mwAfter(kid); return true; }
+function mwRepaint(){ try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
+function mwTapAll(kid,iso){ if(!mwMayMark()) return; if(mwMark(kid,iso,{})){ _mwUi.last={kid,iso,t:"all right"}; _mwUi.key=""; mwRepaint(); } }
+function mwTapSome(kid,iso){ if(!mwMayMark()) return; const k=kid+"|"+iso; _mwUi.miss={}; _mwUi.key=_mwUi.key===k?"":k; mwRepaint(); }
+function mwTapTile(i){ _mwUi.miss[i]=!_mwUi.miss[i]; mwRepaint(); }
+function mwTapDone(kid,iso){ if(!mwMayMark()) return; const n=Object.keys(_mwUi.miss).filter(i=>_mwUi.miss[i]).length; if(mwMark(kid,iso,_mwUi.miss)){ _mwUi.last={kid,iso,t:n?n+" to practice again":"all right"}; _mwUi.key=""; _mwUi.miss={}; mwRepaint(); } }
+function mwTapSkip(kid,iso){ if(!mwMayMark()) return; const upd={}; upd["marks/"+iso]={at:Date.now(),by:mwBy(),skip:1}; mwWrite(kid,upd); _mwUi.last={kid,iso,t:"not done, so nothing counts"}; _mwUi.key=""; mwRepaint(); }
+function mwTapUndo(){ const L=_mwUi.last; if(!L||!mwMayMark()) return; const upd={}; upd["marks/"+L.iso]=null; mwWrite(L.kid,upd); _mwUi.last=null; mwRepaint(); }
+function mwTapMore(kid){ _mwUi.more[kid]=!_mwUi.more[kid]; mwRepaint(); }
+const MW_F="font-family:'DM Sans',sans-serif";
+function mwCss(){ const M=mwLib(); if(!M||typeof document==="undefined"||document.getElementById("mwk-css")) return; const s=document.createElement("style"); s.id="mwk-css"; s.textContent=M.CSS; document.head.appendChild(s); }
+function mwBtn(lbl,on,kind){ const c=kind==="go"?["#15803d","#15803d","#fff"]:kind==="miss"?["#b91c1c","#fff","#b91c1c"]:["#cbd5e1","#fff","#1f2937"]; return '<button onclick="'+on+'" style="min-height:42px;padding:7px 15px;border-radius:11px;border:1.5px solid '+c[0]+';background:'+c[1]+';color:'+c[2]+';font-size:13.5px;font-weight:800;cursor:pointer;'+MW_F+'">'+lbl+'</button>'; }
+function mwLinkBtn(lbl,on){ return '<button onclick="'+on+'" style="min-height:42px;border:none;background:none;padding:0 8px;color:#475569;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;'+MW_F+'">'+lbl+'</button>'; }
+function mwDueRow(kid,D){
+  const M=mwLib(), q="'"+kid+"','"+D.iso+"'", open=_mwUi.key===kid+"|"+D.iso, day=mwDayName(D.iso);
+  let h='<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #dcfce7"><span style="flex:1 1 110px;font-size:13.5px;font-weight:700;color:#1f2937">'+esc(day[2].split(",")[0])+' <span style="font-weight:600;color:#475569">'+esc(day[1])+'</span></span>'+(open?'':mwBtn("All right","mwTapAll("+q+")","go"))+mwBtn(open?"Close":"Some missed","mwTapSome("+q+")")+'</div>';
+  if(open) h+='<div style="font-size:12.5px;color:#475569;margin:0 0 6px">Tap the ones that were missed.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px">'+
+    D.rows.map((p,i)=>{ const m=!!_mwUi.miss[i]; return '<button onclick="mwTapTile('+i+')" aria-pressed="'+m+'" style="text-align:left;min-height:58px;padding:7px 10px;border-radius:11px;border:2px solid '+(m?'#dc2626':'#cbd5e1')+';background:'+(m?'#fef2f2':'#fff')+';color:#1f2937;cursor:pointer;'+MW_F+'"><span style="font-size:13px;line-height:1.35;display:block"><b style="color:#64748b">'+(i+1)+'</b> '+M.rich(p.q)+'</span><span style="font-size:14px;font-weight:800;color:'+(m?'#b91c1c':'#15803d')+'">'+(m?'✗ missed · ':'')+M.rich(p.a)+'</span></button>'; }).join("")+
+    '</div><div style="display:flex;gap:6px;align-items:center;margin:8px 0 4px">'+mwBtn("Checked","mwTapDone("+q+")","go")+mwLinkBtn("This day wasn’t done","mwTapSkip("+q+")")+'</div>';
+  return h;
+}
+// Mom's 🔴 Now and Dad's Today at a glance: the same lines
+function mwNowHTML(){
+  if(!mwLib()) return {n:0,html:""}; mwCss(); let n=0, h=""; const can=mwMayMark();
+  ((typeof ROSTER!=="undefined"&&ROSTER)||[]).forEach(kid=>{ let L=[]; try{ L=mwDue(kid); }catch(e){} if(!L.length) return; n++;
+    const all=_mwUi.more[kid]||L.length<=2, show=all?L:L.slice(0,2);
+    h+='<div class="mwk-due" style="background:#f0fdf4;border-left:3px solid #15803d;border-radius:8px;padding:9px 11px;margin-bottom:6px;'+MW_F+'"><div style="font-size:14px;font-weight:800;color:#1f2937;margin-bottom:4px">✏️ Check '+esc(cap(kid))+'’s math page</div>'+
+      (can?show.map(D=>mwDueRow(kid,D)).join("")+(all?'':mwLinkBtn("Show "+(L.length-2)+" more","mwTapMore('"+kid+"')")):'<div style="font-size:12px;font-weight:700;color:#475569">🔒 Put your code in under Dad’s controls to check it.</div>')+'</div>'; });
+  const S=mwStuckHTML(); n+=S.n; h+=S.html;
+  const U=_mwUi.last; if(U&&can) h+='<div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#166534;font-weight:700;'+MW_F+'"><span>✓ '+esc(cap(U.kid))+', '+esc(mwDayName(U.iso)[2].split(",")[0])+': '+esc(U.t)+'</span>'+mwLinkBtn("Undo","mwTapUndo()")+'</div>';
+  return {n,html:h};
+}
+// ten tries and still not three in a row: teach it again, or move on anyway
+function mwStuck(kid){ const r=mwRec(kid), st=mwState(kid); return Object.keys(st).filter(k=>st[k].stuck&&!(mwLib().SK[k].soft)&&st[k].tried>=(Number((r.wait||{})[k])||0)); }
+function mwLessonOf(k){ try{ if(typeof lsnIx==="undefined"||!lsnIx) return null; const S=mwLib().SK[k]; return mwArr(lsnIx.pages).find(p=>p&&p.unit===S.u&&Array.isArray(p.stage)&&p.stage.indexOf(S.s)>=0)||null; }catch(e){ return null; } }
+function mwStuckHTML(){
+  let n=0,h=""; const mom=momHere(); ((typeof ROSTER!=="undefined"&&ROSTER)||[]).forEach(kid=>{ let L=[]; try{ L=mwStuck(kid); }catch(e){} L.forEach(k=>{ n++; const q="'"+kid+"','"+k+"'", s=mwState(kid)[k], P=mwLessonOf(k);
+    h+='<div style="background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;padding:9px 11px;margin-bottom:6px;'+MW_F+'"><div style="font-size:14px;font-weight:800;color:#1f2937">'+esc(cap(kid))+' is stuck on '+esc(mwSkillName(k))+'</div><div style="font-size:12.5px;color:#475569;margin:2px 0 8px;line-height:1.4">'+s.tried+' days of trying. Teaching it once more usually helps. Every other topic keeps going.</div>'+
+      (mom?'<span style="display:inline-flex;gap:7px;flex-wrap:wrap">'+(P?mwBtn("📖 Teach it again","lsnShow('"+esc(P.id)+"','"+kid+"')","go"):'')+mwBtn("Keep practicing","mwTapKeep("+q+")")+mwBtn("Move on anyway","mwTapMove("+q+")")+'</span>':'<div style="font-size:12px;font-weight:700;color:#475569">Mom picks this one.</div>')+'</div>'; }); });
+  return {n,html:h};
+}
+function mwTapKeep(kid,k){ if(!momHere()) return; const upd={}; upd["wait/"+k]=((mwState(kid)[k]||{}).tried||0)+5; mwWrite(kid,upd); mwRepaint(); }
+function mwTapMove(kid,k){ if(!momHere()) return; const upd={}; upd["moved/"+k]=mwToday(); mwWrite(kid,upd); mwAfter(kid); mwRepaint(); if(typeof gwShowToast==="function") gwShowToast(cap(kid)+" moves on. It comes back in a checkup."); }
+// Units ▸ a child's row: where the notebook skill stands
+function mwUnitRowHtml(u,kid,esc2){
+  const M=mwLib(), ks=u&&(u.kidStage||{})[kid]; if(!M||!ks||!mwRec(kid).on) return ""; const k=mwKey(u,ks.stage), S=M.SK[k]; if(!S||S.soft) return "";
+  const s=mwState(kid)[k]; return '<div style="font-size:11px;color:#374151;margin-top:5px">✏️ In the notebook: '+(s&&s.st==="learned"?(s.moved?'moved on':'learned ✓'):(s&&s.run?s.run+' of '+(s.st==="again"?M.NEED_AGAIN:M.NEED)+' days all right in a row':'practicing'))+(mwAllOut(u,ks.stage)?'. No drill cards in this stage':'')+'</div>'; }
+// ── 🎛 Customize: where the math is done, and the page by itself ──
+function mwSetHow(kid,v){ if(!momHere()) return; mwWrite(kid,{how:v==="screen"?"screen":"paper"}); try{ const el=document.getElementById("content"); if(tab==="notebook"&&el) renderNotebook(el); }catch(e){} }
+function mwRowHtml(kid){
+  if(!momHere()||!mwLib()||!mwRec(kid).on) return ""; const how=mwHow(kid), tb=how==="tablet";
+  const pill=(v,l)=>{ const on=how===v; return '<button onclick="mwSetHow(\''+kid+'\',\''+v+'\')" aria-pressed="'+on+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on?'#9a3412':'#fed7aa')+';background:'+(on?'#9a3412':'#fff')+';color:'+(on?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;'+MW_F+'">'+l+'</button>'; };
+  const link=(l,w)=>'<button onclick="mwPrint(\''+kid+'\',\''+w+'\')" style="min-height:40px;padding:5px 12px;border-radius:20px;border:1.5px solid #fed7aa;background:#fff;color:#9a3412;font-size:12px;font-weight:700;cursor:pointer;'+MW_F+'">'+l+'</button>';
+  return '<div id="mwk-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Math practice:</span>'+(tb?'<span style="font-size:12px;font-weight:700;color:#475569">on the tablet notebook, checked by the app</span>':pill("paper","📄 A notebook page")+pill("screen","📱 On the screen"))+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(how==="paper"?'One sheet a week. You tap the missed ones on Mom’s Day.':how==="screen"?'A few problems a day in Kids’ Corner. The app checks them.':'New problems every day. A missed one is back the next day.')+'</div>'+
+    (how==="paper"?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+link("🖨 Print just the math page","student")+link("Its answers","parent")+'</div>':'')+'</div>';
+}
+async function mwPrint(kid,which){   // the week's math sheet by itself: a week already printed, or a child who only needs this page
+  if(!momHere()) return; try{ const lib=await haLoadNotebooksLib(); const c=haNbContext(kid), m=c.mathWork; if(!m||!Object.keys(m.days||{}).length){ alert("There are no math problems to print for this week."); return; }
+    m.used=true; lib.openHtml(mwLib().sheet(m,which),kid+"_math_"+(which==="parent"?"answers":"page")+"_"+m.wk+".html"); mwKeepPrinted(kid); }catch(e){ alert("Couldn’t make the math page: "+((e&&e.message)||e)); }
+}
+// ── the screen: a tablet notebook's math page, and Kids' Corner for a child with no notebook ──
+let _mwS=null;
+function mwTodayList(kid){ const M=mwLib(), iso=mwToday(), r=mwRec(kid), have=mwRowsOf(kid,iso); if(have.length){ let raw=null; Object.keys(r.weeks||{}).forEach(w=>{ const d=((r.weeks[w]||{}).d||{})[iso]; if(d) raw=d; }); return mwArr(raw||(r.live||{})[iso]).map(x=>M.again(kid,iso,x)); }
+  const st=mwState(kid), L=M.plan({kid,days:[iso],n:mwPerDay(kid),open:mwOpenSkills(kid).filter(k=>!(st[k]&&st[k].st==="learned")),st,ready:mwReady(kid,st),avoid:mwAvoid(kid)})[iso]||[];
+  if(L.length){ const upd={}; upd["live/"+iso]=L.map(M.pack); mwWrite(kid,upd); } return L; }
+function mwDoneToday(kid){ const m=(mwRec(kid).marks||{})[mwToday()]; return m&&!m.skip?m:null; }
+function mwLs(kid){ return "ha_mw_"+kid+"_"+mwToday(); }
+function mwOpenToday(kid){
+  if(!mwLib()||!mwRec(kid).on) return; mwCss(); const L=mwTodayList(kid); if(!L.length){ if(typeof gwShowToast==="function") gwShowToast("No math problems today."); return; }
+  let a={}; try{ a=JSON.parse(HA_LS.getItem(mwLs(kid))||"{}")||{}; }catch(e){} const D=mwDoneToday(kid); let at=0; while(at<L.length-1&&a[at]) at++;
+  _mwS={kid,iso:mwToday(),L,a,at,done:D?mwArr(D.r).map(x=>/\|1$/.test(x)):null,ink:{}}; mwDraw();
+}
+function mwClose(){ const o=document.getElementById("mwk-screen"); if(o) o.remove(); _mwS=null; mwRepaint(); try{ if(typeof nbtBarRender==="function"&&typeof nbtView!=="undefined"&&nbtView){ nbtBarRender(); nbtTodayRender(); } }catch(e){} }
+function mwSaveAns(){ const S=_mwS; if(S) try{ HA_LS.setItem(mwLs(S.kid),JSON.stringify(S.a)); }catch(e){} }
+// the keys for this answer: numbers always, and the signs or letters its kind needs. null = words, so the tablet's own keyboard
+function mwPad(p,young){ const a=mwLib().plain(p.a); if(/[A-Za-z]{2}/.test(a)||p.opts) return null; const more=[], all=a+" "+(p.alt||[]).join(" "); if(!young||/[.−\/]/.test(all+p.q)) more.push(".","−","/"); for(const c of all) if(!/[\d\s.\-−\/{}]/.test(c)&&more.indexOf(c)<0) more.push(c); if(/x/.test(more.join(""))&&more.indexOf("+")<0) more.push("+"); return ["7","8","9","4","5","6","1","2","3"].concat(more.length?[]:[]).concat(["0"],more,["⌫"]); }
+function mwKeyTap(c){ const S=_mwS; if(!S||S.done) return; let v=String(S.a[S.at]||""); if(c==="⌫") v=v.slice(0,-1); else if(c==="␣") v=v+" "; else if(v.length<40) v+=c; S.a[S.at]=v; mwSaveAns(); const i=document.getElementById("mwk-in"); if(i) i.value=v; mwNextOn(); }
+function mwType(v){ const S=_mwS; if(!S||S.done) return; S.a[S.at]=String(v).slice(0,60); mwSaveAns(); mwNextOn(); }
+function mwPick(i){ const S=_mwS; if(!S||S.done) return; S.a[S.at]=S.L[S.at].opts[i]; mwSaveAns(); mwDraw(); }
+function mwNextOn(){ const S=_mwS, b=document.getElementById("mwk-next"); if(b&&S) b.disabled=!String(S.a[S.at]||"").trim(); if(b) b.style.opacity=b.disabled?".45":"1"; }
+function mwGo(d){ const S=_mwS; if(!S) return; mwInkKeep(); if(d>0&&!String(S.a[S.at]||"").trim()) return; if(d>0&&S.at===S.L.length-1){ mwFinish(); return; } S.at=Math.max(0,Math.min(S.L.length-1,S.at+d)); mwDraw(); }
+function mwFinish(){ const S=_mwS, M=mwLib(); if(!S||S.done) return; const ok=S.L.map((p,i)=>!!M.check(p,String(S.a[i]||""))), miss={}; ok.forEach((x,i)=>{ if(!x) miss[i]=1; }); mwMark(S.kid,S.iso,miss,"app"); S.done=ok; mwDraw(); }
+function mwInkKeep(){ const S=_mwS, c=document.getElementById("mwk-ink"); if(S&&c&&S.inked) try{ S.ink[S.at]=c.toDataURL(); }catch(e){} if(S) S.inked=false; }
+function mwInkClear(){ const S=_mwS, c=document.getElementById("mwk-ink"); if(!c||!S) return; c.getContext("2d").clearRect(0,0,c.width,c.height); delete S.ink[S.at]; S.inked=false; }
+function mwInkSetup(){ const S=_mwS, c=document.getElementById("mwk-ink"); if(!c||!c.getContext) return; const b=c.getBoundingClientRect(), z=window.devicePixelRatio||1; c.width=Math.max(1,Math.round(b.width*z)); c.height=Math.max(1,Math.round(b.height*z)); const g=c.getContext("2d"); if(!g) return; g.scale(z,z); g.lineWidth=2.6; g.lineCap="round"; g.lineJoin="round"; g.strokeStyle="#1e293b";
+  if(S.ink[S.at]){ const im=new Image(); im.onload=()=>{ try{ g.drawImage(im,0,0,b.width,b.height); }catch(e){} }; im.src=S.ink[S.at]; }
+  let on=false, p=null; const at=e=>{ const q=c.getBoundingClientRect(); return [e.clientX-q.left,e.clientY-q.top]; };
+  c.onpointerdown=e=>{ on=true; p=at(e); try{ c.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); }; c.onpointermove=e=>{ if(!on) return; const q=at(e); g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(q[0],q[1]); g.stroke(); p=q; S.inked=true; e.preventDefault(); }; c.onpointerup=c.onpointercancel=()=>{ on=false; }; }
+function mwDraw(){
+  const S=_mwS, M=mwLib(); if(!S||!M) return; let o=document.getElementById("mwk-screen"); if(!o){ o=document.createElement("div"); o.id="mwk-screen"; document.body.appendChild(o); }
+  const was=o.querySelector("[data-mwsc]"), top0=(was&&o.dataset.at===String(S.at)&&!S.done)?was.scrollTop:0; o.dataset.at=String(S.at);   // the same problem drawn again keeps its place
+  o.style.cssText="position:fixed;inset:0;z-index:10070;background:#f0fdf4;display:flex;flex-direction:column;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;"+MW_F;
+  const top='<div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:3px solid #166534"><button onclick="mwClose()" aria-label="Close" style="min-width:46px;min-height:46px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;font-size:18px;font-weight:800;cursor:pointer">✕</button><span style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:#1e293b">✏️ Math practice</span><span style="flex:1"></span>'+S.L.map((p,i)=>'<span style="width:13px;height:13px;border-radius:50%;background:'+(S.done?(S.done[i]?'#16a34a':'#f59e0b'):i===S.at?'#166534':S.a[i]?'#86efac':'#e2e8f0')+'"></span>').join("")+'</div>';
+  if(S.done){ const n=S.done.filter(Boolean).length, all=n===S.L.length;
+    o.innerHTML=top+'<div style="flex:1;min-height:0;overflow:auto;padding:22px 16px"><div style="max-width:620px;margin:0 auto"><div style="font-family:\'Fraunces\',serif;font-size:28px;font-weight:700;color:#166534;text-align:center">'+(all?'All right! 🎉':n+' of '+S.L.length+' right')+'</div><div style="font-size:15px;color:#475569;text-align:center;margin:4px 0 16px">'+(all?'Math practice is done for today.':'The others come back with new numbers.')+'</div>'+
+      S.L.map((p,i)=>'<div style="display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid '+(S.done[i]?'#86efac':'#fcd34d')+';border-radius:13px;padding:10px 13px;margin-bottom:8px"><span style="flex:none;font-size:20px;font-weight:900;color:'+(S.done[i]?'#16a34a':'#b45309')+'">'+(S.done[i]?'✓':'✗')+'</span><span style="flex:1;font-size:15px;line-height:1.4;color:#1f2937">'+M.rich(p.q)+(S.a[i]?'<br><span style="color:#475569">You wrote <b>'+M.rich(S.a[i])+'</b></span>':'')+'</span></div>').join("")+
+      '<div style="text-align:center;margin-top:14px"><button onclick="mwClose()" style="min-height:52px;padding:10px 34px;border-radius:15px;border:none;background:#166534;color:#fff;font-size:17px;font-weight:800;cursor:pointer;'+MW_F+'">Done</button></div></div></div>'; return; }
+  const p=S.L[S.at], v=String(S.a[S.at]||""), young=mwGradeN(S.kid)<3, pad=mwPad(p,young), long=M.plain(p.q).length>70;
+  const key=c=>'<button onclick="mwKeyTap(this.dataset.c)" data-c="'+M.esc(c)+'" style="min-height:52px;border-radius:12px;border:1.5px solid #cbd5e1;background:'+(c==="⌫"?'#fef3c7':'#fff')+';font-size:21px;font-weight:700;color:#1e293b;cursor:pointer;'+MW_F+'">'+(c==="/"?'<span aria-label="fraction bar">/</span>':c)+'</button>';
+  const ans=p.opts?'<div style="display:flex;flex-direction:column;gap:9px">'+p.opts.map((x,i)=>'<button onclick="mwPick('+i+')" aria-pressed="'+(v===x)+'" style="min-height:54px;padding:8px 16px;border-radius:14px;border:2.5px solid '+(v===x?'#166534':'#cbd5e1')+';background:'+(v===x?'#dcfce7':'#fff')+';font-size:18px;font-weight:700;color:#1e293b;text-align:left;cursor:pointer;'+MW_F+'">'+M.rich(x)+'</button>').join("")+'</div>':
+    '<div style="display:flex;align-items:center;gap:9px;margin-bottom:10px"><input id="mwk-in" value="'+M.esc(v)+'" '+(pad?'inputmode="none" readonly':'')+' oninput="mwType(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" style="flex:1;min-width:0;height:56px;border-radius:14px;border:2.5px solid #166534;padding:0 14px;font-size:24px;font-weight:700;color:#1e293b;background:#fff;-webkit-user-select:text;user-select:text;'+MW_F+'">'+(p.u?'<span style="font-size:17px;font-weight:700;color:#475569">'+M.esc(p.u)+'</span>':'')+'</div>'+
+    (pad?'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+pad.map(key).join("")+(/\{/.test(p.a)?key("␣").replace(">␣<",">space<").replace("font-size:21px","font-size:14px"):'')+'</div>':'');
+  o.innerHTML=top+'<div data-mwsc="1" style="flex:1;min-height:0;overflow:auto;padding:14px"><div style="max-width:1080px;height:100%;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px"><div style="flex:1 1 420px;min-width:0;min-height:300px;display:flex;flex-direction:column;background:#fff;border:1.5px solid #bbf7d0;border-radius:18px;padding:16px 18px"><div style="font-size:13px;font-weight:700;color:#64748b">'+(p.c===1?'<b style="color:#92400e;background:#fef3c7;border-radius:8px;padding:1px 8px">Checkup</b> ':'')+esc(mwSkillName(p.s))+'</div><div style="font-size:'+(long?(young?21:19):(young?30:26))+'px;line-height:1.4;font-weight:600;color:#1e293b;margin:6px 0 8px">'+M.rich(p.q)+'</div>'+(p.pic?'<div class="mwk-live-pic" style="flex:none;max-width:100%;overflow:hidden;zoom:'+(/<table/.test(p.pic)?1.5:/<svg[\s\S]*<svg/.test(p.pic)?1.4:1.75)+'">'+p.pic+'</div>':'')+
+    '<div style="flex:1;min-height:150px;position:relative;border:1.5px dashed #cbd5e1;border-radius:14px;margin-top:8px"><canvas id="mwk-ink" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas><button onclick="mwInkClear()" style="position:absolute;right:8px;top:8px;min-height:38px;padding:4px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;font-weight:700;color:#475569;cursor:pointer;'+MW_F+'">Erase</button></div></div>'+
+    '<div style="flex:0 1 330px;min-width:270px">'+ans+'<div style="display:flex;gap:9px;margin-top:14px">'+(S.at?'<button onclick="mwGo(-1)" style="min-height:54px;padding:8px 18px;border-radius:15px;border:1.5px solid #cbd5e1;background:#fff;font-size:16px;font-weight:800;color:#475569;cursor:pointer;'+MW_F+'">Back</button>':'')+'<button id="mwk-next" onclick="mwGo(1)" '+(v.trim()?'':'disabled')+' style="flex:1;min-height:54px;border-radius:15px;border:none;background:#166534;color:#fff;font-size:18px;font-weight:800;cursor:pointer;opacity:'+(v.trim()?1:.45)+';'+MW_F+'">'+(S.at===S.L.length-1?'Finish':'Next')+'</button></div></div></div></div>';
+  if(top0) try{ o.querySelector("[data-mwsc]").scrollTop=top0; }catch(e){}
+  try{ mwInkSetup(); }catch(e){}
+}
+// Kids' Corner ▸ Today, for a child whose math is on the screen
+function mwKcHTML(kid){ if(!mwLib()||!mwRec(kid).on||mwHow(kid)!=="screen") return ""; try{ if(typeof schoolOffToday==="function"&&schoolOffToday()) return ""; if(typeof smapIsKidOff==="function"&&smapIsKidOff(kid,mwToday())) return ""; }catch(e){} const wd=new Date(mwToday()+"T12:00:00").getDay(); if(wd===0||wd===6) return "";
+  const D=mwDoneToday(kid); if(!D&&!mwOpenSkills(kid).length&&!Object.keys(mwState(kid)).length) return "";
+  return '<div style="padding:12px 12px 0"><button onclick="mwOpenToday(\''+kid+'\')" style="width:100%;display:flex;align-items:center;gap:12px;text-align:left;min-height:64px;padding:12px 16px;border-radius:16px;border:2px solid '+(D?'#86efac':'#166534')+';background:'+(D?'#f0fdf4':'#fff')+';cursor:pointer;'+MW_F+'"><span style="font-size:26px">✏️</span><span style="flex:1;font-size:17px;font-weight:800;color:#1f2937">Math practice<span style="display:block;font-size:13px;font-weight:600;color:#475569">'+(D?'Done for today':mwPerDay(kid)+' problems')+'</span></span><span style="font-size:20px;font-weight:900;color:#166534">'+(D?'✓':'▶')+'</span></button></div>'; }
+// 📱 the tablet notebook: a button over the math page, and its ✓ in the day's list
+function mwLiveAt(v,p){ try{ const fr=document.getElementById("nbt-doc"), pg=fr&&nbtPages(fr.contentDocument)[p-1]; return !!(pg&&pg.getAttribute("data-mwk-page")==="live"); }catch(e){ return false; } }
+function mwTick(v){ const h=document.getElementById("nbt-hold"); if(!h) return; let b=document.getElementById("mwk-go"); if(!v||!v.ready||!mwLib()||!mwLiveAt(v,v.page)){ if(b) b.remove(); return; } const D=mwDoneToday(v.kid);
+  if(!b){ b=document.createElement("button"); b.id="mwk-go"; h.appendChild(b); } b.style.cssText="position:absolute;left:50%;top:17%;transform:translate(-50%,0);z-index:3;line-height:1.3;min-width:260px;min-height:96px;padding:16px 30px;border-radius:22px;border:none;background:"+(D?"#15803d":"#166534")+";color:#fff;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 22px rgba(22,101,52,.35);"+MW_F;
+  b.innerHTML=D?"✓ Done for today":"Start today’s math"; b.onclick=()=>mwOpenToday(v.kid); }
+if(typeof nbtTodayIsInked==="function"){ const _mwInk=nbtTodayIsInked; nbtTodayIsInked=function(v,p){ return _mwInk(v,p)||(!!v&&mwLiveAt(v,p)&&!!mwDoneToday(v.kid)); }; }
+if(typeof nbPaperItems==="function"){ const _mwPaperItems=nbPaperItems; nbPaperItems=function(kid){ return _mwPaperItems(kid).filter(it=>!it.mwWas&&!mwOut(it.subject,it.prompt)); }; }
+// MATHWORK_END
 // MUSICPATH_START — 🎵 Music Path: instruments, notes and composers as a unit for every grade (Andrew 2026-12-24, on the
 // "Missing subjects, Pre-K to 8th" list of the 3rd–4th readiness report — no unit at any grade for music — "send out tons of
 // sessions and get all the things built and done"; his rule 2026-12-18: everything a kid learns in the notebook comes from a

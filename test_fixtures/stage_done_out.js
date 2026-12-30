@@ -41,6 +41,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./mathwork_out.js").out(s);   // ✏️ MATHWORK (2026-12-28) wraps sdoneIs: it comes out first
   if (s.indexOf("// STAGEDONE_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
     const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);

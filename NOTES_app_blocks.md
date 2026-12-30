@@ -4805,3 +4805,27 @@ Her words 2026-12-28 ("Yes, fix those three"; the first of the three: US history
 - Limits: the weekly feed has no Leave out row before it starts the unit (the button starts everything in one tap, so the
   feed only matters for a family that skipped the button); a left-out choice made before the tap lives on that device until
   the tap; grades below 7th still start the unit from the Units tab.
+
+## MATHWORK · math problems to work out live in the notebook; drills keep what is memorized (`mathwork.js`)
+
+Her words 2026-12-28: "drills would have the math facts and definitions that need to be memorized and notebooks would have the
+problems that practice the concepts"; "if they get wrong in notebooks they keep being practiced and not moved on"; "not the exact
+problem but a new one thats the same concept"; "Yes, just that skill"; "Yes, tap the misses"; "Yes, build the math".
+- **Files.** `mathwork.js` (lazy, fetched right after the first paint) holds the sort (2,233 cards by deck, skill and name), the
+  makers (173 skills, about 500 kinds of problem), the rules and the sheet. index.html has one block (after `SAMECARD_END`) that wraps
+  functions by name, and three lines outside it: Mom's Day Now, Dad's page, the unit card. notebooks.js has one block after LOOKBACK.
+- **Sort.** `mwOut(deck, name)`: worked out on paper. Such a card never sits in a drill, a speed round, a new-card seat or a stage's
+  card count. A record that had one keeps its place, dots and history: in memory only, `status:"parked"` + `mwWas:<real status>`.
+- **Saved** (targeted, only `notebookSettings/<kid>/mathWork`): `on`, `base/<skill>` (already passed that day), `weeks/<week>/d/<iso>`
+  (what was printed), `live/<iso>` (what a tablet showed), `marks/<iso>` (checked: who, when, right or missed), `moved`, `wait`, `how`.
+  Everything else (learned, back again, stuck, next checkup) is worked out from those, so two devices cannot disagree.
+- **Rules.** Learned: three days all right, every kind of the skill right, and the last try of each kind right. Checkups after 1, 3, 7
+  and 15 weeks; a miss brings back that skill only, until right two days in a row. Stuck after 10 tried days: Mom's Day offers the
+  lesson, Keep practicing, Move on anyway. A page nobody checked counts for nothing. Facts (`soft`) never hold a stage.
+- **A stage** is ready when its drill cards are (as before) and its skill is learned. `mwStageOpen(kid, unit, stage)` for lessons.
+- **Marks.** 1 tap all right, 3 taps with one missed, 0 on a tablet. Mom or Dad (`_kioskD()`).
+- **Reprint** gives the same problems (seed kept in the packed row). A new week gives new numbers.
+- **Tests:** `test_mathwork.js` (the file by itself), `test_mathwork_app.js` (the app), `test_mathwork_nb.js` (every notebook; nothing
+  handed over = byte for byte as before). Fixture `test_fixtures/mathwork_out.js` (`out`, `nb`, `sw`), first in the control chain.
+- **New math cards:** a card not in the table is a drill card. To send one to the notebook, add its name under its deck and skill in
+  `CARDS` and, for a new stage, a maker; `test_mathwork.js` holds the table to the units.
