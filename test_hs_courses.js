@@ -12,7 +12,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const FX = require("./test_fixtures/hs_courses_out.js"), OLDHTML = FX.out(HTML);
+const H0 = require("./test_fixtures/hs_catchup_out.js").out(HTML), FX = require("./test_fixtures/hs_courses_out.js"), OLDHTML = FX.out(H0);   // 🧭 HSCATCHUP wraps two of this block's functions by name: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 1200) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -41,7 +41,7 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
 (async () => {
   console.log("\n1. the marks");
   ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// PLACE78_END\n") + "// PLACE78_END\n".length === HTML.indexOf(A), "one HSCOURSES block, right after PLACE78");
-  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/HSCOURSES|HSC_(?:LIST|GRADES|SUBJECTS)|hsc[A-Z]/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace");
+  ok(OLDHTML === H0.slice(0, H0.indexOf(A)) + H0.slice(H0.indexOf(B) + B.length) && !/HSCOURSES|HSC_(?:LIST|GRADES|SUBJECTS)|hsc[A-Z]/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace");
   const words = blk.replace(/\n\/\/\s*/g, " ");
   ok(/2026-12-28/.test(blk) && /So have that freedom when it comes to the high school classes, please\./.test(words) && /Beside their courses/.test(words) && /Yes to both/.test(words), "dated with her words");
   ok(HTML.indexOf("\u{1F500}") < 0, "no 🔀");
