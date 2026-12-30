@@ -8244,7 +8244,7 @@ function kkRtIs(id){ return !!kkRtOpen&&kkRtOpen.id===id&&Date.now()-kkRtOpen.at
 function kkSameRows(who){
   const out={}, iso=_todayStr(), t=function(f){ try{ f(); }catch(e){} };   // one source that throws is left out, the rest stay
   if(who==="mom") t(function(){ if(typeof llParentRows!=="function") return; MC_SLOT_ORDER.forEach(function(sl){ llParentRows("mom",sl).forEach(function(r){
-    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
+    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label+(r.wall||"")/*FOLDTIME*/,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
   t(function(){ if(typeof dutyRows!=="function") return; if(typeof dutyAttach==="function") dutyAttach(); dutyRows(who,iso).forEach(function(r){
     out["du~"+r.id]={label:r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):""),slot:"",done:!!dutyRec(iso,r.id,who),tap:function(){ dutyToggle(who,iso,r.id); }}; }); });
   if(who==="mom") t(function(){ if(typeof hrdWall!=="function") return; hrdWall(iso).forEach(function(r){
@@ -19760,6 +19760,8 @@ const HouseEng=(function(){
     Object.keys(F).forEach(function(id){ if(F[F[id]]) delete F[id]; });
     return F; }/*HLGRID_*/
   const RANK={daily:1,set:2,every:3};
+  /*FOLDTIME*/ // 🧺 ov.laundry = {iso:{who:mins}}: folding laundry's minutes that day come off the person's limit first; their daily chores then go ahead of the rest, so the ones that can wait give way.
+  function laundryOf(ov,s,w){ const L=ov&&ov.laundry&&ov.laundry[s]; return Math.max(0,+(L&&L[w])||0); }/*FOLDTIME_*/
   function day(table,s,people,ov){
     ov=ov||{};/*BRKSTAND*/ ov=restOv(table,s,ov);/*BRKSTAND_*/ const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
     /*HLGRID*/const LK=linksOn(ov,s,jobs), LC=[];/*HLGRID_*/
@@ -19798,7 +19800,7 @@ const HouseEng=(function(){
     const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };/*GUC*/
     // GROWNUPCYCLE: which of today's chores a grown-up could take (a kid's turn, not a skipped one staying with its person, a grown-up with
     // the level and a limit today that fits it); only those get the kidRun tie-break, so with none of them the order and the day are as before.
-    const GU=!!(ov.gu&&ov.gu.on), kidsL=ov.kids||[], lim0=function(w){ return off[w]?0:limitOf(people,w,s); };
+    const GU=!!(ov.gu&&ov.gu.on), kidsL=ov.kids||[], lim0=function(w){ return off[w]?0:Math.max(0,limitOf(people,w,s)-laundryOf(ov,s,w)); };
     const guTo=function(c){ const j=jobs[c.id]; return canOf(j,people).filter(function(w){ return kidsL.indexOf(w)<0&&levelFor(j,w,people); }).concat(guAdults(j,people,ov)).filter(function(w,i,a){ return a.indexOf(w)===i; }); };
     let GE=false; if(GU) cands.forEach(function(c){ c.e=!c.by&&kidsL.indexOf(c.deep?c.kid:c.turn)>=0&&guTo(c).some(function(w){ return lim0(w)>=c.mins; }); c.kr=c.e?countOf(jobs,c.id,ov).kidRun:0; if(c.e) GE=true; });
     // The hand-out with grown-ups to take what doesn't fit (GE): 1) in the usual order, a grown-up's own chores as always, and each such kid's
@@ -19824,7 +19826,7 @@ const HouseEng=(function(){
         left[w]-=c.mins; x.who=w; x.why=w===x.turn?x.base:"moved"; });
       res.forEach(function(x){ const c=x.c;
         if(x.wt){ wait.push({id:c.id,who:c.by,turn:c.turn,mins:c.mins,k:c.k,late:c.late,sk:c.sk}); carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,by:c.by,sk:c.sk}); return; }
-        if(!x.who){ over.push({id:c.id,turn:c.turn,mins:c.mins,k:c.k,late:c.late,can:kidsOn(c,null)});
+        if(!x.who){ over.push(washed({id:c.id,turn:c.turn,mins:c.mins,k:c.k,late:c.late,can:kidsOn(c,null)}));
           if(M) carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,sk:c.sk||0}); else if(c.k!=="every") carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since||s}); return; }
         if(M){ asg.push({c:Object.assign({},c,{turn:x.turn}),who:x.who,why:x.why}); return; }
         const o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==x.turn) o.from=x.turn; put(c.id,o); }); }/*GUC_*/
@@ -19833,13 +19835,14 @@ const HouseEng=(function(){
       // PINFIRST_START — 📌 high priority (her ask 2026-12-01 "follow ones that are pinned to high priority those are laid on their days
       // first"; her answers 2026-12-01/02: "One mark", "No, stay inside"): a 📌 chore (ov.missed.keep, a daily too) goes before the rest,
       // the 📌 ones among themselves by the score; then the score as before. Who-can, overflow, waits and the limits are untouched.
-      const Pf=function(id){ return (M.keep&&M.keep[id])?1:0; };
-      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))/*GUC*/||(GU?a.kr-b.kr:0)/*GUC_*/||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      const Pf=function(id){ return (M.keep&&M.keep[id])?1:0; }, Lf=function(c){ return (c.k==="daily"&&laundryOf(ov,s,c.turn)>0)?1:0; };   // FOLDTIME: on a day with laundry, a daily chore goes ahead
+      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(Lf(b)-Lf(a))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))/*GUC*/||(GU?a.kr-b.kr:0)/*GUC_*/||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
       // PINFIRST_END
     else cands.sort(function(a,b){ return ((b.carried?1:0)-(a.carried?1:0))||(a.carried?(b.late-a.late):0)||(RANK[a.k]-RANK[b.k])||(b.late-a.late)/*GUC*/||(GU?a.kr-b.kr:0)/*GUC_*/||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); });
-    const limit={}, left={}; Object.keys(people).forEach(function(w){ limit[w]=off[w]?0:limitOf(people,w,s); left[w]=limit[w]; });
+    const limit={}, left={}; Object.keys(people).forEach(function(w){ limit[w]=off[w]?0:limitOf(people,w,s); left[w]=Math.max(0,limit[w]-laundryOf(ov,s,w)); });
     const plan={}, list={}, over=[], carryOut=[], put=function(id,o){ plan[id]=o; (list[o.who]=list[o.who]||[]).push(id); o.order=list[o.who].length-1; };
     routine.forEach(function(c){ if(!off[c.turn]) put(c.id,{who:c.turn,mins:c.mins,why:"routine",late:0,k:c.k,house:false}); });
+    const washed=function(o){ if(o.k!=="daily"&&left[o.turn]!==undefined&&left[o.turn]<o.mins&&left[o.turn]+Math.min(laundryOf(ov,s,o.turn),limit[o.turn])>=o.mins) o.wash=1; return o; };   // FOLDTIME: it would have fit but for the laundry
     const asg=[], wait=[];   // MISSEDPLAN: who gets what, by score; then each list in its normal order (a waiting chore is "a plain row in its normal place")
     /*GUC*/if(GE) guPlace(); else /*GUC_*/cands.forEach(function(c){
       if(M&&c.by){ if(left[c.by]!==undefined&&left[c.by]>=c.mins){ left[c.by]-=c.mins; asg.push({c:c,who:c.by,why:c.late>0?"carried":"turn"}); return; }   // skipped: it stays theirs
@@ -19848,7 +19851,7 @@ const HouseEng=(function(){
       if(left[c.turn]!==undefined&&left[c.turn]>=c.mins) who=c.turn;
       else { let best=-1; canOf(jobs[c.id],people).forEach(function(w){ if(w===c.turn||!levelFor(jobs[c.id],w,people)) return; const r=left[w]; if(r!==undefined&&r>=c.mins&&r>best){ best=r; who=w; } }); if(who) why="moved"; }
       if(!who){ const can=canOf(jobs[c.id],people).filter(function(w){ return (ov.kids||[]).indexOf(w)>=0; });
-        over.push({id:c.id,turn:c.turn,mins:c.mins,k:c.k,late:c.late,can:can});
+        over.push(washed({id:c.id,turn:c.turn,mins:c.mins,k:c.k,late:c.late,can:can}));
         if(M) carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,sk:c.sk||0}); else if(c.k!=="every") carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since||s});
         return; }
       left[who]-=c.mins; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; if(who!==c.turn) o.from=c.turn; put(c.id,o); });
@@ -19877,7 +19880,7 @@ const HouseEng=(function(){
       Object.keys(p.plan).forEach(function(id){ last[id]=s; const x=p.plan[id], c=cnt[id]||(cnt[id]=countOf(jobs,id,null)); c.doneN++; if(kids.indexOf(x.who)>=0) c.kidRun++; else { c.kidRun=0; c.deepBy=x.who; } }); carry=p.carryOut; out.push(p); }
     return out;
   }
-  return {day:day,run:run,dueOf:dueOf,/*HLGRID*/linkable:linkable,/*HLGRID_*/rotHolders:rotHolders,canOf:canOf,dnum:dnum,isoOf:isoOf,verOf:verOf,seatsOf:seatsOf,hop:hopP,cardTurn:cardTurn,listOf:listOf};
+  return {day:day,run:run,dueOf:dueOf,roomPick:(typeof roomPick==="function")?roomPick:null,/*HLGRID*/linkable:linkable,/*HLGRID_*/rotHolders:rotHolders,canOf:canOf,dnum:dnum,isoOf:isoOf,verOf:verOf,seatsOf:seatsOf,hop:hopP,cardTurn:cardTurn,listOf:listOf};
 })();
 // HOUSEENG_END
 // GROWNUPCYCLE_START — 👪 kid chores that don't fit go to a grown-up, cycled (her ask 2026-12-03, "Yes, build it"; the engine's GUC parts).
@@ -20025,6 +20028,7 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
   const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*//*HLGRID*/ if(typeof hlEngOv==="function"){ const lk=hlEngOv(); if(lk) o.links=lk; }/*HLGRID_*/
+  /*FOLDTIME*/if(typeof ftOv==="function"){ try{ const fo=ftOv(iso,1); if(fo[iso]) o.laundry=fo; }catch(e){} }/*FOLDTIME_*/
   if(M) o.missed=hdMissedOv();/*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
 function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from;/*CAREGRID*/if(x.own) o.own=1;/*CAREGRID_*//*HLGRID*/if(x.link) o.link=x.link;/*HLGRID_*/ plan[id]=o; });
@@ -20616,7 +20620,7 @@ function ldDadCardHTML(){ try{ const J=hhJobs(), ids=Object.keys(J).filter(funct
 //    old row is marked (hdOwnerMark) and the Click-off Log line is the chore's own, on its own list. ↩ undo (the kid who did it, or
 //    Mom / Dad on that kid's Up for Grabs) takes back exactly the stored amount and puts last-done and the counters back, as does
 //    un-checking the old row once the plan is switched off (hdUnmark). Not done by night: nothing is paid; hdCarryFrom carries it.
-function hdGrabsOf(over,off){ const J=hhJobs(), g={}; (over||[]).forEach(function(o){ const j=J[o.id], can=(o.can||[]).filter(function(k){ return !(off&&off[k]); }); if(j&&can.length) g[o.id]={pts:2*Math.max(0,parseInt(j.pts,10)||0),can:can}; }); return g; }
+function hdGrabsOf(over,off){ const J=hhJobs(), g={}; (over||[]).forEach(function(o){ const j=J[o.id], can=(o.can||[]).filter(function(k){ return !(off&&off[k]); }); if(j&&can.length&&!o.wash) g[o.id]={pts:2*Math.max(0,parseInt(j.pts,10)||0),can:can}; }); return g; }
 function hdGrabAt(iso,id){ const r=hdLive(iso), g=r&&r.grabs&&r.grabs[id]; return (g&&typeof g==="object"&&r.over&&r.over[id]&&!(r.plan&&r.plan[id]))?g:null; }
 function hdGrabCan(g){ return HouseEng.listOf(g&&g.can); }
 function hdGrabDay(){ return (typeof _todayDay==="string"&&_todayDay)?_todayDay:day; }
@@ -21125,7 +21129,7 @@ function _fsRows(kid,dn){ const o=[], J=hhJobs(), was=_fsIn; _fsIn=true; try{ SL
     const on=cadDueOn(st.cad||"daily",dn), late=st.house?(+st.hdLate||0):(on?0:mdLateDays(slot,kid,dn,i,st)); if(!(on&&stepWindowOk(st,dn))&&!(late>0)) return;
     const id=st.house||(raw[i]&&raw[i]._hh)||"", j=J[id]; o.push({s:slot,i:i,st:st,id:id,j:j,late:late,keep:fsKeep(st,id),hm:j&&hhIsHouse(j)&&!st.line&&!st.laundry?hhMinutesOf(j):0}); }); }); }finally{ _fsIn=was; } return o; }
 // Which of those rows are past the child's minutes that day: {"slot|i": 1}.
-function fsFit(kid,iso,rows){ const lim=hhBudget(kid,iso), H={}; if(!(lim>0)) return H; let left=lim; const R=rows.filter(function(x){ return x.hm>0; }), rk=function(x){ return x.keep?0:(x.st.cad||"daily")==="daily"?1:2; };
+function fsFit(kid,iso,rows){ const lim=hhBudget(kid,iso), H={}; if(!(lim>0)) return H; let left=lim/*FOLDTIME*/-(typeof ftFor==="function"?ftFor(kid,iso):0)/*FOLDTIME_*/; const R=rows.filter(function(x){ return x.hm>0; }), rk=function(x){ return x.keep?0:(x.st.cad||"daily")==="daily"?1:2; };
   R.map(function(x,n){ return [rk(x),n,x]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).forEach(function(e){ const x=e[2]; if(e[0]===0||x.hm<=left) left-=x.hm; else H[x.s+"|"+x.i]=1; }); return H; }
 function fsOff(kid,dn,iso){ const k=kid+"|"+dn, m=_fsM[k], J=hhJobs(), r=fsRec(); if(m&&Date.now()-m.t<3000&&Date.now()>=m.t&&m.c===routineCfg2&&m.J===J&&m.r===r&&m.w===wavedData&&m.iso===iso) return m.v;
   const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid),iso); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
@@ -22212,6 +22216,7 @@ function _llRtStepsRaw(slot,kid,steps,dayName){ if(!llDrivesKid(kid)) return ste
   const dn=dayName||(typeof day!=="undefined"?day:""), iso=llKidIso(dn); if(!iso) return out;   // LL_KIDBREAK
   const A=llAll();
   if(slot==="morning"||slot==="afternoon") llKidDayLoads(kid,iso).forEach(function(id){ if(A[id]&&llWhen(id)===slot) out.push({emoji:A[id].emoji||"🧺",label:"Start your laundry: "+llLabelFull(id),pts:llKidPts(kid,"start"),cad:"daily",laundry:true,line:id}); });   // 🌤 LL_WHEN: an Afternoon load's Start row goes ahead of the Fold rows (they only grow at the end, so no tick key moves)
+  /*FOLDTIME*/if(typeof ftKidRows==="function"){ if(slot==="afternoon"||slot==="evening") ftKidRows(kid,iso,slot,llKidFoldLoads(kid,iso).filter(function(id){ return !!A[id]; })).forEach(function(st){ out.push(st); }); } else/*FOLDTIME_*/
   if(slot==="afternoon") llKidFoldLoads(kid,iso).forEach(function(id){ if(A[id]) out.push(llFoldRow(kid,id,iso)); });   // FOLDREADY: hidden in place until ready; then shown, never holding the list
   return out; }
 // LL_WHEN_START — 🌅 / 🌤 which list a load's Start row goes on (Sara DeWalt's report 2026-11-02, via Adrienne: "I would like to do 2 for
@@ -22236,9 +22241,10 @@ function llWhenChip(id,btn){ return llWith(id)?'':btn("llWhenNext('"+id+"')",llW
 function llParentRows(who,slot){ if(!laundryLine||!Object.keys(laundryLine).length) return []; const t=llToday(), mine=function(id){ const w=llWho(id,t).who; return w===who||w==="both"; }, A=llAll(), LG=llDayLog(t), LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   const starts=function(){ const r=llProjectNow(1)[0]; return r.loads.filter(function(id){ return mine(id)&&r.waited.indexOf(id)<0&&r.moved.indexOf(id)<0&&llWhen(id)===slot; }).map(function(id){ return {id:id,kind:"start",emoji:A[id].emoji||"🧺",label:"Start: "+llLabelFull(id),done:!!LG[id]}; }); };   // 🌤 LL_WHEN: on the load's own list
   if(slot==="morning") return starts();
+  /*FOLDTIME*/if(typeof ftParentRows==="function") return (slot==="afternoon"?starts():[]).concat(ftParentRows(who,slot));/*FOLDTIME_*/
   if(slot==="afternoon") return starts().concat(Object.keys(LG).filter(function(id){ return llKnown(id)&&LG[id]&&!LG[id].with&&mine(id); }).map(function(id){ return {id:id,kind:"fold",emoji:"👕",label:"Fold + put away: "+llLabelFull(id),done:!(LG[id].load&&LD[LG[id].load])}; }));
   return []; }
-function llParentRowHTML(r,who){ const done=r.done, on="llParentTick('"+r.id+"','"+r.kind+"','"+who+"')";
+function llParentRowHTML(r,who){ if(r.ft&&typeof ftRowHTML==="function") return ftRowHTML(r,who);/*FOLDTIME*/ const done=r.done, on="llParentTick('"+r.id+"','"+r.kind+"','"+who+"')";
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#eff6ff')+';border:1.5px solid '+(done?'#86efac':'#bfdbfe')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+on+'" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#2563eb')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0">✓</div>'
     +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</div>'
@@ -22270,7 +22276,7 @@ function llUnputawayLine(id){ if(typeof laundrySplitUnputaway==="function"&&laun
   try{ llSyncKidRows(); }catch(x){} if(typeof mwToast==="function") mwToast('🧺 '+(rec.label||'Laundry')+' — back, '+llAwayStageWords(rec)); return true; }
 // FOLD_BACK_END
 // ✓ a Start row = 🫧 Start (Dad's is his); again while it's still on its first step = back in line. ✓ a Fold row = put away; un-✓ = back (FOLD_BACK).
-function llParentTick(id,kind,who){ const t=llToday(), e=llDayLog(t)[id], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
+function llParentTick(id,kind,who){ if(kind==="fold"&&typeof ftHold==="function"&&ftHold(id)) return;/*FOLDTIME*/ if(String(id).charAt(0)==="@"&&typeof ftTick==="function") return ftTickAs(who,function(){ ftTick(String(id).slice(1)); });/*FOLDTIME*/ if(kind==="fold"&&typeof ftTickAs==="function"&&!ftAs) return ftTickAs(who,function(){ llParentTick(id,kind,who); });/*FOLDTIME*/ const t=llToday(), e=llDayLog(t)[id], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   if(kind==="start"){ if(!e) llStart(id,who==="dad"?"dad":undefined); else if(e.load&&LD[e.load]) llUnstart(e.load); llRerender(); return; }
   if(kind==="fold"&&e&&e.load){ if(LD[e.load]) llPutAway(e.load); else if(typeof laundrySplitHung==="function"&&laundrySplitHung(e.load)) llPutAway(laundrySplitHalfId(e.load)); else llUnputawayLine(id); } llRerender(); }   // LAUNDRY_SPLIT: the hung half next
 // Put a line load away (the kids' Fold row and Mom's / Dad's): ends its block, remembers it for ↶, removes laundry/<id>.
@@ -22288,12 +22294,13 @@ function llPutAway(lid){ const LD=(typeof laundryData!=="undefined"&&laundryData
 // later reverses nothing), and un-ticked again only if it was that automatic tick. A kid's own tick is never touched. The list's done flag
 // follows. One targeted slSaveChanged, dry-run inert like every check-off; today only.
 function llKidRowLineDone(st){ const t=llToday(), e=llDayLog(t)[st.line], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
+  /*FOLDTIME*/if(st.load) return !(LD[st.load]||(typeof laundrySplitHung==="function"&&laundrySplitHung(st.load)));/*FOLDTIME_*/
   if(st.laundry===true) return !!e; if(st.laundry==="lineFold"){ const o=(typeof llOutFor==="function")?llOutFor(st.line,t):null; return !!e&&!o&&!(e.load&&(LD[e.load]||(typeof laundrySplitHung==="function"&&laundrySplitHung(e.load)))); } return false; }   // LAUNDRY_SPLIT: done only when the hung half is away too · LAUNDRY_SYNC: and no earlier day's load of it is still out
 function llSyncKidRows(){ if(typeof slState==="undefined"||typeof activeWk!=="function"||typeof _todayDay!=="string"||typeof rtStepsFor!=="function") return 0;
   if(typeof lwHold==="function"&&lwHold(true)) return 0;   // 📅 LISTWK: the seconds before a real week builds — an automatic write waits too
   const wk=activeWk(), dn=_todayDay, before=(typeof slBefore==="function")?slBefore():null, ts=(typeof nowTs==="function")?nowTs():""; let n=0;
   llPeople().slice(2).forEach(function(kid){ if(!llDrivesKid(kid)) return;
-    [["morning","mstep"],["afternoon",((typeof RT_ABBR!=="undefined"&&RT_ABBR.afternoon)||"a")+"step"]].forEach(function(p){ let ch=false;
+    [["morning","mstep"],["afternoon",((typeof RT_ABBR!=="undefined"&&RT_ABBR.afternoon)||"a")+"step"]]/*FOLDTIME*/.concat(typeof ftKidRows==="function"?[["evening",((typeof RT_ABBR!=="undefined"&&RT_ABBR.evening)||"e")+"step"]]:[])/*FOLDTIME_*/.forEach(function(p){ let ch=false;
       (rtStepsFor(p[0],kid,false,dn)||[]).forEach(function(st,i){ if(!st||!st.line) return; const want=llKidRowLineDone(st), sk=wk+"_"+dn+"_"+kid+"_"+p[1]+i, cur=slState[sk];
         if(want&&!(cur&&cur.done)){ slState[sk]={done:true,ts:ts,pts:0,bid:null,auto:"line"}; ch=true; }
         else if(!want&&cur&&cur.done&&cur.auto==="line"){ slState[sk]={done:false,ts:"",pts:null,bid:null}; ch=true; } });
@@ -22305,6 +22312,7 @@ function llSyncKidRows(){ if(typeof slState==="undefined"||typeof activeWk!=="fu
 // ✓ / un-✓ on a line row (laundryKidHook hands it over). Today only — back-filling another day starts nothing.
 function llKidRowHook(kid,st,now){ if(typeof _luQ!=="undefined") _luQ++; try{   // ↩︎ LAUNDRYUNDO: a kid's own row tick makes no undo bar — un-ticking the row is its undo
   if(typeof _todayDay==="string"&&typeof day!=="undefined"&&day!==_todayDay) return;
+  /*FOLDTIME*/if(st.load){ if(now){ if(laundryData[st.load]) llPutAway(st.load); else if(typeof laundrySplitHung==="function"&&laundrySplitHung(st.load)) llPutAway(laundrySplitHalfId(st.load)); } else ftBack(st.load); return; }/*FOLDTIME_*/
   const t=llToday(), id=st.line; if(!llKnown(id)) return; const e=llDayLog(t)[id], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   if(st.laundry===true){ if(now){ if(!e) llStart(id,kid); } else if(e&&e.load&&LD[e.load]) llUnstart(e.load); return; }
   if(st.laundry==="lineFold"&&now){ const _o=(typeof llOutFor==="function")?llOutFor(id):null, lid=(e&&e.load&&LD[e.load])?e.load:_o?_o.id:Object.keys(LD).find(function(k){ return LD[k]&&LD[k].line===id&&LD[k].lineDay===t; }); if(lid) llPutAway(lid); }   // LAUNDRY_SYNC: the item's newest out load, today first, any day
@@ -22558,6 +22566,7 @@ function momDayStripHTML(iso,today,who){
   h+=cur.length?cur.map(id=>_mcRow(id,list[id],iso,P.dad?P:undefined,CH)).join('')
     :(_lrc.length/*GSKIP*/||(typeof gskRows==="function"&&gskRows(P,slotNow))/*GSKIP_*/?'':P.emptySlot(slotNow));
   if(!(_dadT&&!slotNow)) h+=_lrc.map(r=>llParentRowHTML(r,P.dad?"dad":"mom")).join('');
+  /*FOLDTIME*/if(typeof ftMoreHTML==="function"&&iso===llToday()) h+=ftMoreHTML(P.dad?"dad":"mom",(_dadT&&!slotNow)?"":slotNow);/*FOLDTIME_*/
   /*GSKIP*/if(typeof gskRows==="function") h+=gskRows(P,(_dadT&&!slotNow)?true:slotNow);/*GSKIP_*/
   if(slotNow==="afternoon"&&spR&&typeof spMomRowHTML==="function") h+=spMomRowHTML(spR);   // 🔎 SPOTCHECK
   /*CREMOVE*/if(typeof chxTodayHTML==="function") h+=chxTodayHTML();/*CREMOVE_*/
@@ -23083,9 +23092,9 @@ function llStillOutHTML(t){ t=t||llToday(); const O=llOutLoads().filter(function
     return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px"><span>'+esc(em)+'</span><span style="flex:1;font-weight:700">'+esc(llOutLabel(o))+' <span style="font-weight:400;color:#6b6560">· 👤 '+esc(llName(o.who||"mom"))+' · '+llOutStage(o)+'</span></span>'+llOutAdvBtn(o)+'</div>'; }).join(''); }
 // A kid's own: their loads (doer = the kid) at fold / basket from any day — not today's line load, which their card and Fold row already carry.
 function llKidOutLoads(kid,iso){ const t=iso||llToday(); return llOutLoads().filter(function(o){ return o.who===kid&&(o.stage==="fold"||o.stage==="basket")&&!(o.line&&o.day===t); }); }
-function llKidOutRowHTML(o){ const A=llAll(), em=(o.line&&A[o.line]&&A[o.line].emoji)||'🧺';
+function llKidOutRowHTML(o){ const A=llAll(), em=(o.line&&A[o.line]&&A[o.line].emoji)||'🧺', _fl=(typeof ftOnList==="function")?ftOnList(o.who,o.id):"";   // FOLDTIME: on their list → the ✓ (and its stars) is there
   return '<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12.5px"><span>'+esc(em)+'</span><span style="flex:1;font-weight:700">'+esc(llOutLabel(o))+' <span style="font-weight:600;color:#15803d">· '+llOutStage(o)+'</span></span>'
-    +'<button onclick="event.stopPropagation();llPutAway(\''+o.id+'\')" style="padding:5px 10px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">✓ Put away</button></div>'; }
+    +(_fl?'<span style="font-size:11.5px;color:#475569;font-weight:600">on your '+_fl+' list</span></div>':'<button onclick="event.stopPropagation();llPutAway(\''+o.id+'\')" style="padding:5px 10px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">✓ Put away</button></div>'); }
 // Same-name line items (by id, never by label): " · Wed" in home-days mode, " · 1st" / " · 2nd" by line order in plain rotation; "" alone.
 function llLabelTag(id){ return llMemo("T|"+id,function(){ const I=llItems(), x=I[id]; if(!x||!x.label) return ""; const lb=String(x.label).trim(), tw=llOrder().filter(function(k){ return I[k]&&String(I[k].label||"").trim()===lb; }); if(tw.length<2) return "";
   if(llMode()==="home") return " · "+LL_DL[llHome(id)]; const n=tw.indexOf(id)+1; return " · "+n+(n===1?"st":n===2?"nd":n===3?"rd":"th"); }); }   // ⚡ LL_MEMO: once per render, reset by any line edit
@@ -23918,7 +23927,7 @@ let luLast=null, laundryAway={}, _luQ=0;   // _luQ > 0 while a kid's own checkli
 const LU_MORNING_H=8;   // last night's put-aways stay listed until 8 AM
 const LU_WORDS={washer:["🫧","in the washer"],prewash:["🫧","in the washer"],dryer:["🌀","in the dryer"],fold:["🧺","folded"],basket:["🧺","in the basket"],wetbasket:["🧺","waiting for the dryer"],airdry:["🌬","hanging to dry"],bin:["🪣","back in the wash-today bin"]};
 function luParentOk(){ return (typeof _cuMomOk==="function"&&_cuMomOk())||(typeof _kioskD==="function"&&_kioskD()); }
-function luWho(){ if(typeof momHere==="function"&&momHere()) return "mom"; if(typeof _kioskD==="function"&&_kioskD()) return "dad"; if(typeof kcKid!=="undefined"&&kcKid) return String(kcKid); return (typeof kid==="string"&&kid&&kid!=="mom")?kid:""; }
+function luWho(){ /*FOLDTIME*/if(typeof ftAs!=="undefined"&&ftAs) return ftAs;/*FOLDTIME_*/ if(typeof momHere==="function"&&momHere()) return "mom"; if(typeof _kioskD==="function"&&_kioskD()) return "dad"; if(typeof kcKid!=="undefined"&&kcKid) return String(kcKid); return (typeof kid==="string"&&kid&&kid!=="mom")?kid:""; }
 function luByName(b){ return b==="mom"?"Mom":b==="dad"?"Dad":((typeof KID_NAME!=="undefined"&&KID_NAME[b])||(b?b.charAt(0).toUpperCase()+b.slice(1):"")); }
 function _luCopy(v){ return v==null?null:JSON.parse(JSON.stringify(v)); }
 function _luIsoBefore(iso){ const p=String(iso).split("-"); return _hhIsoLocal(new Date(+p[0],+p[1]-1,+p[2]-1,12).getTime()); }
@@ -25172,7 +25181,7 @@ function lbToggle(id){ lbOpenId=lbOpenId===id?null:id; if(typeof _leRe==="functi
 // one targeted multi-path update, and the page redraws once, not once a load. 🏡 My day only (bare); Household ▸ Laundry is unchanged.
 const CP_OLD_HRS=48;
 let cpRec=null;   // the last pile cleared on this device: the ledger's own step record
-function cpPile(st){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now();
+function cpPile(st){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now();/*FOLDTIME*/ if(Array.isArray(st)) return st.filter(function(id){ return !!L[id]; });/*FOLDTIME_*/
   return Object.keys(L).filter(function(id){ const l=L[id]; if(!l) return false; if(st!=="old") return l.stage===st;
     return (l.stage==="washer"||l.stage==="dryer"||l.stage==="prewash")&&!!l.ts&&now-l.ts>=CP_OLD_HRS*3600000; }); }
 function cpBtn(st){ return '<button onclick="event.stopPropagation();cpClear(\''+st+'\')" title="Everything in this pile is put away" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">'+(st==="old"?"✓ Put away":"✓ Cleared the pile")+'</button>'; }
@@ -25198,6 +25207,157 @@ function cpLinesHTML(){ if(typeof luParentOk!=="function"||!luParentOk()) return
   if(cpUndoOk()){ const n=cpRec.did.length; h+=line('<span style="color:#166534;font-weight:700">✓ '+n+' load'+(n===1?'':'s')+' put away</span>','<button onclick="event.stopPropagation();cpUndo()" title="Bring the whole pile back" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">↩︎ Undo</button>'); }
   return h; }
 // CLEARPILE_END
+// FOLDTIME_START — 🧺 folding laundry has its own time in the day (her ask 2026-12-28: "the ones that are on machine now … are showing up on my
+// afternoon schedule to fold, but they're not out of the dryer yet" · "the basket that has the things to fold … should be in the afternoon
+// because those are actually ready to fold, but they are not" · "will they move to evening if they don't get done" · "what is the time
+// assumption on it takes to fold one load? And then shouldn't that come off of the chores for whoever person that comes?"). Live that day: the
+// checklist's Fold rows were read from TODAY's log alone, so a set of sheets still in the washer said "fold" while three baskets from Saturday,
+// Sunday and a quick button were on nobody's list; nothing moved to 🌙 Night or to tomorrow; folding took no minutes from anyone's limit.
+//   • Every load that is out (laundry/<id>, any day, on the line or not) is one row for the person who has it, until it is put away: ready ones
+//     first (folded, basket, a dryer that has finished), then the ones still in a machine, which say so. Not done by 5 PM → the row is on
+//     🌙 Night (the kids' Evening list); not done today → it is on tomorrow's list. Put away today → it stays, ticked, in its own part of the day.
+//   • Minutes: ftBase = the load's own number (laundryLine/items|extras|once/<id>/foldMins, or laundry/<id>/foldMins for one off the line), else the
+//     family's (settings/laundryBlockMins fold + putaway, the 15 + 10 the schedule's "block out time" already asked for). Mom taps the minutes on a row.
+//   • The plan (🚪 HOUSEDAY) leaves room: ftOv → HouseEng ov.laundry {iso:{who:mins}} comes off each limit before chores are handed out. The first
+//     load of the day always has its time (up to the whole limit); more loads only up to half the limit; daily chores go ahead of the rest.
+//     A chore that waits because of laundry is not offered ×2 (HOUSEOVER) unless it is a daily one: the others keep their place for tomorrow.
+//   • ftDeal says whose time each load takes today: its own person; "Mom or Dad" → whoever has more minutes left, day about when it is even (whoever put it away, once done).
+//     What nobody has time for is not in a count: it is in the basket under "If there's time". With the plan off there is no limit to keep, so
+//     every load is on a list, a shared one on both, as before.
+//   • More than one load ready → ONE 🧺 Baskets row, the look and the taps of the one on 🏡 My day's laundry (LAUNDRY_BASKETS; her ask the same day:
+//     "I like how we have that on the laundry day where you have everything go into the basket kind of thing, and then it shows"): "To fold" ·
+//     "Put away" · "If there's time", a name each. A name opens that load's own row under it (✓, minutes); ✓ Cleared the pile puts one pile
+//     away (CLEARPILE's own path, only the loads named there). The counts, the console and the kids' lists still go load by load.
+// Reads laundry, laundryLine, laundryAway, houseDay. Writes only the minutes above; every tick is the write it was (llPutAway, _luBack).
+const FT_PICKS=[5,10,15,20,25,30,45];
+let ftEdit="", ftBkOpen="";   // page memory: the row whose minutes are open · the load open in the Baskets row
+function ftNum(v){ const n=parseInt(v,10); return (n>=1&&n<=180)?n:0; }
+function ftIso(ms){ return ms?_hhIsoLocal(ms):""; }
+function ftNight(ms,kid){ return new Date(ms||Date.now()).getHours()>=(kid&&typeof rtEveningHour==="function"?rtEveningHour():17); }   // Mom's and Dad's Night (mpSlotAuto), or the hour the kids' Evening list opens
+function ftBase(item,l){ return ftNum((item&&(llAll()[item]||{}).foldMins)||0)||ftNum(l&&l.foldMins)||(laundryBlockDefault("dryer")+laundryBlockDefault("fold")); }
+// Folded on an earlier day: only the putting away is left.
+function ftMinsOf(item,l,t){ const n=ftBase(item,l); if(!(l&&l.stage==="fold"&&l.ts&&ftIso(l.ts)<t)) return n; const f=laundryBlockDefault("dryer"), a=laundryBlockDefault("fold"); return Math.max(5,Math.round(n*a/(f+a)/5)*5); }
+function ftName(item,l){ const s=String((l&&l.label)||""); return (item&&llKnown(item)&&(!l||!l.lineDay||l.lineDay===llToday()))?llLabelFull(item):(s.replace(/ · \d{1,2}:\d{2}[ \u202f][AP]M(?: · [^·]+)?$/,"").replace(/^[^\w]+/,"")||"Laundry"); }
+function ftWhoOf(item,l,day){ let w=item?llWho(item,day).who:((l&&l.by)||"mom"); return (w==="both"||llPeople().indexOf(w)>=0)?w:"mom"; }
+function ftGrown(w){ return w==="mom"||w==="dad"; }
+// Every load of today: out from any day, or put away today. [{key, item, l, day, ts, who, by, mins, done, at, c}]; c = 0 put away · 1 folded ·
+// 2 in the basket · 3 its dryer has finished · 4 still in a machine. A hung half rides with its other half while both are out.
+function ftUnits(t){ t=t||llToday(); const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now(), out=[], seen={};
+  const add=function(key,l,done,at,by){ if(seen[key]||!l) return; seen[key]=1; const item=(l.line&&llKnown(l.line))?l.line:"", day=l.lineDay||ftIso(l.ts)||t, d=done?0:l.stage==="fold"?1:l.stage==="basket"?2:0;
+    let c=d; if(!done&&!d){ const fin=laundryDoneAt(l); c=((l.stage==="dryer"||l.stage==="airdry")&&fin&&fin<=now)?3:4; }
+    out.push({key:key,item:item,l:l,day:day,ts:l.ts||0,who:ftWhoOf(item,l,day),by:by||l.by||"",mins:ftMinsOf(item,l,t),done:!!done,at:at||0,c:c}); };
+  Object.keys(LD).forEach(function(k){ const l=LD[k]; if(!l||!l.stage||l.stage==="bin") return; if(/_h$/.test(k)&&LD[k.slice(0,-2)]) return; add(k,l,false); });
+  const G=(typeof laundryAway!=="undefined"&&laundryAway&&laundryAway[t])||{};
+  Object.keys(G).forEach(function(k){ const r=G[k]; if(!r||!r.load||LD[k]||(/_h$/.test(k)&&(G[k.slice(0,-2)]||LD[k.slice(0,-2)]))) return; add(k,r.load,true,r.at,r.by||"?"); });
+  const L=(laundryLine&&laundryLine.log)||{};
+  Object.keys(L).forEach(function(d){ Object.keys(L[d]||{}).forEach(function(id){ const e=L[d][id]; if(!e||e.with||(e.load&&(LD[e.load]||seen[e.load]))) return;
+    if(e.away?ftIso(e.away.at)===t:d===t) add(e.load||("+"+d+id),(e.away&&e.away.load)||{line:id,lineDay:d,ts:e.at||0,label:(llAll()[id]||{}).label},true,(e.away&&e.away.at)||e.at||0,e.by); }); });   // ✓ Done with no load · a note with no laundryAway
+  return out.sort(ftSort); }
+function ftSort(a,b){ return (a.c-b.c)||(a.day<b.day?-1:a.day>b.day?1:0)||(a.ts-b.ts)||(a.key<b.key?-1:1); }
+// Loads the line lays on a day that have not gone in: they will be folded that day too, so they are counted when the day is planned.
+function ftAhead(r,iso){ const A=llAll(); return r.loads.filter(function(id){ return A[id]&&r.started.indexOf(id)<0&&r.waited.indexOf(id)<0&&r.moved.indexOf(id)<0; }).map(function(id){ return {key:"+"+id,item:id,l:null,day:iso,ts:0,who:ftWhoOf(id,null,iso),by:"",mins:ftBase(id),done:false,at:0,c:5}; }); }
+function ftOff(w,t){ if(w==="mom") return llOut("mom",t); return !ftGrown(w)&&typeof hdKidOff==="function"&&hdKidOff(w,t); }
+// {key: who}, "" = nobody has time. room {who:mins}. The first load a person has is always theirs, however small their limit.
+function ftDeal(U,room,t){ const rem=Object.assign({},room), n={}, to={}, turn=HouseEng.dnum(t)%2?"dad":"mom"; let sh=0; ["mom","dad"].forEach(function(w){ if(rem[w]===undefined) rem[w]=0; }); const own={}; U.forEach(function(u){ if(!u.done&&u.who!=="both") own[u.who]=(own[u.who]||0)+u.mins; });   // a shared load looks past a parent's own ones still to come
+  const give=function(u,w){ to[u.key]=w; rem[w]=(rem[w]||0)-u.mins; n[w]=(n[w]||0)+1; if(u.who==="both") sh++; };
+  U.forEach(function(u){ to[u.key]="";
+    if(u.done){ give(u,u.who!=="both"?u.who:ftGrown(u.by)?u.by:(rem.dad>rem.mom?"dad":"mom")); return; }
+    const C=(u.who==="both"?["mom","dad"]:[u.who]).filter(function(w){ return !ftOff(w,t); }).sort(function(a,b){ return ((rem[b]||0)-(own[b]||0))-((rem[a]||0)-(own[a]||0))||(a===turn?-1:b===turn?1:0); }), w=C[0]; if(u.who!=="both") own[u.who]-=u.mins; if(!w) return;
+    if((rem[w]||0)>=u.mins||(!n[w]&&(u.who!=="both"||!sh))) give(u,w); });
+  return to; }
+// Whose time each load takes today, from the minutes the stored plan really left. null = no plan in charge today, so no limit to keep.
+function ftPlanOn(t){ return !!(typeof hdLive==="function"&&hdLive(t)); }
+function ftToday(t,U){ t=t||llToday(); if(!ftPlanOn(t)) return null; const r=hdLive(t), J=hhJobs(), room={};
+  HH_WHO.forEach(function(w){ if(w!=="grab") room[w]=hdLimitOn(w,t); });
+  Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||p.own||p.link||(r.skip&&r.skip[id])||room[p.who]===undefined||(HouseEng.roomPick&&HouseEng.roomPick(J[id]))) return; room[p.who]-=p.mins||0; });
+  return ftDeal(U||ftUnits(t),room,t); }
+function ftSum(U,to){ const o={}; U.forEach(function(u){ const w=to[u.key]; if(w) o[w]=(o[w]||0)+u.mins; }); return o; }
+function ftUsed(w){ try{ const U=ftUnits(), to=ftToday("",U); return to?(ftSum(U,to)[w]||0):0; }catch(e){ return 0; } }
+// The minutes to hold back from chores: {iso:{who:mins}} for days from iso on. Today = what is out, put away or still to go in; a later day =
+// the line's loads for it. Room for more than one load = half the limit, or less when the person's own daily chores need it.
+function ftOv(iso,days){ const out={}, t=llToday(); if(!laundryLine||(!Object.keys(laundryLine).length&&!Object.keys(laundryData||{}).length)) return out;
+  const J=(typeof hhJobs==="function"&&hhJobs())||{}, D={}; Object.keys(J).forEach(function(id){ const j=J[id]; if(hdManaged(j)&&(j.cad||"daily")==="daily"&&!(HouseEng.roomPick&&HouseEng.roomPick(j))) D[j.who]=(D[j.who]||0)+hhMinutesOf(j); });
+  const n0=HouseEng.dnum(t), a=HouseEng.dnum(iso)-n0; if(a<0) return out; const R=Object.keys(laundryLine).length?llProjectNow(a+(days||1)):[];
+  for(let i=a;i<a+(days||1);i++){ const d=HouseEng.isoOf(n0+i), r=R[i], br=(typeof llBreakOn==="function")?llBreakOn(d):null; if(br&&br.run===false) continue;
+    const U=(i===0?ftUnits(t):[]).concat(r?ftAhead(r,d):[]).sort(ftSort); if(!U.length) continue; const lim={}, room={};
+    HH_WHO.forEach(function(w){ if(w==="grab") return; lim[w]=hhBudget(w,d); room[w]=Math.max(0,Math.min(Math.floor(lim[w]/2),lim[w]-(D[w]||0))); });
+    const S=ftSum(U,ftDeal(U,room,d)), o={}; Object.keys(S).forEach(function(w){ const m=Math.min(S[w],lim[w]||0); if(m>0) o[w]=m; }); if(Object.keys(o).length) out[d]=o; }
+  return out; }
+function ftFor(w,iso){ try{ return ((ftOv(iso,1)||{})[iso]||{})[w]||0; }catch(e){ return 0; } }
+// ── the rows ──
+function ftSubOf(u){ if(u.done) return ""; const l=u.l, since=function(){ return (typeof llSinceDay==="function"&&u.ts)?" since "+(ftIso(u.ts)===llToday()?laundrySince(u.ts):llSinceDay(ftIso(u.ts))):""; };
+  if(u.c===1) return "Folded"+since(); if(u.c===2) return "In the basket"+since(); const at=laundryDoneAt(l); if(u.c===3) return (l.stage==="airdry"?"Dry since ":"The dryer finished at ")+laundrySince(at);
+  return "Not ready yet: "+(l.stage==="dryer"?"in the dryer":l.stage==="wetbasket"?"waiting for the dryer":l.stage==="airdry"?"hanging to dry":"in the washer")+(at>Date.now()?" until about "+laundrySince(at):""); }
+function ftRowOf(u,t){ const today=u.item&&u.day===t&&u.l&&u.l.line; return {id:today?u.item:"@"+u.key,kind:"fold",emoji:"👕",label:(u.c===1?"Put away: ":"Fold + put away: ")+ftName(u.item,u.l),done:u.done,ft:u,sub:ftSubOf(u),wall:u.c===4?" (not ready yet)":""}; }
+function ftBreak(t){ const b=(typeof llBreakOn==="function")?llBreakOn(t):null; return !!(b&&b.run===false); }   // laundry is paused: only what went in today
+function ftList(who,t){ const U=ftUnits(t), to=ftToday(t,U), rest=ftBreak(t); return U.filter(function(u){ return !(rest&&u.day!==t)&&(to?to[u.key]===who:(u.who===who||u.who==="both")); }); }
+function ftSlotOf(u){ return (u.done?(u.at&&ftNight(u.at)):ftNight())?"night":"afternoon"; }
+function ftParentRows(who,slot){ const t=llToday(), L=ftList(who,t).filter(function(u){ return ftSlotOf(u)===slot; }); return L.filter(function(u){ return !u.done; }).concat(L.filter(function(u){ return u.done; })).map(function(u){ return ftRowOf(u,t); }); }
+// Put a put-away load back as it was: the un-tick of a row that is not one of today's own line loads.
+function ftBack(key){ const G=(typeof laundryAway!=="undefined"&&laundryAway)||{}; let load=null; Object.keys(G).forEach(function(d){ if(G[d]&&G[d][key]&&G[d][key].load) load=G[d][key].load; });
+  if(!load) Object.keys((laundryLine&&laundryLine.log)||{}).forEach(function(d){ const g=laundryLine.log[d]; Object.keys(g||{}).forEach(function(id){ if(g[id]&&g[id].load===key&&g[id].away) load=g[id].away.load; }); });
+  if(!load||!_luBack(key,load,false)) return false; _luAfter("🧺 "+(load.label||"Laundry")+" is back"); return true; }
+// A tap on the circle of a load that is still in a machine (or wet, or hanging) checks nothing off: it says where the load is, and on Mom's and
+// Dad's lists opens one button for a load that really is put away and was never moved along here. The wall console has the words alone.
+let ftAsk="", ftSure=false;
+function ftHold(id){ if(ftSure) return false; let k=String(id); if(k.charAt(0)==="@") k=k.slice(1); else { const e=llDayLog(llToday())[id]; k=(e&&e.load)||""; if(k&&!laundryData[k]&&laundryData[k+"_h"]) k+="_h"; }
+  const u=k&&laundryData[k]&&ftUnits().filter(function(x){ return x.key===k&&!x.done&&x.c===4; })[0]; if(!u) return false;
+  ftAsk=ftAsk===k?"":k; if(ftAsk&&typeof mwToast==="function") mwToast("🧺 "+ftName(u.item,u.l)+". "+ftSubOf(u)); llRerender(); return true; }
+function ftPutAway(id,who){ ftAsk=""; ftSure=true; try{ llParentTick(id,"fold",who); }finally{ ftSure=false; } }
+function ftAskHTML(r,who){ const u=r.ft; if(ftAsk!==u.key||u.done||u.c!==4) return "";
+  return '<div style="display:flex;align-items:center;gap:8px;margin:-1px 0 6px;padding:8px 10px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:9px"><span style="flex:1;font-size:12px;color:#334155">Nothing was checked off. Is it already put away?</span><button onclick="ftPutAway(\''+_lbQ(r.id)+'\',\''+who+'\')" style="min-height:36px;padding:6px 10px;border-radius:9px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Yes, put away</button></div>'; }
+let ftAs="";   // a tick on Mom's or Dad's list is theirs, whoever's device it is on
+function ftTickAs(who,f){ ftAs=who||""; try{ f(); }finally{ ftAs=""; } }
+function ftTick(key){ if(laundryData&&laundryData[key]) llPutAway(key); else ftBack(key); llRerender(); }
+// ── the minutes: a tap on "25 min" (Mom), a tap on the new number ──
+function ftOpen(key){ ftEdit=ftEdit===key?"":key; llRerender(); }
+function ftSet(key,n){ n=ftNum(n); const u=ftUnits().filter(function(x){ return x.key===key; })[0]; if(!u||!n) return false; ftEdit="";
+  if(u.item){ const id=u.item, up={}, kind=(laundryLine.once&&laundryLine.once[id])?"once":(laundryLine.extras&&laundryLine.extras[id])?"extras":"items"; if(kind==="items") llEnsureItems(up);
+    const it=laundryLine[kind]&&laundryLine[kind][id]; if(!it) return false; it.foldMins=n; if(!up[kind+"/"+id]) up[kind+"/"+id+"/foldMins"]=n; llStore(); llWrite(up); }
+  else { const l=laundryData[key]; if(!l) return false; l.foldMins=n; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(_lbWrite()) db.ref('laundry/'+key+'/foldMins').set(n); }
+  llRerender(); return true; }
+function ftSetAll(n){ n=ftNum(n); if(!n) return false; ftEdit=""; const f=laundryBlockDefault("dryer"), a=laundryBlockDefault("fold"), away=Math.max(1,Math.min(n-1,Math.round(n*a/(f+a)))), v=Object.assign({},laundryBlockMins,{fold:n-away,putaway:away});
+  laundryBlockMinsOnValue(v); if(_lbWrite()) db.ref('settings/laundryBlockMins').update({fold:v.fold,putaway:v.putaway}); llRerender(); return true; }
+function ftMinsHTML(u){ const mom=typeof momHere==="function"&&momHere(), s='flex-shrink:0;padding:4px 9px;border-radius:9px;font-size:11.5px;font-weight:800;white-space:nowrap;font-family:inherit;';
+  return (mom&&!u.done)?'<button onclick="event.stopPropagation();ftOpen(\''+_lbQ(u.key)+'\')" title="Change how long it takes" style="'+s+'border:1.5px solid #bfdbfe;background:#fff;color:#1d4ed8;cursor:pointer">'+u.mins+' min</button>':'<span style="'+s+'color:#475569">'+u.mins+' min</span>'; }
+function ftPickHTML(u){ if(ftEdit!==u.key||u.done||!(typeof momHere==="function"&&momHere())) return ""; const cur=ftBase(u.item,u.l), all=laundryBlockDefault("dryer")+laundryBlockDefault("fold");
+  return '<div style="margin:-1px 0 6px;padding:8px 10px;background:#f8fafc;border:1.5px solid #bfdbfe;border-radius:9px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">Minutes to fold and put away '+esc(ftName(u.item,u.l))+'</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
+    +FT_PICKS.map(function(n){ const on=n===cur; return '<button onclick="ftSet(\''+_lbQ(u.key)+'\','+n+')" style="min-width:38px;min-height:36px;padding:5px 8px;border-radius:9px;border:1.5px solid '+(on?'#2563eb':'#cbd5e1')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">'+n+'</button>'; }).join('')+'</div>'
+    +(cur!==all?'<button onclick="ftSetAll('+cur+')" style="margin-top:7px;padding:4px 0;border:none;background:none;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left">Use '+cur+' minutes for every load (now '+all+')</button>':'')+'</div>'; }
+function ftOneHTML(r,who){ const u=r.ft, d=r.done, wait=u.c===4, on="llParentTick('"+_lbQ(r.id)+"','fold','"+who+"')";
+  return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(d?'#f0fdf4':wait?'#fff':'#eff6ff')+';border:1.5px '+(wait?'dashed #cbd5e1':'solid '+(d?'#86efac':'#bfdbfe'))+';border-radius:9px;margin-bottom:5px">'
+    +'<div onclick="'+on+'" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(d?'#16a34a':wait?'#94a3b8':'#2563eb')+';background:'+(d?'#16a34a':'#fff')+';color:'+(d?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0">✓</div>'
+    +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(d?'#6b6560':wait?'#475569':'#1a1a1a')+'"><span style="'+(d?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</span>'+(r.sub?'<div style="font-size:11px;font-weight:500;color:#475569;margin-top:1px">'+esc(r.sub)+'</div>':'')+'</div>'+ftMinsHTML(u)+'</div>'+ftAskHTML(r,who)+ftPickHTML(u); }
+// ── the 🧺 Baskets row ── ready loads: {mine:[rows of this person's day], more:[ready rows nobody has time for today, theirs or shared]}.
+function ftMore(who,t){ t=t||llToday(); const U=ftUnits(t), to=ftToday(t,U); if(!to||ftBreak(t)) return []; return U.filter(function(u){ return !u.done&&u.c<4&&(u.who===who||u.who==="both")&&!to[u.key]; }).map(function(u){ return ftRowOf(u,t); }); }
+function ftBasket(who){ const t=llToday(); let mine=[], more=[]; try{ mine=ftList(who,t).filter(function(u){ return !u.done&&(u.c===1||u.c===2); }).map(function(u){ return ftRowOf(u,t); }); more=ftMore(who,t); }catch(e){} return {mine:mine,more:more,on:mine.length+more.length>1||more.length>0}; }
+// One row of a list: a load of the basket is drawn inside it, where the first of them stands.
+function ftRowHTML(r,who){ const u=r.ft; if(!u.done&&(u.c===1||u.c===2)){ const B=ftBasket(who), i=B.on?B.mine.map(function(x){ return x.ft.key; }).indexOf(u.key):-1; if(i>=0) return i?"":ftBasketHTML(B,who); } return ftOneHTML(r,who); }
+// Nothing ready is in this person's count, but something is waiting: the row stands at the end of the list.
+function ftMoreHTML(who,slot){ if(slot&&slot!==(ftNight()?"night":"afternoon")) return ""; const B=ftBasket(who); return B.more.length&&!B.mine.length?ftBasketHTML(B,who):""; }
+function ftBkTap(k){ ftBkOpen=ftBkOpen===k?"":k; ftEdit=""; llRerender(); }
+function ftClear(who,c){ const ids=ftBasket(who).mine.filter(function(r){ return r.ft.c===c; }).map(function(r){ return r.ft.key; }); if(ids.length&&typeof cpClear==="function") ftTickAs(who,function(){ cpClear(ids); }); ftBkOpen=""; llRerender(); }
+function ftBasketHTML(B,who){ const all=B.mine.concat(B.more), open=all.filter(function(r){ return r.ft.key===ftBkOpen; })[0], n=B.mine.reduce(function(a,r){ return a+r.ft.mins; },0), big="min-height:32px;padding:5px 10px;font-size:12px;", brk='<span style="flex-basis:100%;height:0"></span>';
+  const grp=function(rows,name,fg,bg,bd,on,c){ if(!rows.length) return ""; return brk+'<span style="font-size:11px;font-weight:800;color:'+fg+'">'+name+'</span>'+rows.map(function(r){ const u=r.ft, o=r===open, red=!o&&u.c<3&&typeof laundryNeedsYou==="function"&&laundryNeedsYou(u.key);
+      return _ldsrBtn("ftBkTap('"+_lbQ(u.key)+"')",(red?laundryLightHTML()+" ":"")+esc(ftName(u.item,u.l))+(u.c===3?(u.l.stage==="airdry"?" (hanging, dry)":" (in the dryer, done)"):""),big+(o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg)); }).join("")
+    +(c&&typeof cpClear==="function"&&typeof luParentOk==="function"&&luParentOk()?'<button onclick="event.stopPropagation();ftClear(\''+who+'\','+c+')" title="Everything in this pile is put away" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">✓ Cleared the pile</button>':''); };
+  const of=function(c){ return B.mine.filter(function(r){ return r.ft.c===c; }); };
+  return '<div class="ft-basket" style="display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;flex:1">🧺 Baskets</span>'+(n?'<span style="font-size:11.5px;font-weight:800;color:#475569">'+n+' min</span>':'')
+    +grp(of(2),"To fold","#92400e","#fffbeb","#fcd34d","#d97706",2)+grp(of(1),"Put away","#166534","#f0fdf4","#bbf7d0","#16a34a",1)+grp(B.more,"If there\'s time","#475569","#fff","#cbd5e1","#64748b",0)+'</div>'+(open?ftOneHTML(open,who):""); }
+// ── the kids' lists ── A child's loads from earlier days, still out when the day began, as rows ahead of today's (so they never move: a tick is
+// kept by place), and the same rows again on Evening. Each shows on one list at a time: Afternoon until the Evening list opens, then Evening; a put-away one
+// stays where it was ticked. ✓ is the Fold row's own path and stars. From the line's log alone, so last week's page reads the same rows.
+function ftKidCarry(kid,iso){ const G=(laundryLine&&laundryLine.log)||{}, LD=laundryData||{}, out=[];
+  Object.keys(G).filter(function(d){ return d<iso; }).sort().forEach(function(d){ Object.keys(G[d]||{}).sort().forEach(function(id){ const e=G[d][id]; if(!e||!e.load||e.with||(llWho(id,d).who!==kid&&e.by!==kid)) return; if(LD[e.load]||(e.away&&ftIso(e.away.at)>=iso)) out.push({id:id,load:e.load,l:LD[e.load]||e.away.load,at:LD[e.load]?0:e.away.at}); }); });
+  return out; }
+function ftKidRows(kid,iso,slot,todays){ const t=llToday(), live=iso===t, LD=laundryData||{}, G=(laundryLine.log&&laundryLine.log[iso])||{}, U=live?ftUnits(t):[], to=live?ftToday(t,U):null;
+  const place=function(st,key,at){ const eve=at?(ftIso(at)===iso&&ftNight(at,1)):(live&&ftNight(0,1)); if((slot==="evening")!==eve||(to&&to[key]===""&&!at)){ st.cad="none"; st.llHidden=true; delete st.foldReady; } return st; };
+  const A=(live&&ftBreak(t))?[]:ftKidCarry(kid,iso).map(function(c){ const st={emoji:"👕",label:"Fold + put away: "+ftName(c.id,c.l),pts:llKidPts(kid,"fold"),cad:"asneeded",laundry:"lineFold",line:c.id,load:c.load};
+    if(!c.at&&!llFoldReady(c.l)){ st.cad="none"; st.llHidden=true; } else st.foldReady=true; return place(st,c.load,c.at); });
+  return A.concat(todays.map(function(id){ const e=G[id]||{}, out=e.load&&LD[e.load], st=llFoldRow(kid,id,iso); return place(st,e.load||"",(!out&&e.away&&e.away.at)||0); })); }
+// Is this load on the child's list right now (so their 🧺 card names the list and leaves the ✓, and its stars, to it)?
+function ftOnList(kid,key){ try{ const sl=ftNight(0,1)?"evening":"afternoon"; if(!llDrivesKid(kid)||activeSlots().indexOf(sl)<0) return ""; const t=llToday(); return ftKidRows(kid,t,sl,[]).some(function(st){ return st.load===key&&!st.llHidden; })?(sl==="evening"?"Evening":"Afternoon"):""; }catch(e){ return ""; } }
+// FOLDTIME_END
 function mdCardLaundry(noAdd,bare,jump,who){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
   let h='';
   try{
@@ -35235,7 +35395,7 @@ function dadFromAll(list){ const iso=_todayStr(); Object.keys(list).forEach(func
 function dadLoadHis(l){ try{ if(!l||!l.line||typeof llWho!=="function") return false; const w=llWho(l.line,l.lineDay||llToday()).who; return w==="dad"||w==="both"; }catch(e){ return false; } }
 function dadWetRow(id,l){ return _lbBox('#eff6ff','#2563eb','<span style="flex:1;font-size:13px">🧺 <b>'+esc(l.label||"Load")+'</b> — wet, waiting for the dryer</span>'+_lbBtn(id,l.stage)); }
 function dadLineRows(){ const out=[]; if(typeof llParentRows!=="function") return out;   // [{id,kind,emoji,label,done,slot}]
-  ["morning","afternoon"].forEach(function(sl){ llParentRows("dad",sl).forEach(function(r){ out.push(Object.assign({slot:sl},r)); }); }); return out; }
+  ["morning","afternoon","night"].forEach(function(sl){ llParentRows("dad",sl).forEach(function(r){ out.push(Object.assign({slot:sl},r,r.wall?{label:r.label+r.wall}:null))/*FOLDTIME*/; }); }); return out; }
 function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToday()))||{};
   return dadLineRows().filter(function(r){ return r.kind==="start"?!r.done:r.done; }).map(function(r){   // in between, the load itself is on the card
     const e=LG[r.id]||{}, at=(r.kind==="fold"&&e.away&&e.away.at)?_lbMin(e.away.at):-1;

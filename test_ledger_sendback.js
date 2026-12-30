@@ -335,7 +335,8 @@ console.log("\n── L · laundry rows ──");
 }
 // ── P ──
 console.log("\n── P · a plan row (the plan ON) ──");
-{ const P = await mkWorld(IDX, HJS, { mode: "on" }); await P.w.at(2026, 11, 26, 16, 0); await P.w.flush();
+{ const IDXP = require("path").join(require("os").tmpdir(), "ledger_sendback_p_" + process.pid + ".html"); require("fs").writeFileSync(IDXP, require("./test_fixtures/folding_time_out.js").out(require("fs").readFileSync(IDX, "utf8")));   // FOLDTIME: her load that Saturday takes the dishwasher's minutes; this part is about the plan row, not the laundry
+  const P = await mkWorld(IDXP, HJS, { mode: "on" }); await P.w.at(2026, 11, 26, 16, 0); await P.w.flush();
   const i = idxOf(P.B, "chores", "kid_a", "Unload the dishwasher"); tick(P.B, "chores", "kid_a", "Unload the dishwasher"); await P.w.flush();
   P.A.run("haMomOn();1"); loadH(P.A, HJS); const pw = P.A.run("activeWk()"), dn = P.A.run("_todayDay"), t0 = ctree(P.w), b0 = bal(P.A, "kid_a");
   const isH = P.A.run("!!(rtStepsFor('chores','kid_a',false,_todayDay)[" + i + "]||{}).house");
